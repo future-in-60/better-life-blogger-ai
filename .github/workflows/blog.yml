@@ -21,6 +21,8 @@ jobs:
     timeout-minutes: 20
     env:
       AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH }}
+      SEARCH_CONSOLE_SITE: ${{ vars.SEARCH_CONSOLE_SITE }}
+      GA4_PROPERTY_ID: ${{ vars.GA4_PROPERTY_ID }}
       MODE: ${{ inputs.mode || 'publish' }}
       GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
@@ -32,13 +34,13 @@ jobs:
       IMAGE_HOSTING_APPROVED: ${{ vars.IMAGE_HOSTING_APPROVED }}
       GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - run: pip install -r requirements.txt
       - run: python main.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: article-preview
