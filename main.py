@@ -91,26 +91,25 @@ def main():
     config=json.load(open('editorial.json')); brief=os.getenv('ARTICLE_BRIEF','').strip() or open('brief.txt').read().strip()
     rules=open('editorial_prompt.txt').read()
     signals=collect(headers)
-    if mode=='AUTO' or (mode=='WRITE' and not brief):
-        selection=generate(rules+'\nChoose one narrow practical search question with likely accessible government or university evidence. Avoid existing topics, including drafts. Demand is unknown unless measured. Return JSON with question. '+json.dumps({'existing':existing,'signals':signals}), 'selection')
-        brief=str(selection.get('question','')).strip()
-        save('selection.json',selection)
-        if not brief: save('write.json',{'status':'HOLD','blockers':['No question selected']}); return
-        mode='WRITE'
-
     evidence=json.load(open('evidence.json')); verified=[]
-    # Only editor-supplied evidence is eligible. Fetch exact pages; require literal excerpt.
     for item in evidence:
         url=item.get('url',''); excerpt=item.get('excerpt','')
-        if not url.startswith('https://') or len(excerpt)<30: continue
-        try:
-            page=fetch(url)
-            if ' '.join(excerpt.split()).casefold() in ' '.join(page.split()).casefold(): verified.append(dict(item,checked=datetime.date.today().isoformat()))
-        except requests.RequestException: pass
-    if mode=='WRITE' and brief:
-        verified.extend(research(brief,generate))
+        if len(excerpt)<30: continue
+        page=fetch(url)
+        if ' '.join(excerpt.split()).casefold() in ' '.join(page.split()).casefold():
+            verified.append(dict(item,checked=datetime.date.today().isoformat()))
+    if mode=='AUTO' or (mode=='WRITE' and not brief):
+        from research import choose_topic
+        brief, verified, attempts=choose_topic(generate, existing, signals, brief, verified)
+        save('research-diagnostics.json',attempts)
+        save('selection.json',{'question':brief})
+        mode='WRITE'
+    elif mode=='WRITE' and brief:
+        diagnostics=[]
+        verified.extend(research(brief,generate,diagnostics))
+        save('research-diagnostics.json',diagnostics)
     save('evidence-checked.json',verified)
-    if mode=='WRITE' and not verified:
+    if mode=='WRITE' and (not brief or not verified):
         save('write.json',{'status':'HOLD','blockers':['No relevant source excerpts verified']}); return
     context={'configuration':config,'mode':mode,'brief':brief,'existing_posts':existing,'checked_source_excerpts':verified,'search_signals':signals}
     schema={'PLAN':'Return JSON with reader, market, problems, clusters (3), questions (15 objects with question,title,intent,evidence,contribution,related_url,overlap,demand), first_five, checks.', 'WRITE':'Return JSON with question, reader, title, slug, description, body, internal_links, image_placements, evidence_log (objects with claim,url,excerpt), status, blockers, category, overlap_url. Opening paragraph answers question. Only cite checked excerpts; no other factual claims unless clearly marked unverified. Original hypothetical examples must be labeled. No H1.', 'REVIEW':'Return JSON with status, findings, blockers, revised_body, evidence_log. Public accessibility, indexing and AI citations are unverified.'}[mode]
