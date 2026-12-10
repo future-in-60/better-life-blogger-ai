@@ -22,7 +22,7 @@ concurrency:
 jobs:
   article:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       EDITOR_MODE: ${{ inputs.editor_mode }}
       DELIVERY: ${{ inputs.delivery }}
@@ -43,7 +43,7 @@ jobs:
           python-version: '3.11'
       - run: pip install -r requirements.txt
       - run: python -m py_compile main.py insights.py research.py images.py
-      - run: python -m unittest -v test_response_guard
+      - run: python -m unittest -v test_response_guard test_research
       - run: python main.py
       - uses: actions/upload-artifact@v5
         if: always()
