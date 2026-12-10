@@ -1,14 +1,16 @@
 import os, io, base64, hashlib, requests, textwrap
 from PIL import Image, ImageDraw, ImageFont
 
-def illustrate(query,title,mode):
+def illustrate(query,title,mode,variant=0):
     # Original editorial graphics: no stock redistribution or third-party hotlinking.
-    canvas=Image.new('RGB',(960,540),'#183e36'); d=ImageDraw.Draw(canvas)
+    palette=[('#183e36','#b9c9a9'),('#344b62','#c5d9e8'),('#60483d','#e8cba7'),('#414d36','#dce4b8')]; bg,accent=palette[(int(hashlib.sha256(query.encode()).hexdigest()[:4],16)+variant)%4]
+    canvas=Image.new('RGB',(960,540),bg); d=ImageDraw.Draw(canvas)
+    for j in range(4): d.arc((650+j*25,270+j*15,1100+j*25,720+j*15),180,300,fill=accent,width=2)
     fontpath='/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
     try: font=ImageFont.truetype(fontpath,40); small=ImageFont.truetype(fontpath,20)
     except OSError: font=small=ImageFont.load_default()
-    d.rounded_rectangle((35,35,925,505),radius=25,outline='#b9c9a9',width=3)
-    d.text((70,75),'THE BETTER LIFE JOURNAL',font=small,fill='#b9c9a9')
+    d.rounded_rectangle((35,35,925,505),radius=25,outline=accent,width=3)
+    d.text((70,75),'THE BETTER LIFE JOURNAL',font=small,fill=accent)
     for i,line in enumerate(textwrap.wrap(title,35)[:6]):d.text((70,150+i*49),line,font=font,fill='#fff9eb')
     buf=io.BytesIO();canvas.save(buf,'JPEG',quality=85);data=buf.getvalue()
     name=hashlib.sha256(data).hexdigest()[:24]+'.jpg';os.makedirs('output',exist_ok=True)
