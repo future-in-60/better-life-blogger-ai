@@ -18,8 +18,9 @@ jobs:
   article:
     if: github.event_name == 'workflow_dispatch' || vars.AUTO_PUBLISH == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
+      AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH }}
       MODE: ${{ inputs.mode || 'publish' }}
       GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
