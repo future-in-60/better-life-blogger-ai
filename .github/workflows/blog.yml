@@ -1,0 +1,43 @@
+name: Better Life Blogger AI
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'preview = artifact only; draft = Blogger draft; publish = public'
+        type: choice
+        options: [preview, draft, publish]
+        default: preview
+  schedule:
+    - cron: '0 0,13,17 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: blogger-ai
+  cancel-in-progress: false
+jobs:
+  article:
+    if: github.event_name == 'workflow_dispatch' || vars.AUTO_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MODE: ${{ inputs.mode || 'publish' }}
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+      BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: python main.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: article-preview
+          path: output/
+          if-no-files-found: ignore
+          retention-days: 7
