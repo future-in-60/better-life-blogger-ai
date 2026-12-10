@@ -26,7 +26,10 @@ jobs:
       GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
       BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      IMAGE_REPO_TOKEN: ${{ secrets.IMAGE_REPO_TOKEN }}
+      IMAGE_HOSTING_APPROVED: ${{ vars.IMAGE_HOSTING_APPROVED }}
+      GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
