@@ -2,13 +2,18 @@ name: Better Life Blogger AI
 on:
   workflow_dispatch:
     inputs:
-      mode:
-        description: 'preview = artifact only; draft = Blogger draft; publish = public'
+      editor_mode:
         type: choice
-        options: [preview, draft, publish]
-        default: preview
-  schedule:
-    - cron: '0 0,13,17 * * *'
+        options: [PLAN, WRITE, REVIEW]
+        default: PLAN
+      delivery:
+        type: choice
+        options: [preview, draft]
+        default: draft
+      brief:
+        description: Optional article question or review text
+        type: string
+        required: false
 permissions:
   contents: read
 concurrency:
@@ -16,29 +21,27 @@ concurrency:
   cancel-in-progress: false
 jobs:
   article:
-    if: github.event_name == 'workflow_dispatch' || vars.AUTO_PUBLISH == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH }}
-      SEARCH_CONSOLE_SITE: ${{ vars.SEARCH_CONSOLE_SITE }}
-      GA4_PROPERTY_ID: ${{ vars.GA4_PROPERTY_ID }}
-      MODE: ${{ inputs.mode || 'publish' }}
+      EDITOR_MODE: ${{ inputs.editor_mode }}
+      DELIVERY: ${{ inputs.delivery }}
+      ARTICLE_BRIEF: ${{ inputs.brief }}
       GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
       GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
       BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
-      IMAGE_REPO_TOKEN: ${{ secrets.IMAGE_REPO_TOKEN }}
-      IMAGE_HOSTING_APPROVED: ${{ vars.IMAGE_HOSTING_APPROVED }}
       GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+      SEARCH_CONSOLE_SITE: ${{ vars.SEARCH_CONSOLE_SITE }}
+      GA4_PROPERTY_ID: ${{ vars.GA4_PROPERTY_ID }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - run: pip install -r requirements.txt
+      - run: python -m py_compile main.py insights.py
       - run: python main.py
       - uses: actions/upload-artifact@v5
         if: always()
@@ -46,4 +49,3 @@ jobs:
           name: article-preview
           path: output/
           if-no-files-found: ignore
-          retention-days: 7
