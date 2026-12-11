@@ -4,7 +4,7 @@ import requests
 from bs4 import BeautifulSoup
 from google import genai
 from google.genai import types, errors
-from images import illustrate
+from photos import add_photos
 from research import research, fetch
 from insights import collect, references
 from difflib import SequenceMatcher
@@ -30,7 +30,7 @@ def request(method,url,**kw):
                 details['reasons']=[x.get('reason') for x in err.get('errors',[]) if isinstance(x,dict)]
                 details['detail_reasons']=[x.get('reason') for x in err.get('details',[]) if isinstance(x,dict) and x.get('reason')]
                 message=str(err.get('message',''))[:1000]
-                for key in ('GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','GOOGLE_REFRESH_TOKEN','GEMINI_API_KEY','IMAGE_REPO_TOKEN','PIXABAY_API_KEY'):
+                for key in ('GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','GOOGLE_REFRESH_TOKEN','GEMINI_API_KEY','IMAGE_REPO_TOKEN'):
                     secret=os.getenv(key)
                     if secret: message=message.replace(secret,'[REDACTED]')
                 message=re.sub(r'(?i)bearer\s+[^\s,;]+|ya29\.[A-Za-z0-9._-]+','[REDACTED]',message)
@@ -145,8 +145,11 @@ def main():
     save('write.json',result); save('article.html',body); save('evidence-checked.json',verified)
     if issues: print('HOLD: '+str(len(issues))+' editorial blockers; no draft created'); return
     delivery=os.getenv('DELIVERY','preview')
-    src,_=illustrate(str(result.get('question',title)),title,'draft' if delivery=='draft' else 'preview')
-    body='<figure><img src="'+html.escape(src,quote=True)+'" alt="Editorial title illustration: '+html.escape(title,quote=True)+'" style="max-width:100%;height:auto"><figcaption>Original editorial illustration — The Better Life Journal</figcaption></figure>'+body
+    body,photo_count=add_photos(body,title,delivery)
+    if photo_count<3:
+        save('photo-hold.json',{'status':'HOLD','photos':photo_count,'reason':'Fewer than three eligible photos; inspect diagnostics'})
+        save('article.html',body)
+        print('HOLD: insufficient licensed photos; no draft created'); return
     save('article.html',body)
     if delivery=='draft':
         category=result.get('category'); category=category if category in CATS else 'Lifestyle'
