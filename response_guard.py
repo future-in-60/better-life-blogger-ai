@@ -18,6 +18,20 @@ def normalize(raw, stage):
         if stage in ('urls','excerpts','queries'): return arr(stage,str)
         if stage=='plan': return arr('questions',dict) and len(v['questions'])==15 and arr('clusters',(dict,str)) and len(v['clusters'])==3 and all(isinstance(q.get('question'),str) and q['question'].strip() for q in v['questions'])
         if stage in ('metadata','body','write','review'):
+            if isinstance(v.get('status'),str): v['status']=v['status'].strip().upper().replace('_',' ')
+            b=v.get('blockers')
+            if isinstance(b,str): v['blockers']=[] if b.strip().lower() in ('','none','no blockers','n/a','[]') else [b.strip()]
+            if stage=='metadata':
+                if isinstance(v.get('description'),str):
+                    d=v['description'].strip()
+                    if len(d)>160: d=(d[:157].rsplit(' ',1)[0] or d[:157])+'…'
+                    v['description']=d
+                if isinstance(v.get('overlap_url'),str) and v['overlap_url'].strip().lower() in ('none','n/a','null',''): v['overlap_url']=''
+                v.setdefault('overlap_url','')
+                v.setdefault('category','Lifestyle')
+            if stage=='body' and isinstance(v.get('evidence_log'),list):
+                for c in v['evidence_log']:
+                    if isinstance(c,dict) and isinstance(c.get('source_id'),str) and re.fullmatch(r'[0-9]{1,6}',c['source_id']): c['source_id']=int(c['source_id'])
             if v.get('status') not in ('READY FOR REVIEW','HOLD','NEEDS REVISION') or not arr('blockers',str): return False
             if stage=='review' or v['status']!='READY FOR REVIEW': return True
             if stage=='metadata': return s('title') and s('description') and len(v['description'])<=160
@@ -28,4 +42,14 @@ def normalize(raw, stage):
     matches=[v for v in candidates if valid(v)]
     if len(matches)==1 or (stage=='selection' and matches): return matches[0]
     if stage in ('urls','excerpts','queries') and isinstance(value,list) and all(isinstance(x,str) for x in value): return {stage:value}
-    raise InvalidResponse('missing, ambiguous or invalid fields: '+stage)
+    details=[]
+    for v in candidates:
+        if not isinstance(v,dict): continue
+        if stage in ('metadata','body','write','review'):
+            if v.get('status') not in ('READY FOR REVIEW','HOLD','NEEDS REVISION'): details.append('status: invalid enum')
+            if not isinstance(v.get('blockers'),list) or not all(isinstance(x,str) for x in v['blockers']): details.append('blockers: expected string array')
+            if stage=='metadata' and v.get('status')=='READY FOR REVIEW':
+                for k in ('title','description'):
+                    if not isinstance(v.get(k),str) or not v[k].strip(): details.append(k+': missing or empty string')
+            if stage=='body' and v.get('status')=='READY FOR REVIEW': details.append('body/evidence_log: check HTML, claims and integer source IDs')
+    raise InvalidResponse('invalid '+stage+': '+('; '.join(dict.fromkeys(details)) or 'missing fields or ambiguous object'))

@@ -11,7 +11,7 @@ class Tests(unittest.TestCase):
             for v in (['abc'],{stage:['abc']},[{stage:['abc']}]): self.assertEqual(normalize(json.dumps(v),stage),{stage:['abc']})
     def test_review(self):
         self.assertEqual(normalize('[{"status":"HOLD","blockers":["missing"]}]','review')['status'],'HOLD')
-        with self.assertRaises(InvalidResponse): normalize('{"status":"READY FOR REVIEW","blockers":"none"}','review')
+        self.assertEqual(normalize('{"status":"READY FOR REVIEW","blockers":"none"}','review')['blockers'],[])
     def test_write(self):
         with self.assertRaises(InvalidResponse): normalize('{"status":"READY FOR REVIEW","blockers":[]}','write')
         self.assertEqual(normalize('{"status":"HOLD","blockers":[]}','write')['status'],'HOLD')

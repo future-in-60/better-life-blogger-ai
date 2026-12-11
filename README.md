@@ -11,3 +11,6 @@ Openverse discovery (Commons source only), then Wikimedia Commons metadata verif
 
 ## V5.6
 Split metadata and body generation; use integer evidence IDs mapped to exact checked excerpts. Invalid response diagnostics record field types and finish reasons, not raw text. Photo tests use a temporary directory; workflow clears output before production. Existing secrets unchanged. Local unit tests do not exercise live APIs.
+
+## V5.7
+Structured JSON schemas for metadata, body, review and research responses; safe normalization of blocker strings, status formatting, metadata length and numeric evidence IDs. Nonempty blockers and overlap still prevent drafts. Validation diagnostics include field-level reasons without raw responses. Run `python -m unittest -v test_response_guard test_research test_photos test_writer test_v57`. Live Gemini schema compatibility and Blogger delivery require a workflow run. No new secrets. PLAN retains its existing validation.

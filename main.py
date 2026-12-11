@@ -10,6 +10,7 @@ from insights import collect, references
 from difflib import SequenceMatcher
 from response_guard import normalize, InvalidResponse
 from writer import write_article
+from schemas import schema_for
 
 MODE=os.getenv('MODE','preview')
 BLOG=os.getenv('BLOGGER_BLOG_ID','')
@@ -54,21 +55,21 @@ def generate(prompt, stage):
     client=genai.Client(api_key=os.environ['GEMINI_API_KEY'])
     for i in range(4):
         try:
-            result=client.models.generate_content(model=os.getenv('GEMINI_MODEL','gemini-3.5-flash-lite'),contents=prompt,config=types.GenerateContentConfig(response_mime_type='application/json',max_output_tokens=8192,temperature=.4))
+            result=client.models.generate_content(model=os.getenv('GEMINI_MODEL','gemini-3.5-flash-lite'),contents=prompt,config=types.GenerateContentConfig(response_mime_type='application/json',max_output_tokens=8192,temperature=.4,**({"response_json_schema":schema_for(stage)} if schema_for(stage) else {})))
             raw=result.text
             try: return normalize(raw, stage)
-            except InvalidResponse:
+            except InvalidResponse as validation_error:
                 # Record structure, not raw potentially sensitive model output.
                 try:
                     parsed=json.loads(raw or "null")
                     shape=[{k:type(v).__name__ for k,v in x.items()} for x in (parsed if isinstance(parsed,list) else [parsed]) if isinstance(x,dict)]
                 except ValueError: shape=[]
-                save(f"ai-{stage}-{i+1}.json", {"length":len(raw or ""),"fields":shape,"finish_reasons":[str(c.finish_reason) for c in (result.candidates or [])]})
+                save(f"ai-{stage}-{i+1}.json", {"validation_error":str(validation_error),"length":len(raw or ""),"fields":shape,"finish_reasons":[str(c.finish_reason) for c in (result.candidates or [])]})
                 raise
         except InvalidResponse as e:
             print(f"JSON validation: {stage}, attempt {i+1}: {e}", flush=True)
             if i==3: raise
-            prompt += "\nReturn exactly one JSON object matching the requested fields and types. No markdown."
+            prompt += "\nReturn exactly one JSON object matching the requested fields and types. No markdown. Correct: " + str(e)
         except errors.APIError as e:
             if getattr(e,'code',None) not in (429,500,502,503,504) or i==3: raise
             time.sleep((15,30,60)[i])
