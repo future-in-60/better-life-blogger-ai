@@ -33,3 +33,6 @@ Transient Gemini failures retry after 10/30/60/120 seconds. Validated responses 
 
 ## V6.3
 Preview remains default; Blogger writes require explicit opt-in. Topic history is stored in the Actions checkpoint cache (not permanent; cache eviction is possible). Nine source-first topics, category variation, duplicate screening, fallback research, 800–1200 word editorial target, minimum 500 words and three sections, two cited sources, paragraph-level AI review and revised photo queries. Source leads are not verified until runtime. No visual AI or guaranteed search ranking. Existing historical previews are not automatically imported.
+
+## V6.4 research upgrade
+Structured HTML paragraphs, lists and table rows; numbered evidence selection; near-duplicate removal; up to five research subquestions and additional source discovery when catalog evidence is insufficient. Writing requires at least 15 distinct excerpts, three hostnames and 180 evidence words. These are editorial heuristics, not Google ranking requirements or proof of factual correctness. Preview/write protection remains unchanged. External integration requires live testing.

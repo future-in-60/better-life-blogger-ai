@@ -44,7 +44,7 @@ jobs:
           python-version: '3.11'
       - run: pip install -r requirements.txt
       - run: python -m py_compile main.py insights.py research.py photos.py blogger_diagnostic.py
-      - run: python -m unittest -v test_response_guard test_research test_photos test_writer test_v57 test_v58 test_v59 test_v60 test_v61 test_v62 test_v63
+      - run: python -m unittest -v test_response_guard test_research test_photos test_writer test_v57 test_v58 test_v59 test_v60 test_v61 test_v62 test_v63 test_v64
       - run: rm -rf output
       - uses: actions/cache/restore@v4
         with:

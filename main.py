@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 import requests
 from bs4 import BeautifulSoup
 from photos import add_photos
-from research import research, fetch
+from research import research, fetch, dedupe, sufficient
 from insights import collect, references
 from difflib import SequenceMatcher
 from response_guard import normalize, InvalidResponse
@@ -94,7 +94,7 @@ def clean(body,allowed):
     return str(soup)
 
 def main():
-    save('run-info.json', {'version':'6.3','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'6.4','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
@@ -143,9 +143,10 @@ def main():
         diagnostics=[]
         verified.extend(research(brief,generate,diagnostics))
         save('research-diagnostics.json',diagnostics)
+    verified=dedupe(verified)
     save('evidence-checked.json',verified)
-    if mode=='WRITE' and (not brief or not verified):
-        save('write.json',{'status':'HOLD','blockers':['No relevant source excerpts verified']}); return
+    if mode=='WRITE' and (not brief or not sufficient(verified)):
+        save('write.json',{'status':'HOLD','blockers':['Insufficient distinct evidence: require 15 excerpts, 3 hosts and 180 evidence words']}); return
     context={'configuration':config,'mode':mode,'brief':brief,'existing_posts':existing,'checked_source_excerpts':verified,'search_signals':signals}
     schema={'PLAN':'Return JSON with reader, market, problems, clusters (3), questions (15 objects with question,title,intent,evidence,contribution,related_url,overlap,demand), first_five, checks.', 'WRITE':'Return JSON with question, reader, title, slug, description, body, internal_links, image_placements, evidence_log (objects with claim,url,excerpt), status, blockers, category, overlap_url. Opening paragraph answers question. Only cite checked excerpts; no other factual claims unless clearly marked unverified. Original hypothetical examples must be labeled. No H1.', 'REVIEW':'Return JSON with status, findings, blockers, revised_body, evidence_log. Public accessibility, indexing and AI citations are unverified.'}[mode]
     if mode=='REVIEW' and not brief: save('review.json',{'status':'HOLD','blockers':['Supply a draft in brief.txt or ARTICLE_BRIEF']}); return
@@ -194,7 +195,7 @@ def main():
         category=result.get('category'); category=category if category in CATS else 'Lifestyle'
         post=request('POST',BASE+'/posts',headers=headers,params={'isDraft':'true'},json={'kind':'blogger#post','blog':{'id':BLOG},'title':title,'content':body,'labels':[category]}).json()
         save('delivery.json',{'id':post.get('id'),'status':'draft requested','url':post.get('url')})
-    print('READY FOR REVIEW; never publicly published by V6.3')
+    print('READY FOR REVIEW; never publicly published by V6.4')
 
 if __name__=='__main__':
     try: main()
