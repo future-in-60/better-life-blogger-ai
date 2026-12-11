@@ -7,7 +7,7 @@ from bs4 import BeautifulSoup
 import research as r
 from quality import similar
 
-STATE=Path('checkpoint/source-first-v70.json')
+STATE=Path('checkpoint/source-first-v80.json')
 def institution(url): return '.'.join((urlsplit(url).hostname or '').split('.')[-2:])
 def state():
     try: return json.loads(STATE.read_text())
@@ -38,7 +38,7 @@ def collect(item, old, log):
     # Sequential fetch avoids concurrent writes to the URL cache.
     for u in r.diverse(urls)[:16]:
         u,page,local=get(u); log.extend(local)
-        if len(r.units(page))>=5: pages[u]=page
+        if len(r.units(page))>=3: pages[u]=page
     return pages
 
 def extract(question,pages,generate,log):
@@ -61,7 +61,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             for u in r.diverse(r.discover(brief or seed,log))[:8]:
                 if u not in pages:
                     page=r.fetch(u,log)
-                    if len(r.units(page))>=5: pages[u]=page
+                    if len(r.units(page))>=3: pages[u]=page
         data[seed]={'urls':list(pages),'retry_after':0}
         if len({institution(u) for u in pages})>=3:
             question=brief or seed
@@ -77,7 +77,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                     for u in r.diverse(r.discover(question,log))[:8]:
                         if u not in pages:
                             page=r.fetch(u,log)
-                            if len(r.units(page))>=5: extra[u]=page
+                            if len(r.units(page))>=3: extra[u]=page
                     if extra:
                         evidence=r.dedupe(evidence+extract(question,extra,generate,log))
                         data[seed]['urls']=list(pages)+list(extra)

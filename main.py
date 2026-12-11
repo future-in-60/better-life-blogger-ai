@@ -94,13 +94,13 @@ def clean(body,allowed):
     return str(soup)
 
 def main():
-    save('run-info.json', {'version':'7.0','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.0','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
     if delivery not in ('preview','draft'): raise ValueError('Invalid delivery')
     if mode=='RESEARCH_TEST':
-        from source_first import choose
+        from engine8 import choose
         from quality import history
         q,e,a=choose(generate,history(),{},os.getenv('ARTICLE_BRIEF','').strip(),record_cooldown=False)
         save('research-diagnostics.json',a); save('evidence-checked.json',e); save('selection.json',{'question':q,'status':'READY' if q else 'HOLD'})
@@ -142,7 +142,7 @@ def main():
         if ' '.join(excerpt.split()).casefold() in ' '.join(page.split()).casefold():
             verified.append(dict(item,checked=datetime.date.today().isoformat()))
     if mode=='AUTO' or (mode=='WRITE' and not brief):
-        from source_first import choose as choose_topic
+        from engine8 import choose as choose_topic
         from quality import history
         existing_for_selection=existing+history()
         brief, verified, attempts=choose_topic(generate, existing_for_selection, signals, brief, verified)
@@ -151,7 +151,7 @@ def main():
         mode='WRITE'
     elif mode=='WRITE' and brief:
         diagnostics=[]
-        from source_first import choose
+        from engine8 import choose
         _, extra, diagnostics=choose(generate,existing,{},brief,verified)
         verified=extra
         save('research-diagnostics.json',diagnostics)
@@ -213,7 +213,7 @@ def main():
         category=result.get('category'); category=category if category in CATS else 'Lifestyle'
         post=request('POST',BASE+'/posts',headers=headers,params={'isDraft':'true'},json={'kind':'blogger#post','blog':{'id':BLOG},'title':title,'content':body,'labels':[category]}).json()
         save('delivery.json',{'id':post.get('id'),'status':'draft requested','url':post.get('url')})
-    print('READY FOR REVIEW; never publicly published by V7.0')
+    print('READY FOR REVIEW; never publicly published by V8.0')
 
 if __name__=='__main__':
     try: main()

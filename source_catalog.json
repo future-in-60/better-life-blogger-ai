@@ -24,7 +24,9 @@
     "urls": [
       "https://www.archives.gov/preservation/family-archives",
       "https://www.loc.gov/preservation/care/photo.html",
-      "https://www.nps.gov/museum/publications/conserveogram/14-04.pdf"
+      "https://www.nps.gov/museum/publications/conserveogram/14-04.pdf",
+      "https://www.archives.gov/preservation/family-archives/storing",
+      "https://www.loc.gov/preservation/care/"
     ],
     "category": "Hobbies"
   },
@@ -104,7 +106,8 @@
     "urls": [
       "https://www.cdc.gov/social-connectedness/about/index.html",
       "https://www.nia.nih.gov/health/loneliness-and-social-isolation",
-      "https://www.hhs.gov/surgeongeneral/priorities/connection/index.html"
+      "https://www.hhs.gov/surgeongeneral/priorities/connection/index.html",
+      "https://www.cdc.gov/social-connectedness/improving/index.html"
     ],
     "terms": [
       "social",
@@ -229,5 +232,1434 @@
       "motivation",
       "time-management"
     ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults reconnect with an old friend?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.cdc.gov/social-connectedness/about/index.html",
+      "https://www.nia.nih.gov/health/loneliness-and-social-isolation",
+      "https://www.hhs.gov/surgeongeneral/priorities/connection/index.html",
+      "https://www.cdc.gov/social-connectedness/improving/index.html"
+    ],
+    "terms": [
+      "friendship",
+      "connection",
+      "communication",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults make time for friendships?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.cdc.gov/social-connectedness/about/index.html",
+      "https://www.nia.nih.gov/health/loneliness-and-social-isolation",
+      "https://www.hhs.gov/surgeongeneral/priorities/connection/index.html",
+      "https://www.cdc.gov/social-connectedness/improving/index.html"
+    ],
+    "terms": [
+      "friendship",
+      "connection",
+      "communication",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults build social connections after moving?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.cdc.gov/social-connectedness/about/index.html",
+      "https://www.nia.nih.gov/health/loneliness-and-social-isolation",
+      "https://www.hhs.gov/surgeongeneral/priorities/connection/index.html",
+      "https://www.cdc.gov/social-connectedness/improving/index.html"
+    ],
+    "terms": [
+      "friendship",
+      "connection",
+      "communication",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults support a lonely friend?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.cdc.gov/social-connectedness/about/index.html",
+      "https://www.nia.nih.gov/health/loneliness-and-social-isolation",
+      "https://www.hhs.gov/surgeongeneral/priorities/connection/index.html",
+      "https://www.cdc.gov/social-connectedness/improving/index.html"
+    ],
+    "terms": [
+      "friendship",
+      "connection",
+      "communication",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults maintain friendships while working full time?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.cdc.gov/social-connectedness/about/index.html",
+      "https://www.nia.nih.gov/health/loneliness-and-social-isolation",
+      "https://www.hhs.gov/surgeongeneral/priorities/connection/index.html",
+      "https://www.cdc.gov/social-connectedness/improving/index.html"
+    ],
+    "terms": [
+      "friendship",
+      "connection",
+      "communication",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults build a supportive social network?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.cdc.gov/social-connectedness/about/index.html",
+      "https://www.nia.nih.gov/health/loneliness-and-social-isolation",
+      "https://www.hhs.gov/surgeongeneral/priorities/connection/index.html",
+      "https://www.cdc.gov/social-connectedness/improving/index.html"
+    ],
+    "terms": [
+      "friendship",
+      "connection",
+      "communication",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults start conversations with new people?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.cdc.gov/social-connectedness/about/index.html",
+      "https://www.nia.nih.gov/health/loneliness-and-social-isolation",
+      "https://www.hhs.gov/surgeongeneral/priorities/connection/index.html"
+    ],
+    "terms": [
+      "friendship",
+      "connection",
+      "communication",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults make social plans more consistently?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.cdc.gov/social-connectedness/about/index.html",
+      "https://www.nia.nih.gov/health/loneliness-and-social-isolation",
+      "https://www.hhs.gov/surgeongeneral/priorities/connection/index.html"
+    ],
+    "terms": [
+      "friendship",
+      "connection",
+      "communication",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults stay connected with distant friends?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.cdc.gov/social-connectedness/about/index.html",
+      "https://www.nia.nih.gov/health/loneliness-and-social-isolation",
+      "https://www.hhs.gov/surgeongeneral/priorities/connection/index.html",
+      "https://www.cdc.gov/social-connectedness/improving/index.html"
+    ],
+    "terms": [
+      "friendship",
+      "connection",
+      "communication",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults balance online and in-person friendships?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.cdc.gov/social-connectedness/about/index.html",
+      "https://www.nia.nih.gov/health/loneliness-and-social-isolation",
+      "https://www.hhs.gov/surgeongeneral/priorities/connection/index.html",
+      "https://www.cdc.gov/social-connectedness/improving/index.html"
+    ],
+    "terms": [
+      "friendship",
+      "connection",
+      "communication",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults build connections through volunteering?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.cdc.gov/social-connectedness/about/index.html",
+      "https://www.nia.nih.gov/health/loneliness-and-social-isolation",
+      "https://www.hhs.gov/surgeongeneral/priorities/connection/index.html"
+    ],
+    "terms": [
+      "friendship",
+      "connection",
+      "communication",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults maintain friendships during life transitions?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.cdc.gov/social-connectedness/about/index.html",
+      "https://www.nia.nih.gov/health/loneliness-and-social-isolation",
+      "https://www.hhs.gov/surgeongeneral/priorities/connection/index.html",
+      "https://www.cdc.gov/social-connectedness/improving/index.html"
+    ],
+    "terms": [
+      "friendship",
+      "connection",
+      "communication",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults set respectful boundaries in dating?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.va.gov/WHOLEHEALTHLIBRARY/tools/communication.asp",
+      "https://www.usu.edu/sexual-respect/",
+      "https://www.cdc.gov/intimate-partner-violence/about/index.html"
+    ],
+    "terms": [
+      "communication",
+      "conflict",
+      "dating",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults discuss expectations with a partner?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.va.gov/WHOLEHEALTHLIBRARY/tools/communication.asp",
+      "https://www.usu.edu/sexual-respect/",
+      "https://www.cdc.gov/intimate-partner-violence/about/index.html"
+    ],
+    "terms": [
+      "communication",
+      "conflict",
+      "dating",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults listen without interrupting?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.va.gov/WHOLEHEALTHLIBRARY/tools/communication.asp",
+      "https://www.usu.edu/sexual-respect/",
+      "https://www.cdc.gov/intimate-partner-violence/about/index.html"
+    ],
+    "terms": [
+      "communication",
+      "conflict",
+      "dating",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults handle disagreements without insults?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.va.gov/WHOLEHEALTHLIBRARY/tools/communication.asp",
+      "https://www.usu.edu/sexual-respect/",
+      "https://www.cdc.gov/intimate-partner-violence/about/index.html"
+    ],
+    "terms": [
+      "communication",
+      "conflict",
+      "dating",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults express needs clearly?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.va.gov/WHOLEHEALTHLIBRARY/tools/communication.asp",
+      "https://www.usu.edu/sexual-respect/",
+      "https://www.cdc.gov/intimate-partner-violence/about/index.html"
+    ],
+    "terms": [
+      "communication",
+      "conflict",
+      "dating",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults recognize respectful dating behavior?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.va.gov/WHOLEHEALTHLIBRARY/tools/communication.asp",
+      "https://www.usu.edu/sexual-respect/",
+      "https://www.cdc.gov/intimate-partner-violence/about/index.html"
+    ],
+    "terms": [
+      "communication",
+      "conflict",
+      "dating",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults practice constructive feedback?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.va.gov/WHOLEHEALTHLIBRARY/tools/communication.asp",
+      "https://www.usu.edu/sexual-respect/",
+      "https://www.cdc.gov/intimate-partner-violence/about/index.html"
+    ],
+    "terms": [
+      "communication",
+      "conflict",
+      "dating",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults repair communication after a misunderstanding?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.va.gov/WHOLEHEALTHLIBRARY/tools/communication.asp",
+      "https://www.usu.edu/sexual-respect/",
+      "https://www.cdc.gov/intimate-partner-violence/about/index.html"
+    ],
+    "terms": [
+      "communication",
+      "conflict",
+      "dating",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults talk about shared responsibilities?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.va.gov/WHOLEHEALTHLIBRARY/tools/communication.asp",
+      "https://www.usu.edu/sexual-respect/",
+      "https://www.cdc.gov/intimate-partner-violence/about/index.html"
+    ],
+    "terms": [
+      "communication",
+      "conflict",
+      "dating",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults discuss personal space with a partner?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.va.gov/WHOLEHEALTHLIBRARY/tools/communication.asp",
+      "https://www.usu.edu/sexual-respect/",
+      "https://www.cdc.gov/intimate-partner-violence/about/index.html"
+    ],
+    "terms": [
+      "communication",
+      "conflict",
+      "dating",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults prepare for a difficult conversation?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.va.gov/WHOLEHEALTHLIBRARY/tools/communication.asp",
+      "https://www.usu.edu/sexual-respect/",
+      "https://www.cdc.gov/intimate-partner-violence/about/index.html"
+    ],
+    "terms": [
+      "communication",
+      "conflict",
+      "dating",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults build mutual respect in a relationship?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.va.gov/WHOLEHEALTHLIBRARY/tools/communication.asp",
+      "https://www.usu.edu/sexual-respect/",
+      "https://www.cdc.gov/intimate-partner-violence/about/index.html"
+    ],
+    "terms": [
+      "communication",
+      "conflict",
+      "dating",
+      "relationship"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ]
+  },
+  {
+    "category": "Personal Growth",
+    "question": "How can adults plan a weekly study schedule?",
+    "urls": [
+      "https://learningcenter.unc.edu/tips-and-tools/",
+      "https://academicresourcecenter.harvard.edu/",
+      "https://www.usu.edu/academic-support/"
+    ],
+    "terms": [
+      "study",
+      "time",
+      "learning",
+      "planning"
+    ],
+    "feeds": [
+      "https://learningcenter.unc.edu/tips-and-tools/"
+    ]
+  },
+  {
+    "category": "Personal Growth",
+    "question": "How can adults use spaced practice?",
+    "urls": [
+      "https://learningcenter.unc.edu/tips-and-tools/",
+      "https://academicresourcecenter.harvard.edu/",
+      "https://www.usu.edu/academic-support/"
+    ],
+    "terms": [
+      "study",
+      "time",
+      "learning",
+      "planning"
+    ],
+    "feeds": [
+      "https://learningcenter.unc.edu/tips-and-tools/"
+    ]
+  },
+  {
+    "category": "Personal Growth",
+    "question": "How can adults practice active recall?",
+    "urls": [
+      "https://learningcenter.unc.edu/tips-and-tools/",
+      "https://academicresourcecenter.harvard.edu/",
+      "https://www.usu.edu/academic-support/"
+    ],
+    "terms": [
+      "study",
+      "time",
+      "learning",
+      "planning"
+    ],
+    "feeds": [
+      "https://learningcenter.unc.edu/tips-and-tools/"
+    ]
+  },
+  {
+    "category": "Personal Growth",
+    "question": "How can adults organize a study space?",
+    "urls": [
+      "https://learningcenter.unc.edu/tips-and-tools/",
+      "https://academicresourcecenter.harvard.edu/",
+      "https://www.usu.edu/academic-support/"
+    ],
+    "terms": [
+      "study",
+      "time",
+      "learning",
+      "planning"
+    ],
+    "feeds": [
+      "https://learningcenter.unc.edu/tips-and-tools/"
+    ]
+  },
+  {
+    "category": "Personal Growth",
+    "question": "How can adults prepare for a test without cramming?",
+    "urls": [
+      "https://learningcenter.unc.edu/tips-and-tools/",
+      "https://academicresourcecenter.harvard.edu/",
+      "https://www.usu.edu/academic-support/"
+    ],
+    "terms": [
+      "study",
+      "time",
+      "learning",
+      "planning"
+    ],
+    "feeds": [
+      "https://learningcenter.unc.edu/tips-and-tools/"
+    ]
+  },
+  {
+    "category": "Personal Growth",
+    "question": "How can adults take useful study notes?",
+    "urls": [
+      "https://learningcenter.unc.edu/tips-and-tools/",
+      "https://academicresourcecenter.harvard.edu/",
+      "https://www.usu.edu/academic-support/"
+    ],
+    "terms": [
+      "study",
+      "time",
+      "learning",
+      "planning"
+    ],
+    "feeds": [
+      "https://learningcenter.unc.edu/tips-and-tools/"
+    ]
+  },
+  {
+    "category": "Personal Growth",
+    "question": "How can adults break a large task into smaller steps?",
+    "urls": [
+      "https://learningcenter.unc.edu/tips-and-tools/",
+      "https://academicresourcecenter.harvard.edu/",
+      "https://www.usu.edu/academic-support/"
+    ],
+    "terms": [
+      "study",
+      "time",
+      "learning",
+      "planning"
+    ],
+    "feeds": [
+      "https://learningcenter.unc.edu/tips-and-tools/"
+    ]
+  },
+  {
+    "category": "Personal Growth",
+    "question": "How can adults prioritize daily tasks?",
+    "urls": [
+      "https://learningcenter.unc.edu/tips-and-tools/",
+      "https://academicresourcecenter.harvard.edu/",
+      "https://www.usu.edu/academic-support/"
+    ],
+    "terms": [
+      "study",
+      "time",
+      "learning",
+      "planning"
+    ],
+    "feeds": [
+      "https://learningcenter.unc.edu/tips-and-tools/"
+    ]
+  },
+  {
+    "category": "Personal Growth",
+    "question": "How can adults reduce distractions while studying?",
+    "urls": [
+      "https://learningcenter.unc.edu/tips-and-tools/",
+      "https://academicresourcecenter.harvard.edu/",
+      "https://www.usu.edu/academic-support/"
+    ],
+    "terms": [
+      "study",
+      "time",
+      "learning",
+      "planning"
+    ],
+    "feeds": [
+      "https://learningcenter.unc.edu/tips-and-tools/"
+    ]
+  },
+  {
+    "category": "Personal Growth",
+    "question": "How can adults review learning progress?",
+    "urls": [
+      "https://learningcenter.unc.edu/tips-and-tools/",
+      "https://academicresourcecenter.harvard.edu/",
+      "https://www.usu.edu/academic-support/"
+    ],
+    "terms": [
+      "study",
+      "time",
+      "learning",
+      "planning"
+    ],
+    "feeds": [
+      "https://learningcenter.unc.edu/tips-and-tools/"
+    ]
+  },
+  {
+    "category": "Personal Growth",
+    "question": "How can adults plan realistic study sessions?",
+    "urls": [
+      "https://learningcenter.unc.edu/tips-and-tools/",
+      "https://academicresourcecenter.harvard.edu/",
+      "https://www.usu.edu/academic-support/"
+    ],
+    "terms": [
+      "study",
+      "time",
+      "learning",
+      "planning"
+    ],
+    "feeds": [
+      "https://learningcenter.unc.edu/tips-and-tools/"
+    ]
+  },
+  {
+    "category": "Personal Growth",
+    "question": "How can adults build a consistent learning routine?",
+    "urls": [
+      "https://learningcenter.unc.edu/tips-and-tools/",
+      "https://academicresourcecenter.harvard.edu/",
+      "https://www.usu.edu/academic-support/"
+    ],
+    "terms": [
+      "study",
+      "time",
+      "learning",
+      "planning"
+    ],
+    "feeds": [
+      "https://learningcenter.unc.edu/tips-and-tools/"
+    ]
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults store printed photographs safely?",
+    "urls": [
+      "https://www.archives.gov/preservation/family-archives",
+      "https://www.loc.gov/preservation/care/photo.html",
+      "https://www.nps.gov/museum/publications/conserveogram/14-04.pdf",
+      "https://www.archives.gov/preservation/family-archives/storing",
+      "https://www.loc.gov/preservation/care/"
+    ],
+    "terms": [
+      "photo",
+      "preservation",
+      "archive"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults organize a family photo collection?",
+    "urls": [
+      "https://www.archives.gov/preservation/family-archives",
+      "https://www.loc.gov/preservation/care/photo.html",
+      "https://www.nps.gov/museum/publications/conserveogram/14-04.pdf"
+    ],
+    "terms": [
+      "photo",
+      "preservation",
+      "archive"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults handle fragile photographs?",
+    "urls": [
+      "https://www.archives.gov/preservation/family-archives",
+      "https://www.loc.gov/preservation/care/photo.html",
+      "https://www.nps.gov/museum/publications/conserveogram/14-04.pdf",
+      "https://www.archives.gov/preservation/family-archives/storing",
+      "https://www.loc.gov/preservation/care/"
+    ],
+    "terms": [
+      "photo",
+      "preservation",
+      "archive"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults choose protective photo storage materials?",
+    "urls": [
+      "https://www.archives.gov/preservation/family-archives",
+      "https://www.loc.gov/preservation/care/photo.html",
+      "https://www.nps.gov/museum/publications/conserveogram/14-04.pdf"
+    ],
+    "terms": [
+      "photo",
+      "preservation",
+      "archive"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults protect photographs from light?",
+    "urls": [
+      "https://www.archives.gov/preservation/family-archives",
+      "https://www.loc.gov/preservation/care/photo.html",
+      "https://www.nps.gov/museum/publications/conserveogram/14-04.pdf",
+      "https://www.archives.gov/preservation/family-archives/storing",
+      "https://www.loc.gov/preservation/care/"
+    ],
+    "terms": [
+      "photo",
+      "preservation",
+      "archive"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults plan a family photo digitization project?",
+    "urls": [
+      "https://www.archives.gov/preservation/family-archives",
+      "https://www.loc.gov/preservation/care/photo.html",
+      "https://www.nps.gov/museum/publications/conserveogram/14-04.pdf"
+    ],
+    "terms": [
+      "photo",
+      "preservation",
+      "archive"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults label family photographs safely?",
+    "urls": [
+      "https://www.archives.gov/preservation/family-archives",
+      "https://www.loc.gov/preservation/care/photo.html",
+      "https://www.nps.gov/museum/publications/conserveogram/14-04.pdf",
+      "https://www.archives.gov/preservation/family-archives/storing",
+      "https://www.loc.gov/preservation/care/"
+    ],
+    "terms": [
+      "photo",
+      "preservation",
+      "archive"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults prepare photographs for long-term storage?",
+    "urls": [
+      "https://www.archives.gov/preservation/family-archives",
+      "https://www.loc.gov/preservation/care/photo.html",
+      "https://www.nps.gov/museum/publications/conserveogram/14-04.pdf",
+      "https://www.archives.gov/preservation/family-archives/storing",
+      "https://www.loc.gov/preservation/care/"
+    ],
+    "terms": [
+      "photo",
+      "preservation",
+      "archive"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults avoid moisture damage to photo collections?",
+    "urls": [
+      "https://www.archives.gov/preservation/family-archives",
+      "https://www.loc.gov/preservation/care/photo.html",
+      "https://www.nps.gov/museum/publications/conserveogram/14-04.pdf"
+    ],
+    "terms": [
+      "photo",
+      "preservation",
+      "archive"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults organize inherited photo albums?",
+    "urls": [
+      "https://www.archives.gov/preservation/family-archives",
+      "https://www.loc.gov/preservation/care/photo.html",
+      "https://www.nps.gov/museum/publications/conserveogram/14-04.pdf",
+      "https://www.archives.gov/preservation/family-archives/storing",
+      "https://www.loc.gov/preservation/care/"
+    ],
+    "terms": [
+      "photo",
+      "preservation",
+      "archive"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults choose a storage location for family photographs?",
+    "urls": [
+      "https://www.archives.gov/preservation/family-archives",
+      "https://www.loc.gov/preservation/care/photo.html",
+      "https://www.nps.gov/museum/publications/conserveogram/14-04.pdf",
+      "https://www.archives.gov/preservation/family-archives/storing",
+      "https://www.loc.gov/preservation/care/"
+    ],
+    "terms": [
+      "photo",
+      "preservation",
+      "archive"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults create a family archive?",
+    "urls": [
+      "https://www.archives.gov/preservation/family-archives",
+      "https://www.loc.gov/preservation/care/photo.html",
+      "https://www.nps.gov/museum/publications/conserveogram/14-04.pdf",
+      "https://www.archives.gov/preservation/family-archives/storing",
+      "https://www.loc.gov/preservation/care/"
+    ],
+    "terms": [
+      "photo",
+      "preservation",
+      "archive"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults start a birdwatching journal?",
+    "urls": [
+      "https://www.fws.gov/story/feed-or-not-feed-wild-birds",
+      "https://www.nps.gov/subjects/birds/birding.htm",
+      "https://www.birds.cornell.edu/home/",
+      "https://extension.umn.edu/birding/feeding-birds"
+    ],
+    "terms": [
+      "bird",
+      "birding",
+      "feeder"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults observe birds responsibly?",
+    "urls": [
+      "https://www.fws.gov/story/feed-or-not-feed-wild-birds",
+      "https://www.nps.gov/subjects/birds/birding.htm",
+      "https://www.birds.cornell.edu/home/",
+      "https://extension.umn.edu/birding/feeding-birds"
+    ],
+    "terms": [
+      "bird",
+      "birding",
+      "feeder"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults choose a birdwatching location?",
+    "urls": [
+      "https://www.fws.gov/story/feed-or-not-feed-wild-birds",
+      "https://www.nps.gov/subjects/birds/birding.htm",
+      "https://www.birds.cornell.edu/home/",
+      "https://extension.umn.edu/birding/feeding-birds"
+    ],
+    "terms": [
+      "bird",
+      "birding",
+      "feeder"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults identify common backyard birds?",
+    "urls": [
+      "https://www.fws.gov/story/feed-or-not-feed-wild-birds",
+      "https://www.nps.gov/subjects/birds/birding.htm",
+      "https://www.birds.cornell.edu/home/",
+      "https://extension.umn.edu/birding/feeding-birds"
+    ],
+    "terms": [
+      "bird",
+      "birding",
+      "feeder"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults prepare for a first birdwatching outing?",
+    "urls": [
+      "https://www.fws.gov/story/feed-or-not-feed-wild-birds",
+      "https://www.nps.gov/subjects/birds/birding.htm",
+      "https://www.birds.cornell.edu/home/",
+      "https://extension.umn.edu/birding/feeding-birds"
+    ],
+    "terms": [
+      "bird",
+      "birding",
+      "feeder"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults maintain a clean bird feeder?",
+    "urls": [
+      "https://www.fws.gov/story/feed-or-not-feed-wild-birds",
+      "https://www.nps.gov/subjects/birds/birding.htm",
+      "https://www.birds.cornell.edu/home/",
+      "https://extension.umn.edu/birding/feeding-birds"
+    ],
+    "terms": [
+      "bird",
+      "birding",
+      "feeder"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults choose a safe feeder location?",
+    "urls": [
+      "https://www.fws.gov/story/feed-or-not-feed-wild-birds",
+      "https://www.nps.gov/subjects/birds/birding.htm",
+      "https://www.birds.cornell.edu/home/",
+      "https://extension.umn.edu/birding/feeding-birds"
+    ],
+    "terms": [
+      "bird",
+      "birding",
+      "feeder"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults observe birds without disturbing them?",
+    "urls": [
+      "https://www.fws.gov/story/feed-or-not-feed-wild-birds",
+      "https://www.nps.gov/subjects/birds/birding.htm",
+      "https://www.birds.cornell.edu/home/",
+      "https://extension.umn.edu/birding/feeding-birds"
+    ],
+    "terms": [
+      "bird",
+      "birding",
+      "feeder"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults learn bird identification skills?",
+    "urls": [
+      "https://www.fws.gov/story/feed-or-not-feed-wild-birds",
+      "https://www.nps.gov/subjects/birds/birding.htm",
+      "https://www.birds.cornell.edu/home/",
+      "https://extension.umn.edu/birding/feeding-birds"
+    ],
+    "terms": [
+      "bird",
+      "birding",
+      "feeder"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults plan a local birdwatching walk?",
+    "urls": [
+      "https://www.fws.gov/story/feed-or-not-feed-wild-birds",
+      "https://www.nps.gov/subjects/birds/birding.htm",
+      "https://www.birds.cornell.edu/home/",
+      "https://extension.umn.edu/birding/feeding-birds"
+    ],
+    "terms": [
+      "bird",
+      "birding",
+      "feeder"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults keep records of bird sightings?",
+    "urls": [
+      "https://www.fws.gov/story/feed-or-not-feed-wild-birds",
+      "https://www.nps.gov/subjects/birds/birding.htm",
+      "https://www.birds.cornell.edu/home/",
+      "https://extension.umn.edu/birding/feeding-birds"
+    ],
+    "terms": [
+      "bird",
+      "birding",
+      "feeder"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Hobbies",
+    "question": "How can adults practice birdwatching with family?",
+    "urls": [
+      "https://www.fws.gov/story/feed-or-not-feed-wild-birds",
+      "https://www.nps.gov/subjects/birds/birding.htm",
+      "https://www.birds.cornell.edu/home/",
+      "https://extension.umn.edu/birding/feeding-birds"
+    ],
+    "terms": [
+      "bird",
+      "birding",
+      "feeder"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults plan meals to reduce food waste?",
+    "urls": [
+      "https://www.epa.gov/recycle/preventing-wasted-food-home",
+      "https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts",
+      "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety"
+    ],
+    "terms": [
+      "food",
+      "storage",
+      "waste"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults organize a refrigerator for safe storage?",
+    "urls": [
+      "https://www.epa.gov/recycle/preventing-wasted-food-home",
+      "https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts",
+      "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety"
+    ],
+    "terms": [
+      "food",
+      "storage",
+      "waste"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults store leftovers safely?",
+    "urls": [
+      "https://www.epa.gov/recycle/preventing-wasted-food-home",
+      "https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts",
+      "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety"
+    ],
+    "terms": [
+      "food",
+      "storage",
+      "waste"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults plan grocery purchases efficiently?",
+    "urls": [
+      "https://www.epa.gov/recycle/preventing-wasted-food-home",
+      "https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts",
+      "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety"
+    ],
+    "terms": [
+      "food",
+      "storage",
+      "waste"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults use a freezer to reduce food waste?",
+    "urls": [
+      "https://www.epa.gov/recycle/preventing-wasted-food-home",
+      "https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts",
+      "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety"
+    ],
+    "terms": [
+      "food",
+      "storage",
+      "waste"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults check food storage times?",
+    "urls": [
+      "https://www.epa.gov/recycle/preventing-wasted-food-home",
+      "https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts",
+      "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety"
+    ],
+    "terms": [
+      "food",
+      "storage",
+      "waste"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults organize a pantry inventory?",
+    "urls": [
+      "https://www.epa.gov/recycle/preventing-wasted-food-home",
+      "https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts",
+      "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety"
+    ],
+    "terms": [
+      "food",
+      "storage",
+      "waste"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults plan portions to reduce leftovers?",
+    "urls": [
+      "https://www.epa.gov/recycle/preventing-wasted-food-home",
+      "https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts",
+      "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety"
+    ],
+    "terms": [
+      "food",
+      "storage",
+      "waste"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults label stored food?",
+    "urls": [
+      "https://www.epa.gov/recycle/preventing-wasted-food-home",
+      "https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts",
+      "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety"
+    ],
+    "terms": [
+      "food",
+      "storage",
+      "waste"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults prepare a weekly food inventory?",
+    "urls": [
+      "https://www.epa.gov/recycle/preventing-wasted-food-home",
+      "https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts",
+      "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety"
+    ],
+    "terms": [
+      "food",
+      "storage",
+      "waste"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults reduce waste when cooking for one?",
+    "urls": [
+      "https://www.epa.gov/recycle/preventing-wasted-food-home",
+      "https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts",
+      "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety"
+    ],
+    "terms": [
+      "food",
+      "storage",
+      "waste"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults manage leftovers after a family meal?",
+    "urls": [
+      "https://www.epa.gov/recycle/preventing-wasted-food-home",
+      "https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts",
+      "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety"
+    ],
+    "terms": [
+      "food",
+      "storage",
+      "waste"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults start a small home compost pile?",
+    "urls": [
+      "https://www.epa.gov/recycle/composting-home",
+      "https://extension.umn.edu/managing-soil-and-nutrients/composting-home",
+      "https://extension.umd.edu/resource/composting/",
+      "https://extension.psu.edu/home-composting"
+    ],
+    "terms": [
+      "compost",
+      "soil"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults choose a compost location?",
+    "urls": [
+      "https://www.epa.gov/recycle/composting-home",
+      "https://extension.umn.edu/managing-soil-and-nutrients/composting-home",
+      "https://extension.umd.edu/resource/composting/",
+      "https://extension.psu.edu/home-composting"
+    ],
+    "terms": [
+      "compost",
+      "soil"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults balance compost materials?",
+    "urls": [
+      "https://www.epa.gov/recycle/composting-home",
+      "https://extension.umn.edu/managing-soil-and-nutrients/composting-home",
+      "https://extension.umd.edu/resource/composting/",
+      "https://extension.psu.edu/home-composting"
+    ],
+    "terms": [
+      "compost",
+      "soil"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults manage moisture in compost?",
+    "urls": [
+      "https://www.epa.gov/recycle/composting-home",
+      "https://extension.umn.edu/managing-soil-and-nutrients/composting-home",
+      "https://extension.umd.edu/resource/composting/",
+      "https://extension.psu.edu/home-composting"
+    ],
+    "terms": [
+      "compost",
+      "soil"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults avoid common composting mistakes?",
+    "urls": [
+      "https://www.epa.gov/recycle/composting-home",
+      "https://extension.umn.edu/managing-soil-and-nutrients/composting-home",
+      "https://extension.umd.edu/resource/composting/",
+      "https://extension.psu.edu/home-composting"
+    ],
+    "terms": [
+      "compost",
+      "soil"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults use finished compost?",
+    "urls": [
+      "https://www.epa.gov/recycle/composting-home",
+      "https://extension.umn.edu/managing-soil-and-nutrients/composting-home",
+      "https://extension.umd.edu/resource/composting/",
+      "https://extension.psu.edu/home-composting"
+    ],
+    "terms": [
+      "compost",
+      "soil"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults reduce kitchen scraps through composting?",
+    "urls": [
+      "https://www.epa.gov/recycle/composting-home",
+      "https://extension.umn.edu/managing-soil-and-nutrients/composting-home",
+      "https://extension.umd.edu/resource/composting/",
+      "https://extension.psu.edu/home-composting"
+    ],
+    "terms": [
+      "compost",
+      "soil"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults maintain a backyard compost bin?",
+    "urls": [
+      "https://www.epa.gov/recycle/composting-home",
+      "https://extension.umn.edu/managing-soil-and-nutrients/composting-home",
+      "https://extension.umd.edu/resource/composting/",
+      "https://extension.psu.edu/home-composting"
+    ],
+    "terms": [
+      "compost",
+      "soil"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults recognize finished compost?",
+    "urls": [
+      "https://www.epa.gov/recycle/composting-home",
+      "https://extension.umn.edu/managing-soil-and-nutrients/composting-home",
+      "https://extension.umd.edu/resource/composting/",
+      "https://extension.psu.edu/home-composting"
+    ],
+    "terms": [
+      "compost",
+      "soil"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults manage compost odors?",
+    "urls": [
+      "https://www.epa.gov/recycle/composting-home",
+      "https://extension.umn.edu/managing-soil-and-nutrients/composting-home",
+      "https://extension.umd.edu/resource/composting/",
+      "https://extension.psu.edu/home-composting"
+    ],
+    "terms": [
+      "compost",
+      "soil"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults prepare compost for a garden?",
+    "urls": [
+      "https://www.epa.gov/recycle/composting-home",
+      "https://extension.umn.edu/managing-soil-and-nutrients/composting-home",
+      "https://extension.umd.edu/resource/composting/",
+      "https://extension.psu.edu/home-composting"
+    ],
+    "terms": [
+      "compost",
+      "soil"
+    ],
+    "feeds": []
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can adults plan a seasonal compost routine?",
+    "urls": [
+      "https://www.epa.gov/recycle/composting-home",
+      "https://extension.umn.edu/managing-soil-and-nutrients/composting-home",
+      "https://extension.umd.edu/resource/composting/",
+      "https://extension.psu.edu/home-composting"
+    ],
+    "terms": [
+      "compost",
+      "soil"
+    ],
+    "feeds": []
   }
 ]

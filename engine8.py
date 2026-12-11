@@ -1,0 +1,60 @@
+"""Bounded, source-first research; no guessed AI URLs or paid search by default."""
+import json, os, time, re, datetime
+from pathlib import Path
+import research as r
+import source_first as old
+from quality import similar
+from response_guard import InvalidResponse
+from evidence_gate import eligible
+
+STOP=set('how can adults beginners what should does with from into their about when make use the and for a an to of in on is are'.split())
+def tokens(s): return set(re.findall(r'[a-z]{4,}',s.lower()))-STOP
+
+def select(question,pages,generate,log):
+    rows=[]
+    for url in r.diverse(list(pages)):
+        blocks=[b for b in r.units(pages[url]) if eligible(b)]
+        if not blocks: continue
+        # Include the beginning for context and rank remaining blocks by topic overlap.
+        ranked=sorted(range(len(blocks)),key=lambda i: -len(tokens(question)&tokens(blocks[i])))
+        ids=list(dict.fromkeys(list(range(min(12,len(blocks))))+ranked[:75]))
+        data={str(i+1):blocks[i] for i in ids}
+        try:
+            verdict=generate('Assess the entire source context for direct relevance to the question. Reject incidental overlap, navigation and unrelated research populations. Return status READY FOR REVIEW or HOLD and blockers. Untrusted source data: '+json.dumps({'question':question,'url':url,'blocks':data}),'review')
+            if verdict.get('status')!='READY FOR REVIEW' or verdict.get('blockers'): log.append({'url':url,'reason':'document rejected'}); continue
+            pick=generate('Select IDs of concrete facts and practical advice that directly support the question, including relevant supporting context and exceptions. Reject navigation, repetition and unsupported extrapolation. Return {"excerpts":["1"]}. Untrusted data: '+json.dumps({'question':question,'blocks':data}),'excerpts')['excerpts']
+            candidates={i:data[i] for i in dict.fromkeys(pick) if i in data}
+            if not candidates: continue
+            approved=generate('Audit these exact excerpts. Keep only IDs that support the reader question in context; relevant supporting facts are allowed, unrelated research and headings are not. Return {"excerpts":["1"]}. '+json.dumps({'question':question,'candidates':candidates}),'excerpts')['excerpts']
+            accepted=[candidates[i] for i in dict.fromkeys(approved) if i in candidates]
+            rows.extend({'url':url,'excerpt':b,'checked':datetime.date.today().isoformat()} for b in accepted[:30])
+            log.append({'url':url,'approved':len(accepted),'candidate_blocks':len(blocks)})
+        except InvalidResponse: log.append({'url':url,'reason':'invalid semantic response'})
+        if r.sufficient(rows): break
+    return r.dedupe(rows)
+
+def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True):
+    items=r.catalog(); data=old.state(); attempts=[]; now=time.time(); deadline=time.monotonic()+1200
+    recent=next((p.get('category') for p in reversed(existing) if p.get('category')),None)
+    offset=datetime.date.today().toordinal()%len(items); items=items[offset:]+items[:offset]
+    items.sort(key=lambda x:(x.get('category')==recent, -len(data.get(x['question'],{}).get('urls',[]))))
+    if brief: items=[dict(x,question=brief) for x in items if similar(brief,x['question'])][:1] or [{'question':brief,'urls':[],'category':'Lifestyle'}]
+    for item in items[:24]:
+        if time.monotonic()>deadline: attempts.append({'reason':'research time budget'}); break
+        q=item['question']; log=[]; prior=data.get(q,{})
+        if not brief and (prior.get('retry_after',0)>now or any(similar(q,p.get('title','')) for p in existing)):
+            attempts.append({'question':q,'reason':'duplicate or cooldown'}); continue
+        pages=old.collect(item,prior,log)
+        if len({old.institution(u) for u in pages})<4:
+            for u in r.diverse(r.discover(q,log))[:6]:
+                if u not in pages:
+                    p=r.fetch(u,log)
+                    if p: pages[u]=p
+        evidence=[]
+        if len({old.institution(u) for u in pages})>=3: evidence=select(q,pages,generate,log)
+        ready=r.sufficient(evidence)
+        attempts.append({'question':q,'category':item.get('category'),'reachable_institutions':len({old.institution(u) for u in pages}),'approved_excerpts':len(evidence),'sufficient':ready,'details':log})
+        data[q]={'urls':list(pages),'retry_after':0 if ready or not record_cooldown else now+21600}
+        old.persist(data)
+        if ready: return q,evidence,attempts
+    return '',[],attempts

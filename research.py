@@ -24,13 +24,13 @@ def _fetch(url, diagnostics=None):
                 data=bytearray()
                 for chunk in r.iter_content(16384):
                     data.extend(chunk)
-                    if len(data)>2000000: log.append({'url':url,'reason':'size limit'}); return ''
+                    if len(data)>8000000: log.append({'url':url,'reason':'size limit'}); return ''
             if 'application/pdf' in kind:
                 try:
                     from pypdf import PdfReader
                     from io import BytesIO
                     reader=PdfReader(BytesIO(data))
-                    return ' '.join(' '.join(p.extract_text() or '' for p in reader.pages[:20]).split())[:45000]
+                    return '\n'.join(line.strip() for p in reader.pages[:20] for line in (p.extract_text() or '').splitlines() if line.strip())[:90000]
                 except Exception as e:
                     log.append({'url':url,'reason':'PDF extraction '+type(e).__name__}); return ''
             soup=BeautifulSoup(bytes(data),'html.parser')
@@ -64,7 +64,7 @@ def fetch(url, diagnostics=None):
         log.append({'url':url,'reason':'cached failure'}); return ''
     start=len(log); page=_fetch(url,log)
     reason=log[-1].get('reason','') if len(log)>start else ''
-    cache[url]={'status':'ok' if page else 'failed','time':time.time(),'ttl':86400 if '404' in reason or '403' in reason else 1800}
+    cache[url]={'status':'ok' if page else 'failed','time':time.time(),'ttl':604800 if '404' in reason or '410' in reason else 21600 if '403' in reason else 900}
     try: cache_save(cache)
     except OSError: pass
     return page
@@ -97,6 +97,12 @@ def diverse(urls):
             host='.'.join(urlsplit(u).hostname.split('.')[-2:]); groups.setdefault(host,[]).append(u)
     return [v[i] for i in range(max(map(len,groups.values()),default=0)) for v in groups.values() if i<len(v)]
 
+def academic_match(query,title):
+    stop=set('how can adults beginners what should with from into their about when the and for to of in on is are'.split())
+    q=set(re.findall(r'[a-z]{4,}',query.lower()))-stop
+    t=set(re.findall(r'[a-z]{4,}',title.lower()))
+    return len(q&t)>=min(2,len(q)) and bool(q)
+
 def discover(query, log):
     urls=[]
     endpoints=[('crossref','https://api.crossref.org/works',{'query.bibliographic':query,'rows':5}),('europepmc','https://www.ebi.ac.uk/europepmc/webservices/rest/search',{'query':query+' AND OPEN_ACCESS:Y','format':'json','pageSize':5})]
@@ -108,7 +114,7 @@ def discover(query, log):
                     urls.extend([x.get('URL',''),x.get('resource',{}).get('primary',{}).get('URL','')]); urls.extend(y.get('URL','') for y in x.get('link',[]))
             else:
                 for x in data['resultList']['result']:
-                    if re.fullmatch(r'PMC\d+',x.get('pmcid','')): urls.append('https://pmc.ncbi.nlm.nih.gov/articles/'+x['pmcid']+'/')
+                    if re.fullmatch(r'PMC\d+',x.get('pmcid','')) and academic_match(query,x.get('title','')): urls.append('https://pmc.ncbi.nlm.nih.gov/articles/'+x['pmcid']+'/')
             log.append({'provider':name,'query':query,'status':'returned'})
         except (requests.RequestException,ValueError,KeyError,TypeError) as e: log.append({'provider':name,'reason':type(e).__name__})
     return [u for u in urls if allowed(u)]
@@ -126,7 +132,7 @@ def structured_text(soup):
     for node in root.select('nav, aside, footer, header, form, [role=navigation], [role=menu], .breadcrumb, .breadcrumbs, .sidebar, .menu, .related-links'):
         node.decompose()
     blocks=[]
-    for tag in root.find_all(['h2','h3','h4','p','li','tr','dt','dd']):
+    for tag in root.find_all(['p','li','tr','dt','dd']):
         if tag.name!='tr' and tag.find_parent(['li','tr']): continue
         if tag.name=='li' and tag.find('a') and tag.get_text(' ',strip=True)==tag.find('a').get_text(' ',strip=True): continue
         if tag.name=='tr':
