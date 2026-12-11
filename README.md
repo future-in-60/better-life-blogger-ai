@@ -42,3 +42,11 @@ AI-assisted concrete photo queries with deterministic fallback, unique query and
 
 ## V6.6
 Run PHOTO_TEST with delivery=preview and optional brief (default sleep routine). No Blogger authentication, article generation or image repository writes in this mode. Gemini vision checks at most nine downloaded candidates; failed checks reject the image. Commons category names are best-effort guesses. Openverse candidates still require Commons provenance. License allowlist unchanged. Live API behavior is not verified by unit tests.
+
+## V6.7
+- Canonicalizes explicit CC BY and CC0 deed/legalcode URLs, including localized suffixes.
+- Falls back to trusted Wikimedia original URLs when thumbnails are unsuitable; HTTPS only for downloads, no redirects.
+- Recognizes encoded Commons file links and Special:FilePath links from Openverse; Commons remains authoritative.
+- Stops search when the visual review budget is exhausted and allows relevance reconsideration under a different query.
+- CC BY-SA, ambiguous public domain and non-Commons sources remain excluded pending rights workflow improvements.
+- PHOTO_TEST and Blogger write protection unchanged. External API behavior requires live testing.

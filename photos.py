@@ -4,7 +4,7 @@ from collections import Counter
 from urllib.parse import urlsplit, unquote
 from bs4 import BeautifulSoup
 from PIL import Image, ImageOps
-UA='BetterLifeJournal/6.6 (https://betterlifejournaldaily.blogspot.com; wpffl95456@gmail.com)'
+UA='BetterLifeJournal/6.7 (https://betterlifejournaldaily.blogspot.com; wpffl95456@gmail.com)'
 API='https://commons.wikimedia.org/w/api.php'
 def get(url, **kw):
     r=requests.get(url,headers={'User-Agent':UA},timeout=18,**kw); r.raise_for_status(); return r
@@ -19,9 +19,10 @@ def candidates(query, diagnostics=None):
         titles=[]
         for row in rows:
             u=urlsplit(row.get('foreign_landing_url') or '')
-            if u.hostname=='commons.wikimedia.org' and u.path.startswith('/wiki/File:'): titles.append(unquote(u.path[6:]))
+            if u.hostname=='commons.wikimedia.org' and unquote(u.path).startswith('/wiki/File:'): titles.append(unquote(u.path)[6:])
+            elif u.hostname=='commons.wikimedia.org' and unquote(u.path).startswith('/wiki/Special:FilePath/'): titles.append('File:'+unquote(u.path).split('/wiki/Special:FilePath/',1)[1])
         diagnostics.append({'provider':'openverse','query':query,'http_status':r.status_code,'results':len(rows),'commons_titles':len(titles)})
-        if titles: yield from commons({'titles':'|'.join(titles)})
+        if titles: yield from commons({'titles':'|'.join(dict.fromkeys(titles))})
     except (requests.RequestException,ValueError,TypeError) as e:
         diagnostics.append({'provider':'openverse','query':query,'error':type(e).__name__,'http_status':getattr(getattr(e,'response',None),'status_code',None)})
     for strategy,params in [('search',{'generator':'search','gsrsearch':query+' filetype:bitmap','gsrnamespace':6,'gsrlimit':30}),('category',{'generator':'categorymembers','gcmtitle':'Category:'+query[0].upper()+query[1:],'gcmtype':'file','gcmlimit':30})]:
@@ -31,18 +32,38 @@ def candidates(query, diagnostics=None):
             yield from pages
         except (requests.RequestException,ValueError,TypeError) as e:
             diagnostics.append({'provider':'commons','strategy':strategy,'query':query,'error':type(e).__name__,'http_status':getattr(getattr(e,'response',None),'status_code',None)})
+def canonical_license(raw):
+    """Allow only explicit CC BY / CC0 licenses, including localized deed URLs."""
+    try:
+        u=urlsplit(raw.strip())
+        if u.scheme not in ('http','https') or u.netloc.lower() not in ('creativecommons.org','www.creativecommons.org'):
+            return None
+        match=re.fullmatch(r'/(licenses/by/(?:1\.0|2\.0|2\.5|3\.0|4\.0)|publicdomain/zero/1\.0)(?:/(?:deed(?:\.[a-zA-Z0-9_-]+)?|legalcode(?:\.[a-zA-Z0-9_-]+)?))?/?',u.path)
+        return 'https://creativecommons.org/'+match.group(1)+'/' if match else None
+    except (ValueError,AttributeError):
+        return None
+
+def trusted_https(raw,host):
+    try:
+        u=urlsplit(raw)
+        if u.scheme in ('http','https') and u.netloc.lower()==host and u.path.startswith('/'):
+            return u._replace(scheme='https').geturl()
+    except (ValueError,TypeError):
+        pass
+    return None
+
 def inspect_metadata(page):
     info=(page.get('imageinfo') or [{}])[0]; m=info.get('extmetadata',{})
     def val(k): return str(m.get(k,{}).get('value',''))
-    license=val('LicenseUrl').replace('http://','https://').rstrip('/')+'/'
-    if license=='/': return None, 'license_not_allowed_or_missing'
-    if not re.fullmatch(r'https://creativecommons\.org/(?:licenses/by/(?:2\.0|2\.5|3\.0|4\.0)|publicdomain/zero/1\.0)/',license): return None, 'license_not_allowed_or_missing'
+    license=canonical_license(val('LicenseUrl'))
+    if not license: return None, 'license_not_allowed_or_missing'
     if val('Restrictions').strip() or val('NonFree').lower()=='true': return None, 'rights_restriction'
     author=BeautifulSoup(val('Artist'),'html.parser').get_text(' ',strip=True)
-    source=info.get('descriptionurl',''); url=info.get('thumburl') or info.get('url','')
+    source=trusted_https(info.get('descriptionurl',''),'commons.wikimedia.org')
+    url=trusted_https(info.get('thumburl',''),'upload.wikimedia.org') or trusted_https(info.get('url',''),'upload.wikimedia.org')
     if not author: return None, 'missing_author'
-    if urlsplit(source).hostname!='commons.wikimedia.org' or not source.startswith('https://'): return None, 'invalid_source_host'
-    if urlsplit(url).hostname!='upload.wikimedia.org' or not url.startswith('https://'): return None, 'invalid_image_host'
+    if not source: return None, 'invalid_source_host'
+    if not url: return None, 'invalid_image_host'
     if info.get('mime') not in ('image/jpeg','image/png','image/webp'): return None, 'unsupported_mime'
     if info.get('width',0)<700: return None, 'width_below_700'
     return dict(title=page.get('title','').removeprefix('File:'),author=author,license=license,source=source,url=url,description=BeautifulSoup(val('ImageDescription'),'html.parser').get_text(' ',strip=True)[:500], attribution=BeautifulSoup(val('Attribution'),'html.parser').get_text(' ',strip=True), credit=BeautifulSoup(val('Credit'),'html.parser').get_text(' ',strip=True)), None
@@ -99,14 +120,15 @@ def add_photos(body,title,mode,planner=None,verifier=None):
     plans += [(q.split()[-1],i) for q,i in plans if len(q.split())>1]
     occupied=set(); visual_checks=0
     for query,section in plans:
-        if len(records)>=3 or len(queried)>=12: break
+        if len(records)>=3 or len(queried)>=12 or (verifier and visual_checks>=9): break
         if query in queried: continue
         queried.add(query)
         try:
             for page in candidates(query,searches):
+                if verifier and visual_checks>=9: break
                 name=page.get('title',''); key=page.get('pageid') or name.casefold()
-                if key in seen: continue
-                seen.add(key)
+                if (key,query) in seen or key in used: continue
+                seen.add((key,query))
                 m,reason=inspect_metadata(page)
                 if not reason and not relevant(query,m): reason='keyword_relevance'
                 if reason:
@@ -126,7 +148,7 @@ def add_photos(body,title,mode,planner=None,verifier=None):
                     src=store(data,mode)
                 except (requests.RequestException,ValueError,OSError,KeyError) as e:
                     errors.append({'query':query,'title':name,'stage':'download_or_store','error':type(e).__name__,'http_status':getattr(getattr(e,'response',None),'status_code',None)}); continue
-                used.update((m['source'],digest)); m['src']=src; m['query']=query
+                used.update((m['source'],digest,key)); m['src']=src; m['query']=query
                 slot=section if section not in occupied else next((i for i in range(len(targets)) if i not in occupied),0)
                 occupied.add(slot); target=targets[slot]; m['section']=target.get_text(' ',strip=True) if target else 'intro'; records.append(m)
                 fig=soup.new_tag('figure'); img=soup.new_tag('img',src=src,alt=m['title'].rsplit('.',1)[0],style='max-width:100%;height:auto',decoding='async'); img['loading']='lazy' if target else 'eager'; fig.append(img)
@@ -136,5 +158,5 @@ def add_photos(body,title,mode,planner=None,verifier=None):
                 break
         except (requests.RequestException,ValueError,OSError,KeyError,TypeError) as e: errors.append({'query':query,'stage':'search','error':type(e).__name__})
     os.makedirs('output',exist_ok=True)
-    with open('output/photo-diagnostics.json','w') as f: json.dump({'photos':records,'errors':errors,'searches':searches,'rejected':rejected,'rejection_counts':dict(Counter(x['reason'] for x in rejected)),'visual_checks':visual_checks,'visual_review_enabled':bool(verifier),'unique_candidates':len(seen),'unique_queries':len(queried),'manual_rights_review_required':True},f,indent=2,ensure_ascii=False)
+    with open('output/photo-diagnostics.json','w') as f: json.dump({'photos':records,'errors':errors,'searches':searches,'rejected':rejected,'rejection_counts':dict(Counter(x['reason'] for x in rejected)),'visual_checks':visual_checks,'visual_review_enabled':bool(verifier),'unique_candidates':len({key for key,query in seen}),'unique_queries':len(queried),'manual_rights_review_required':True},f,indent=2,ensure_ascii=False)
     return str(soup),len(records)
