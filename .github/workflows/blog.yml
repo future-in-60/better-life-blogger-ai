@@ -43,7 +43,8 @@ jobs:
           python-version: '3.11'
       - run: pip install -r requirements.txt
       - run: python -m py_compile main.py insights.py research.py photos.py
-      - run: python -m unittest -v test_response_guard test_research test_photos
+      - run: python -m unittest -v test_response_guard test_research test_photos test_writer
+      - run: rm -rf output
       - run: python main.py
       - uses: actions/upload-artifact@v5
         if: always()
