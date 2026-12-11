@@ -1,7 +1,74 @@
 [
-{"question":"What can and cannot go into a home compost pile?","urls":["https://www.epa.gov/recycle/composting-home","https://extension.umn.edu/managing-soil-and-nutrients/composting-home"]},
-{"question":"How can beginners plan a container vegetable garden?","urls":["https://extension.umn.edu/planting-and-growing-guides/container-gardening","https://extension.umd.edu/resource/growing-vegetables-containers"]},
-{"question":"How can a family organize and preserve old photographs?","urls":["https://www.archives.gov/preservation/family-archives","https://www.loc.gov/preservation/care/photo.html"]},
-{"question":"How can a household reduce wasted food through meal planning and storage?","urls":["https://www.epa.gov/recycle/preventing-wasted-food-home","https://www.fda.gov/consumers/consumer-updates/food-waste-and-food-safety"]},
-{"question":"How can beginners choose and maintain a backyard bird feeder?","urls":["https://www.fws.gov/story/feed-or-not-feed-wild-birds","https://extension.umn.edu/birding/feeding-birds"]}
+  {
+    "question": "What can and cannot go into a home compost pile?",
+    "urls": [
+      "https://www.epa.gov/recycle/composting-home",
+      "https://extension.umn.edu/managing-soil-and-nutrients/composting-home"
+    ],
+    "category": "Lifestyle"
+  },
+  {
+    "question": "How can beginners plan a container vegetable garden?",
+    "urls": [
+      "https://extension.umn.edu/planting-and-growing-guides/container-gardening",
+      "https://extension.umd.edu/resource/growing-vegetables-containers"
+    ],
+    "category": "Hobbies"
+  },
+  {
+    "question": "How can a family organize and preserve old photographs?",
+    "urls": [
+      "https://www.archives.gov/preservation/family-archives",
+      "https://www.loc.gov/preservation/care/photo.html"
+    ],
+    "category": "Hobbies"
+  },
+  {
+    "question": "How can a household reduce wasted food through meal planning and storage?",
+    "urls": [
+      "https://www.epa.gov/recycle/preventing-wasted-food-home",
+      "https://www.fda.gov/consumers/consumer-updates/food-waste-and-food-safety"
+    ],
+    "category": "Lifestyle"
+  },
+  {
+    "question": "How can beginners choose and maintain a backyard bird feeder?",
+    "urls": [
+      "https://www.fws.gov/story/feed-or-not-feed-wild-birds",
+      "https://extension.umn.edu/birding/feeding-birds"
+    ],
+    "category": "Hobbies"
+  },
+  {
+    "category": "Relationships",
+    "question": "How can parents practice active listening with children?",
+    "urls": [
+      "https://www.cdc.gov/parenting-toddlers/communication/active-listening.html",
+      "https://extension.umn.edu/parenting/communication"
+    ]
+  },
+  {
+    "category": "Personal Growth",
+    "question": "How can adults build a consistent sleep routine?",
+    "urls": [
+      "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits",
+      "https://www.cdc.gov/sleep/about/index.html"
+    ]
+  },
+  {
+    "category": "Personal Growth",
+    "question": "How can beginners build a regular walking habit?",
+    "urls": [
+      "https://www.niddk.nih.gov/health-information/weight-management/walking-step-right-direction",
+      "https://www.cdc.gov/physical-activity-basics/adding-adults/index.html"
+    ]
+  },
+  {
+    "category": "Lifestyle",
+    "question": "How can households prepare an emergency supply kit?",
+    "urls": [
+      "https://www.ready.gov/kit",
+      "https://www.fema.gov/press-release/20210318/how-build-kit-emergencies"
+    ]
+  }
 ]

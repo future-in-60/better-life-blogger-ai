@@ -129,12 +129,19 @@ def choose_topic(generate,existing,signals,brief='',supplied=None):
     candidates=catalog()
     # Rotate daily, while skipping questions similar to existing titles.
     offset=datetime.date.today().toordinal()%len(candidates)
-    for item in (candidates[offset:]+candidates[:offset])[:5]:
+    from quality import similar
+    recent=next((p.get("category") for p in reversed(existing) if p.get("category")),None)
+    candidates=candidates[offset:]+candidates[:offset]
+    candidates.sort(key=lambda item: item.get("category")==recent)
+    for item in candidates[:8]:
         q=item['question']; log=[]
-        if any(SequenceMatcher(None,q.casefold(),str(p.get('title','')).casefold()).ratio()>.65 for p in existing):
+        if any(similar(q,p.get('title','')) for p in existing):
             attempts.append({'question':q,'reason':'similar existing title'}); continue
         evidence=source_pass(q,item['urls'],generate,log)
         count=len({urlsplit(e['url']).hostname for e in evidence})
         attempts.append({'question':q,'sources':count,'details':log})
         if count>=2: return q,evidence,attempts
+        if generate is not None:
+            evidence.extend(research(q,generate,log))
+            if len({urlsplit(e["url"]).hostname for e in evidence})>=2: return q,evidence,attempts
     return '',[],attempts

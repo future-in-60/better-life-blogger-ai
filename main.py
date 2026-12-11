@@ -94,7 +94,7 @@ def clean(body,allowed):
     return str(soup)
 
 def main():
-    save('run-info.json', {'version':'6.2','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'6.3','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
@@ -133,7 +133,9 @@ def main():
             verified.append(dict(item,checked=datetime.date.today().isoformat()))
     if mode=='AUTO' or (mode=='WRITE' and not brief):
         from research import choose_topic
-        brief, verified, attempts=choose_topic(generate, existing, signals, brief, verified)
+        from quality import history
+        existing_for_selection=existing+history()
+        brief, verified, attempts=choose_topic(generate, existing_for_selection, signals, brief, verified)
         save('research-diagnostics.json',attempts)
         save('selection.json',{'question':brief})
         mode='WRITE'
@@ -162,6 +164,8 @@ def main():
     allowed={p['url'] for p in existing if p['status']=='live' and p.get('url')}|{e['url'] for e in verified}
     body=clean(str(result.get('body','')),allowed); title=str(result.get('title','')).strip(); desc=str(result.get('description','')).strip()
     issues=list(result.get('blockers') or [])
+    from quality import audit, remember
+    quality=audit(body,result.get('evidence_log',[])); save('quality.json',quality); issues.extend(quality['blockers'])
     if result.get('status')!='READY FOR REVIEW': issues.append('Model did not mark ready')
     if not title or not desc or len(desc)>160 or not BeautifulSoup(body,'html.parser').find('p'): issues.append('Missing or invalid article fields')
     if result.get('overlap_url'): issues.append('Existing page update proposed; no duplicate draft')
@@ -172,7 +176,7 @@ def main():
     if not verified: issues.append('No verified source excerpts; editor evidence required')
     if not {e['url'] for e in result.get('evidence_log',[])} <= {a.get('href') for a in BeautifulSoup(body,'html.parser').find_all('a')}: issues.append('Evidence links missing from article')
     # Independent editorial review is advisory, not proof of factual accuracy.
-    review=generate(rules+'\nREVIEW this draft against the supplied checked excerpts. Return JSON with status and blockers. HOLD for unsupported important claims or overlap.\n'+json.dumps({'draft':result,'body':body,'evidence':verified,'existing':existing},ensure_ascii=False), 'review')
+    review=generate(rules+'\nREVIEW this draft against the supplied checked excerpts. Return JSON with status and blockers. Audit EVERY paragraph, list item and table row against excerpts, not just evidence_log. HOLD for any unsupported factual instruction, number, causal claim, or overlap. Clearly distinguish hypothetical examples.\n'+json.dumps({'draft':result,'body':body,'evidence':verified,'existing':existing},ensure_ascii=False), 'review')
     save('review.json',review)
     if review.get('status')!='READY FOR REVIEW': issues.append('Second editorial review did not pass')
     issues.extend(review.get('blockers') or [])
@@ -184,12 +188,13 @@ def main():
     if photo_count<3: print('Photo review needed; editorially approved draft may proceed')
     save('article.html',body)
     if delivery=='preview':
+        remember(brief,result.get('category'))
         save('delivery.json',{'status':'PREVIEW READY','blogger_write_attempted':False,'title':title,'description':desc,'category':result.get('category'),'slug':result.get('slug'),'html':'article.html','photos':photo_count,'local_images':True})
     if delivery=='draft':
         category=result.get('category'); category=category if category in CATS else 'Lifestyle'
         post=request('POST',BASE+'/posts',headers=headers,params={'isDraft':'true'},json={'kind':'blogger#post','blog':{'id':BLOG},'title':title,'content':body,'labels':[category]}).json()
         save('delivery.json',{'id':post.get('id'),'status':'draft requested','url':post.get('url')})
-    print('READY FOR REVIEW; never publicly published by V6.2')
+    print('READY FOR REVIEW; never publicly published by V6.3')
 
 if __name__=='__main__':
     try: main()

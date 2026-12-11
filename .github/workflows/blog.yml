@@ -22,7 +22,7 @@ concurrency:
 jobs:
   article:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 55
     env:
       EDITOR_MODE: ${{ inputs.editor_mode }}
       ALLOW_BLOGGER_WRITE: ${{ vars.ALLOW_BLOGGER_WRITE || 'false' }}
@@ -44,19 +44,21 @@ jobs:
           python-version: '3.11'
       - run: pip install -r requirements.txt
       - run: python -m py_compile main.py insights.py research.py photos.py blogger_diagnostic.py
-      - run: python -m unittest -v test_response_guard test_research test_photos test_writer test_v57 test_v58 test_v59 test_v60 test_v61 test_v62
+      - run: python -m unittest -v test_response_guard test_research test_photos test_writer test_v57 test_v58 test_v59 test_v60 test_v61 test_v62 test_v63
       - run: rm -rf output
       - uses: actions/cache/restore@v4
         with:
           path: checkpoint
-          key: blogger-checkpoint-v62-${{ github.run_id }}
-          restore-keys: blogger-checkpoint-v62-
+          key: blogger-checkpoint-v63-${{ github.run_id }}
+          restore-keys: |
+            blogger-checkpoint-v63-
+            blogger-checkpoint-v62-
       - run: python main.py
       - uses: actions/cache/save@v4
         if: always()
         with:
           path: checkpoint
-          key: blogger-checkpoint-v62-${{ github.run_id }}
+          key: blogger-checkpoint-v63-${{ github.run_id }}
       - uses: actions/upload-artifact@v5
         if: always()
         with:

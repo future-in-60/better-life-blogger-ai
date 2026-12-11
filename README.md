@@ -30,3 +30,6 @@ Default delivery is preview. AUTO + preview generates article.html, write.json, 
 
 ## V6.2
 Transient Gemini failures retry after 10/30/60/120 seconds. Validated responses are cached by exact prompt and model; changed prompts are regenerated. No automatic model switching. Blogger write protection unchanged.
+
+## V6.3
+Preview remains default; Blogger writes require explicit opt-in. Topic history is stored in the Actions checkpoint cache (not permanent; cache eviction is possible). Nine source-first topics, category variation, duplicate screening, fallback research, 800–1200 word editorial target, minimum 500 words and three sections, two cited sources, paragraph-level AI review and revised photo queries. Source leads are not verified until runtime. No visual AI or guaranteed search ranking. Existing historical previews are not automatically imported.

@@ -37,7 +37,7 @@ def metadata(page):
     return dict(title=page.get('title','').removeprefix('File:'),author=author,license=license,source=source,url=url,description=BeautifulSoup(val('ImageDescription'),'html.parser').get_text(' ',strip=True)[:500])
 def relevant(query,m):
     words=lambda s:set(re.findall(r'[a-z]{4,}',s.lower()))-{'with','from','that','this','your','photo','image','file','about','into','using','small','make','start','routine','guide','beginner'}
-    q=words(' '.join(search_queries(query)[:1])); found=words(m['title']+' '+m['description']); return bool(q) and len(q & found)>=min(2,len(q))
+    q=words(query); found=words(m['title']+' '+m['description']); return bool(q) and len(q & found)>=min(2,len(q))
 def download(m):
     with get(m['url'],stream=True,allow_redirects=False) as r:
         if r.status_code!=200: raise ValueError('unexpected redirect')
@@ -62,7 +62,8 @@ def search_queries(title, heading=''):
         return ' '.join(w for w in re.findall(r'[a-zA-Z]+',text.lower()) if w not in stop)[:100]
     topic=compact(title)
     section=compact(heading)
-    options=[topic+' '+section if section and section!=topic else topic,topic,' '.join(topic.split()[-2:])] 
+    options=[topic, ' '.join(topic.split()[-2:]), topic+' '+section if section and section!=topic else topic]
+    if re.search(r'photograph|photo album',title,re.I): options=['family photographs','photograph album','archival photograph storage']+options 
     return list(dict.fromkeys(q for q in options if q))[:3]
 
 def add_photos(body,title,mode):
@@ -78,7 +79,7 @@ def add_photos(body,title,mode):
                     reason=None
                     if not m: reason='license, restrictions, author, host, mime or size rejected'
                     elif m['source'] in used: reason='duplicate source'
-                    elif not relevant(query,m) or not relevant(title,m): reason='keyword relevance rejected'
+                    elif not relevant(query,m) or not relevant(' '.join(search_queries(title)[:1]),m): reason='keyword relevance rejected'
                     if reason:
                         rejected.append({'query':query,'title':name,'reason':reason}); continue
                     try:
