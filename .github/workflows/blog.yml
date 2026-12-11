@@ -4,7 +4,7 @@ on:
     inputs:
       editor_mode:
         type: choice
-        options: [PLAN, WRITE, REVIEW, AUTO]
+        options: [PLAN, WRITE, REVIEW, AUTO, DIAGNOSE]
         default: PLAN
       delivery:
         type: choice
@@ -42,8 +42,8 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -r requirements.txt
-      - run: python -m py_compile main.py insights.py research.py photos.py
-      - run: python -m unittest -v test_response_guard test_research test_photos test_writer test_v57 test_v58 test_v59
+      - run: python -m py_compile main.py insights.py research.py photos.py blogger_diagnostic.py
+      - run: python -m unittest -v test_response_guard test_research test_photos test_writer test_v57 test_v58 test_v59 test_v60
       - run: rm -rf output
       - run: python main.py
       - uses: actions/upload-artifact@v5

@@ -37,7 +37,7 @@ def metadata(page):
     return dict(title=page.get('title','').removeprefix('File:'),author=author,license=license,source=source,url=url,description=BeautifulSoup(val('ImageDescription'),'html.parser').get_text(' ',strip=True)[:500])
 def relevant(query,m):
     words=lambda s:set(re.findall(r'[a-z]{4,}',s.lower()))-{'with','from','that','this','your','photo','image','file','about','into','using','small','make','start','routine','guide','beginner'}
-    q=words(query); return bool(q & words(m['title']+' '+m['description']))
+    q=words(' '.join(search_queries(query)[:1])); found=words(m['title']+' '+m['description']); return bool(q) and len(q & found)>=min(2,len(q))
 def download(m):
     with get(m['url'],stream=True,allow_redirects=False) as r:
         if r.status_code!=200: raise ValueError('unexpected redirect')
@@ -57,12 +57,12 @@ def store(data,mode):
     if r.status_code==404: r=requests.put(api,headers=headers,json={'message':'Add licensed editorial photo','content':base64.b64encode(data).decode()},timeout=30)
     r.raise_for_status(); return f'https://raw.githubusercontent.com/{repo}/HEAD/{path}'
 def search_queries(title, heading=''):
-    stop={'how','can','a','the','to','and','of','for','in','your','with','what','is','are','best','ways','family','old'}
+    stop={'how','can','a','the','to','and','of','for','in','your','with','what','is','are','best','ways','old','at','home','organize','preserve','organizing','preserving','safe','safely','choose','using','use','keep','store','protect','handling','handle'}
     def compact(text):
         return ' '.join(w for w in re.findall(r'[a-zA-Z]+',text.lower()) if w not in stop)[:100]
     topic=compact(title)
     section=compact(heading)
-    options=[section,topic, ' '.join(topic.split()[-2:]), ' '.join(section.split()[-2:])]
+    options=[topic+' '+section if section and section!=topic else topic,topic,' '.join(topic.split()[-2:])] 
     return list(dict.fromkeys(q for q in options if q))[:3]
 
 def add_photos(body,title,mode):

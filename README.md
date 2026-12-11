@@ -20,3 +20,7 @@ Actual post URL validation, bounded retry for unexplained HOLD, and run-info.jso
 
 ## V5.9
 Photo search variants, provider counts and rejection diagnostics; PNG/WebP accepted under existing CC BY/CC0 policy. Editorially approved drafts may proceed with zero to three photos; photo-status.json flags missing photos. No public publishing. Live APIs untested.
+
+## V6.0 — Blogger diagnostics
+Run `gh workflow run blog.yml -r main -f editor_mode=DIAGNOSE -f delivery=draft`.
+This skips Gemini and photo generation, checks OAuth scope, user, blog membership and admin access, then attempts a uniquely named private draft and deletes only the returned post ID. If deletion fails or insertion times out, inspect Blogger drafts for PRIVATE API DIAGNOSTIC. Download article-preview and inspect blogger-diagnostics.json. No public publishing. Normal draft runs perform read-only preflight. Photo search now retains topic anchors and requires stronger keyword overlap; no visual model verification yet.

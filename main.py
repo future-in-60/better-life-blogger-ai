@@ -86,10 +86,18 @@ def clean(body,allowed):
     return str(soup)
 
 def main():
-    save('run-info.json', {'version':'5.9','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'6.0','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
-    if mode not in ('PLAN','WRITE','REVIEW','AUTO'): raise ValueError('Invalid editor mode')
+    if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE'): raise ValueError('Invalid editor mode')
     token=request('POST','https://oauth2.googleapis.com/token',data={'client_id':os.environ['GOOGLE_CLIENT_ID'],'client_secret':os.environ['GOOGLE_CLIENT_SECRET'],'refresh_token':os.environ['GOOGLE_REFRESH_TOKEN'],'grant_type':'refresh_token'}).json()['access_token']
+    from blogger_diagnostic import diagnose
+    if mode=='DIAGNOSE':
+        diagnose(token,BLOG,save,probe=True,client_id=os.getenv('GOOGLE_CLIENT_ID')); return
+    if os.getenv('DELIVERY')=='draft' and mode in ('AUTO','WRITE'):
+        report=diagnose(token,BLOG,save,client_id=os.getenv('GOOGLE_CLIENT_ID'))
+        checks=report['checks']
+        if checks['token_scope'].get('blogger_write_scope') is False or not checks['blog_admin']['ok']:
+            save('delivery.json',{'status':'HOLD','reason':'Blogger preflight failed'}); return
     headers={'Authorization':'Bearer '+token}; posts=[]
     for status in ('live','draft','scheduled'):
         page=None
@@ -165,7 +173,7 @@ def main():
     save('article.html',body)
     if delivery=='draft':
         category=result.get('category'); category=category if category in CATS else 'Lifestyle'
-        post=request('POST',BASE+'/posts',headers=headers,params={'isDraft':'true'},json={'title':title,'content':body,'labels':[category]}).json()
+        post=request('POST',BASE+'/posts',headers=headers,params={'isDraft':'true'},json={'kind':'blogger#post','blog':{'id':BLOG},'title':title,'content':body,'labels':[category]}).json()
         save('delivery.json',{'id':post.get('id'),'status':'draft requested','url':post.get('url')})
     print('READY FOR REVIEW; never publicly published by V5')
 
