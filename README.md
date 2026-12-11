@@ -36,3 +36,6 @@ Preview remains default; Blogger writes require explicit opt-in. Topic history i
 
 ## V6.4 research upgrade
 Structured HTML paragraphs, lists and table rows; numbered evidence selection; near-duplicate removal; up to five research subquestions and additional source discovery when catalog evidence is insufficient. Writing requires at least 15 distinct excerpts, three hostnames and 180 evidence words. These are editorial heuristics, not Google ranking requirements or proof of factual correctness. Preview/write protection remains unchanged. External integration requires live testing.
+
+### V6.5
+AI-assisted concrete photo queries with deterministic fallback, unique query and candidate tracking, explicit license/metadata rejection reasons, custom attribution and section placement. Openverse discovery is broader but Commons remains the authoritative source; only CC BY and CC0 are accepted. Visual verification is not implemented; manual rights and relevance review remains required. Preview only by default. No new paid API. Live provider behavior is not verified locally.

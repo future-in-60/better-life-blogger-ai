@@ -1,9 +1,10 @@
 """Bounded photo discovery; Commons is the authoritative license source."""
 import re, os, io, json, hashlib, base64, requests
+from collections import Counter
 from urllib.parse import urlsplit, unquote
 from bs4 import BeautifulSoup
 from PIL import Image, ImageOps
-UA='BetterLifeJournal/5.5 (https://betterlifejournaldaily.blogspot.com; wpffl95456@gmail.com)'
+UA='BetterLifeJournal/6.5 (https://betterlifejournaldaily.blogspot.com; wpffl95456@gmail.com)'
 API='https://commons.wikimedia.org/w/api.php'
 def get(url, **kw):
     r=requests.get(url,headers={'User-Agent':UA},timeout=18,**kw); r.raise_for_status(); return r
@@ -13,7 +14,7 @@ def commons(params):
 def candidates(query, diagnostics=None):
     diagnostics = diagnostics if diagnostics is not None else []
     try:
-        rows=get('https://api.openverse.org/v1/images/',params={'q':query,'source':'wikimedia','license':'by,cc0','category':'photograph','page_size':8,'mature':'false'}).json().get('results',[])
+        rows=get('https://api.openverse.org/v1/images/',params={'q':query,'license':'by,cc0','category':'photograph','page_size':20,'mature':'false'}).json().get('results',[])
         titles=[]
         for row in rows:
             u=urlsplit(row.get('foreign_landing_url') or '')
@@ -21,20 +22,25 @@ def candidates(query, diagnostics=None):
         diagnostics.append({'provider':'openverse','query':query,'results':len(rows),'commons_titles':len(titles)})
         if titles: yield from commons({'titles':'|'.join(titles)})
     except (requests.RequestException,ValueError,TypeError) as e: diagnostics.append({'provider':'openverse','query':query,'error':type(e).__name__})
-    pages=commons({'generator':'search','gsrsearch':query+' filetype:bitmap','gsrnamespace':6,'gsrlimit':15})
+    pages=commons({'generator':'search','gsrsearch':query+' filetype:bitmap','gsrnamespace':6,'gsrlimit':20})
     diagnostics.append({'provider':'commons','query':query,'results':len(pages)})
     yield from pages
-def metadata(page):
+def inspect_metadata(page):
     info=(page.get('imageinfo') or [{}])[0]; m=info.get('extmetadata',{})
     def val(k): return str(m.get(k,{}).get('value',''))
     license=val('LicenseUrl').replace('http://','https://').rstrip('/')+'/'
-    if not re.fullmatch(r'https://creativecommons\.org/(?:licenses/by/(?:2\.0|2\.5|3\.0|4\.0)|publicdomain/zero/1\.0)/',license): return None
-    if val('Restrictions').strip() or val('NonFree').lower()=='true': return None
+    if not re.fullmatch(r'https://creativecommons\.org/(?:licenses/by/(?:2\.0|2\.5|3\.0|4\.0)|publicdomain/zero/1\.0)/',license): return None, 'license_not_allowed_or_missing'
+    if val('Restrictions').strip() or val('NonFree').lower()=='true': return None, 'rights_restriction'
     author=BeautifulSoup(val('Artist'),'html.parser').get_text(' ',strip=True)
     source=info.get('descriptionurl',''); url=info.get('thumburl') or info.get('url','')
-    if not author or urlsplit(source).hostname!='commons.wikimedia.org' or urlsplit(url).hostname!='upload.wikimedia.org' or not url.startswith('https://'): return None
-    if info.get('mime') not in ('image/jpeg','image/png','image/webp') or info.get('width',0)<700: return None
-    return dict(title=page.get('title','').removeprefix('File:'),author=author,license=license,source=source,url=url,description=BeautifulSoup(val('ImageDescription'),'html.parser').get_text(' ',strip=True)[:500])
+    if not author: return None, 'missing_author'
+    if urlsplit(source).hostname!='commons.wikimedia.org' or not source.startswith('https://'): return None, 'invalid_source_host'
+    if urlsplit(url).hostname!='upload.wikimedia.org' or not url.startswith('https://'): return None, 'invalid_image_host'
+    if info.get('mime') not in ('image/jpeg','image/png','image/webp'): return None, 'unsupported_mime'
+    if info.get('width',0)<700: return None, 'width_below_700'
+    return dict(title=page.get('title','').removeprefix('File:'),author=author,license=license,source=source,url=url,description=BeautifulSoup(val('ImageDescription'),'html.parser').get_text(' ',strip=True)[:500], attribution=BeautifulSoup(val('Attribution'),'html.parser').get_text(' ',strip=True), credit=BeautifulSoup(val('Credit'),'html.parser').get_text(' ',strip=True)), None
+def metadata(page):
+    return inspect_metadata(page)[0]
 def relevant(query,m):
     words=lambda s:set(re.findall(r'[a-z]{4,}',s.lower()))-{'with','from','that','this','your','photo','image','file','about','into','using','small','make','start','routine','guide','beginner'}
     q=words(query); found=words(m['title']+' '+m['description']); return bool(q) and len(q & found)>=min(2,len(q))
@@ -62,41 +68,55 @@ def search_queries(title, heading=''):
         return ' '.join(w for w in re.findall(r'[a-zA-Z]+',text.lower()) if w not in stop)[:100]
     topic=compact(title)
     section=compact(heading)
-    options=[topic, ' '.join(topic.split()[-2:]), topic+' '+section if section and section!=topic else topic]
+    options=[topic, ' '.join(topic.split()[-3:]), section if 2<=len(section.split())<=5 else '']
+    if re.search(r'emergency|disaster',title,re.I) and re.search(r'kit|suppl',title,re.I): options=['emergency preparedness kit','disaster supplies','first aid kit','emergency food storage','emergency backpack']+options
     if re.search(r'photograph|photo album',title,re.I): options=['family photographs','photograph album','archival photograph storage']+options 
-    return list(dict.fromkeys(q for q in options if q))[:3]
+    return list(dict.fromkeys(q for q in options if q and 2<=len(q.split())<=7))[:6]
 
-def add_photos(body,title,mode):
-    soup=BeautifulSoup(body,'html.parser'); targets=[None]+soup.find_all('h2')[:3]; used=set(); records=[]; errors=[]; searches=[]; rejected=[]
-    for target in targets:
-        if len(records)>=3: break
-        found=False
-        for query in search_queries(title,target.get_text(' ',strip=True) if target else ''):
-            try:
-                for page in candidates(query,searches):
-                    name=page.get('title','')
-                    m=metadata(page)
-                    reason=None
-                    if not m: reason='license, restrictions, author, host, mime or size rejected'
-                    elif m['source'] in used: reason='duplicate source'
-                    elif not relevant(query,m) or not relevant(' '.join(search_queries(title)[:1]),m): reason='keyword relevance rejected'
-                    if reason:
-                        rejected.append({'query':query,'title':name,'reason':reason}); continue
-                    try:
-                        data=download(m); digest=hashlib.sha256(data).hexdigest()
-                        if digest in used:
-                            rejected.append({'query':query,'title':name,'reason':'duplicate content'}); continue
-                        src=store(data,mode)
-                    except (requests.RequestException,ValueError,OSError,KeyError) as e:
-                        errors.append({'query':query,'title':name,'stage':'download_or_store','error':type(e).__name__}); continue
-                    used.update((m['source'],digest)); m['src']=src; m['query']=query; records.append(m)
-                    fig=soup.new_tag('figure'); img=soup.new_tag('img',src=src,alt=m['title'].rsplit('.',1)[0],style='max-width:100%;height:auto',decoding='async'); img['loading']='lazy' if target else 'eager'; fig.append(img)
-                    cap=soup.new_tag('figcaption'); a=soup.new_tag('a',href=m['source']); a.string=m['title']; cap.append(a); cap.append(' — '+m['author']+' · '); a=soup.new_tag('a',href=m['license']); a.string='License'; cap.append(a); cap.append(' · Resized and converted to WebP.'); fig.append(cap)
-                    if target: target.insert_after(fig)
-                    else: soup.insert(0,fig)
-                    found=True; break
-            except (requests.RequestException,ValueError,OSError,KeyError,TypeError) as e: errors.append({'query':query,'stage':'search','error':type(e).__name__})
-            if found: break
+def add_photos(body,title,mode,planner=None):
+    soup=BeautifulSoup(body,'html.parser'); targets=[None]+soup.find_all('h2')[:5]
+    used=set(); seen=set(); records=[]; errors=[]; searches=[]; rejected=[]; queried=set()
+    plans=[]
+    if planner:
+        try:
+            proposed=planner(title,[t.get_text(' ',strip=True) for t in targets[1:]])
+            for item in proposed[:8]:
+                q=item.get('query',''); section=item.get('section',0)
+                if isinstance(q,str) and re.fullmatch(r'[A-Za-z][A-Za-z -]{3,70}',q) and 2<=len(q.split())<=6 and type(section) is int and 0<=section<len(targets): plans.append((q.lower(),section))
+        except Exception as e: errors.append({'stage':'query_plan','error':type(e).__name__})
+    plans += [(q,0) for q in search_queries(title)]
+    for i,t in enumerate(targets[1:],1):
+        plans += [(q,i) for q in search_queries(title,t.get_text(' ',strip=True))]
+    occupied=set()
+    for query,section in plans:
+        if len(records)>=3 or len(queried)>=12: break
+        if query in queried: continue
+        queried.add(query)
+        try:
+            for page in candidates(query,searches):
+                name=page.get('title',''); key=page.get('pageid') or name.casefold()
+                if key in seen: continue
+                seen.add(key)
+                m,reason=inspect_metadata(page)
+                if not reason and not relevant(query,m): reason='keyword_relevance'
+                if reason:
+                    rejected.append({'query':query,'title':name,'reason':reason}); continue
+                try:
+                    data=download(m); digest=hashlib.sha256(data).hexdigest()
+                    if digest in used or m['source'] in used:
+                        rejected.append({'query':query,'title':name,'reason':'duplicate_content'}); continue
+                    src=store(data,mode)
+                except (requests.RequestException,ValueError,OSError,KeyError) as e:
+                    errors.append({'query':query,'title':name,'stage':'download_or_store','error':type(e).__name__,'http_status':getattr(getattr(e,'response',None),'status_code',None)}); continue
+                used.update((m['source'],digest)); m['src']=src; m['query']=query
+                slot=section if section not in occupied else next((i for i in range(len(targets)) if i not in occupied),0)
+                occupied.add(slot); target=targets[slot]; m['section']=target.get_text(' ',strip=True) if target else 'intro'; records.append(m)
+                fig=soup.new_tag('figure'); img=soup.new_tag('img',src=src,alt=m['title'].rsplit('.',1)[0],style='max-width:100%;height:auto',decoding='async'); img['loading']='lazy' if target else 'eager'; fig.append(img)
+                cap=soup.new_tag('figcaption'); a=soup.new_tag('a',href=m['source']); a.string=m['title']; cap.append(a); cap.append(' — '+(m['attribution'] or m['author'])+' · '); a=soup.new_tag('a',href=m['license']); a.string='License'; cap.append(a); cap.append(' · Resized and converted to WebP.'); fig.append(cap)
+                if target: target.insert_after(fig)
+                else: soup.insert(0,fig)
+                break
+        except (requests.RequestException,ValueError,OSError,KeyError,TypeError) as e: errors.append({'query':query,'stage':'search','error':type(e).__name__})
     os.makedirs('output',exist_ok=True)
-    with open('output/photo-diagnostics.json','w') as f: json.dump({'photos':records,'errors':errors,'searches':searches,'rejected':rejected,'manual_rights_review_required':True},f,indent=2,ensure_ascii=False)
+    with open('output/photo-diagnostics.json','w') as f: json.dump({'photos':records,'errors':errors,'searches':searches,'rejected':rejected,'rejection_counts':dict(Counter(x['reason'] for x in rejected)),'unique_candidates':len(seen),'unique_queries':len(queried),'manual_rights_review_required':True},f,indent=2,ensure_ascii=False)
     return str(soup),len(records)

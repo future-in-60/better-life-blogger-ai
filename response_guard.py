@@ -15,6 +15,7 @@ def normalize(raw, stage):
         def s(k): return isinstance(v.get(k),str) and bool(v[k].strip())
         def arr(k,typ): return isinstance(v.get(k),list) and all(isinstance(x,typ) for x in v[k])
         if stage=='selection': return s('question')
+        if stage=='photo_plan': return arr('photos',dict) and all(isinstance(x.get('query'),str) and type(x.get('section')) is int for x in v['photos'])
         if stage in ('urls','excerpts','queries'): return arr(stage,str)
         if stage=='plan': return arr('questions',dict) and len(v['questions'])==15 and arr('clusters',(dict,str)) and len(v['clusters'])==3 and all(isinstance(q.get('question'),str) and q['question'].strip() for q in v['questions'])
         if stage in ('metadata','body','write','review'):

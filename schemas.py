@@ -7,5 +7,6 @@ def schema_for(stage):
     if stage=='body': return obj(dict(common,body=string,evidence_log=array(obj({'claim':string,'source_id':{'type':'integer'}}))))
     if stage=='review': return obj(dict(common,findings=array(string)),['status','blockers'])
     if stage in ('urls','queries','excerpts'): return obj({stage:array(string)})
+    if stage=='photo_plan': return obj({'photos':array(obj({'query':string,'section':{'type':'integer'}}))})
     if stage=='selection': return obj({'question':string})
     return None
