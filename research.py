@@ -1,6 +1,7 @@
 import datetime, requests, re
 from bs4 import BeautifulSoup
-from urllib.parse import urlsplit, urljoin
+from urllib.parse import urlsplit, urljoin, parse_qs, urlunsplit
+import time
 from response_guard import InvalidResponse
 
 def allowed(url):
@@ -9,7 +10,7 @@ def allowed(url):
         return u.scheme=='https' and not u.username and not u.password and u.port in (None,443) and h.endswith(('.gov','.edu'))
     except ValueError: return False
 
-def fetch(url, diagnostics=None):
+def _fetch(url, diagnostics=None):
     log=diagnostics if diagnostics is not None else []
     for _ in range(4):
         if not allowed(url): log.append({'url':url,'reason':'host not allowed'}); return ''
@@ -38,6 +39,63 @@ def fetch(url, diagnostics=None):
         except requests.RequestException as e:
             log.append({'url':url,'reason':type(e).__name__}); return ''
     log.append({'url':url,'reason':'redirect limit'}); return ''
+
+# Cache only URLs and status, never reuse old excerpts as current evidence.
+
+def cache_path():
+    from pathlib import Path
+    return Path('checkpoint/research-urls-v68.json')
+
+def cache_load():
+    import json
+    try: return json.loads(cache_path().read_text())
+    except (OSError, ValueError): return {}
+
+def cache_save(data):
+    import json
+    p=cache_path(); p.parent.mkdir(parents=True,exist_ok=True)
+    tmp=p.with_suffix('.tmp'); tmp.write_text(json.dumps(dict(sorted(data.items(),key=lambda x:x[1]['time'])[-1500:]))); tmp.replace(p)
+
+def fetch(url, diagnostics=None):
+    log=diagnostics if diagnostics is not None else []
+    if not allowed(url): return ''
+    cache=cache_load(); old=cache.get(url,{})
+    if old.get('status')=='failed' and time.time()-old.get('time',0)<old.get('ttl',3600):
+        log.append({'url':url,'reason':'cached failure'}); return ''
+    start=len(log); page=_fetch(url,log)
+    reason=log[-1].get('reason','') if len(log)>start else ''
+    cache[url]={'status':'ok' if page else 'failed','time':time.time(),'ttl':86400 if '404' in reason or '403' in reason else 1800}
+    try: cache_save(cache)
+    except OSError: pass
+    return page
+
+def web_links(html):
+    out=[]
+    for a in BeautifulSoup(html,'html.parser').select('a.result__a'):
+        href=urljoin('https://duckduckgo.com',a.get('href',''))
+        u=urlsplit(href)
+        if u.hostname in ('duckduckgo.com','www.duckduckgo.com'):
+            href=parse_qs(u.query).get('uddg',[''])[0]
+        if allowed(href) and urlsplit(href).path.strip('/'):
+            u=urlsplit(href); out.append(urlunsplit((u.scheme,u.netloc,u.path,u.query,'')))
+    return list(dict.fromkeys(out))
+
+def web_discover(query,log):
+    out=[]
+    for domain in ('edu','gov'):
+        try:
+            r=requests.get('https://html.duckduckgo.com/html/',params={'q':query+' site:'+domain},timeout=10)
+            r.raise_for_status(); links=web_links(r.text); out.extend(links[:8])
+            log.append({'provider':'web_search','domain':domain,'status':r.status_code,'links':len(links)})
+        except (requests.RequestException,ValueError) as e: log.append({'provider':'web_search','domain':domain,'reason':type(e).__name__})
+    return out
+
+def diverse(urls):
+    groups={}
+    for u in dict.fromkeys(urls):
+        if allowed(u) and urlsplit(u).path.strip('/'):
+            host='.'.join(urlsplit(u).hostname.split('.')[-2:]); groups.setdefault(host,[]).append(u)
+    return [v[i] for i in range(max(map(len,groups.values()),default=0)) for v in groups.values() if i<len(v)]
 
 def discover(query, log):
     urls=[]
@@ -94,11 +152,11 @@ def dedupe(rows):
 
 def sufficient(rows):
     rows=dedupe(rows)
-    return len(rows)>=15 and len({urlsplit(e['url']).hostname for e in rows})>=3 and sum(len(e['excerpt'].split()) for e in rows)>=180
+    return len(rows)>=15 and len({'.'.join(urlsplit(e['url']).hostname.split('.')[-2:]) for e in rows})>=3 and sum(len(e['excerpt'].split()) for e in rows)>=180
 
 def source_pass(question, urls, generate, log):
     verified=[]
-    for url in list(dict.fromkeys(urls))[:8]:
+    for url in list(dict.fromkeys(urls))[:12]:
         page=fetch(url,log)
         if not page: continue
         blocks=units(page); selected=set()
@@ -112,6 +170,7 @@ def source_pass(question, urls, generate, log):
                 if item.isdigit() and 1<=int(item)<=len(batch): selected.add(offset+int(item)-1)
         for i in sorted(selected)[:30]: verified.append({'url':url,'excerpt':blocks[i],'checked':datetime.date.today().isoformat()})
         log.append({'url':url,'candidate_blocks':len(blocks),'matched_excerpts':len(selected)})
+        if sufficient(verified): break
     return dedupe(verified)
 
 def research(question,generate,diagnostics=None):
@@ -121,12 +180,20 @@ def research(question,generate,diagnostics=None):
         queries=generate('Return JSON {"queries":[]} with five distinct short research questions covering practical steps, materials, quantities, exceptions and maintenance as relevant. Question: '+question,'queries')['queries'][:5]
     except InvalidResponse: queries=[]
     log.append({'subquestions':queries})
-    urls=[]
+    cached=cache_load()
+    urls=web_discover(question,log)
+    if queries: urls.extend(web_discover(queries[0],log))
+    # Prefer previously reachable URLs only when rediscovered for this question.
+    urls.sort(key=lambda u: cached.get(u,{}).get('status')!='ok')
+    evidence=source_pass(question,diverse(urls),generate,log)
+    if sufficient(evidence): return evidence
+    fallback=[]
+    for q in (queries or [question])[:2]: fallback.extend(discover(q,log))
     try:
-        urls.extend(generate('Return JSON {"urls":[]} with up to eight specific US government or university document URLs covering these distinct information needs. No homepages. Question: '+question+' Needs: '+str(queries),'urls')['urls'][:8])
+        fallback.extend(generate('Return JSON {"urls":[]} with up to eight specific US government or university document URLs. No homepages. Question: '+question,'urls')['urls'][:8])
     except InvalidResponse: log.append({'reason':'invalid URL proposal'})
-    for q in queries[:2]: urls.extend(discover(q,log))
-    return source_pass(question,[u for u in urls if allowed(u) and urlsplit(u).path.strip('/')],generate,log)
+    tried=set(diverse(urls)[:12]); fallback=[u for u in diverse(fallback) if u not in tried]
+    return dedupe(evidence+source_pass(question,fallback,generate,log))
 
 def choose_topic(generate,existing,signals,brief='',supplied=None):
     attempts=[]
@@ -137,7 +204,7 @@ def choose_topic(generate,existing,signals,brief='',supplied=None):
     from quality import similar
     recent=next((p.get('category') for p in reversed(existing) if p.get('category')),None)
     candidates=candidates[offset:]+candidates[:offset]; candidates.sort(key=lambda item:item.get('category')==recent)
-    for item in candidates[:8]:
+    for item in candidates[:12]:
         q=item['question']; log=[]
         if any(similar(q,p.get('title','')) for p in existing):
             attempts.append({'question':q,'reason':'similar existing title'}); continue

@@ -50,3 +50,6 @@ Run PHOTO_TEST with delivery=preview and optional brief (default sleep routine).
 - Stops search when the visual review budget is exhausted and allows relevance reconsideration under a different query.
 - CC BY-SA, ambiguous public domain and non-Commons sources remain excluded pending rights workflow improvements.
 - PHOTO_TEST and Blogger write protection unchanged. External API behavior requires live testing.
+
+### V6.8 research recovery
+Search actual web results first (DuckDuckGo HTML, .edu/.gov), then Crossref/Europe PMC and AI URL leads if needed. Search results are leads only; each source is fetched and excerpts selected from actual text. Round-robin institutional domains; 12 URLs per pass, up to 12 catalog topics (catalog size permitting). Failed URLs cached for 30 minutes or 24 hours for 403/404; successful URL status prioritizes rediscovered URLs, never caches evidence. Existing checkpoint workflow persists status. Evidence gate remains 15 unique excerpts, 180 words, three distinct institutional domains (subdomains do not count separately). Search HTML may be blocked; no bypass or guarantee. Photo engine unchanged; preview remains default.
