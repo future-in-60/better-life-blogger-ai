@@ -3,3 +3,5 @@ beautifulsoup4>=4.12,<5
 google-genai>=1.0,<3
 
 Pillow>=10,<13
+
+pypdf>=5,<7
