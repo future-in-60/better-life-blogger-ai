@@ -154,10 +154,10 @@ def sufficient(rows):
     rows=dedupe(rows)
     return len(rows)>=15 and len({'.'.join(urlsplit(e['url']).hostname.split('.')[-2:]) for e in rows})>=3 and sum(len(e['excerpt'].split()) for e in rows)>=180
 
-def source_pass(question, urls, generate, log):
+def source_pass(question, urls, generate, log, pages=None):
     verified=[]
     for url in list(dict.fromkeys(urls))[:12]:
-        page=fetch(url,log)
+        page=pages.get(url,'') if pages is not None else fetch(url,log)
         if not page: continue
         blocks=units(page); selected=set()
         for offset in range(0,len(blocks),90):
