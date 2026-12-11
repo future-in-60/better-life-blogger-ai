@@ -4,7 +4,7 @@ from collections import Counter
 from urllib.parse import urlsplit, unquote
 from bs4 import BeautifulSoup
 from PIL import Image, ImageOps
-UA='BetterLifeJournal/6.5 (https://betterlifejournaldaily.blogspot.com; wpffl95456@gmail.com)'
+UA='BetterLifeJournal/6.6 (https://betterlifejournaldaily.blogspot.com; wpffl95456@gmail.com)'
 API='https://commons.wikimedia.org/w/api.php'
 def get(url, **kw):
     r=requests.get(url,headers={'User-Agent':UA},timeout=18,**kw); r.raise_for_status(); return r
@@ -14,21 +14,28 @@ def commons(params):
 def candidates(query, diagnostics=None):
     diagnostics = diagnostics if diagnostics is not None else []
     try:
-        rows=get('https://api.openverse.org/v1/images/',params={'q':query,'license':'by,cc0','category':'photograph','page_size':20,'mature':'false'}).json().get('results',[])
+        r=get('https://api.openverse.org/v1/images/',params={'q':query,'license':'by,cc0','page_size':20})
+        rows=r.json().get('results',[])
         titles=[]
         for row in rows:
             u=urlsplit(row.get('foreign_landing_url') or '')
             if u.hostname=='commons.wikimedia.org' and u.path.startswith('/wiki/File:'): titles.append(unquote(u.path[6:]))
-        diagnostics.append({'provider':'openverse','query':query,'results':len(rows),'commons_titles':len(titles)})
+        diagnostics.append({'provider':'openverse','query':query,'http_status':r.status_code,'results':len(rows),'commons_titles':len(titles)})
         if titles: yield from commons({'titles':'|'.join(titles)})
-    except (requests.RequestException,ValueError,TypeError) as e: diagnostics.append({'provider':'openverse','query':query,'error':type(e).__name__})
-    pages=commons({'generator':'search','gsrsearch':query+' filetype:bitmap','gsrnamespace':6,'gsrlimit':20})
-    diagnostics.append({'provider':'commons','query':query,'results':len(pages)})
-    yield from pages
+    except (requests.RequestException,ValueError,TypeError) as e:
+        diagnostics.append({'provider':'openverse','query':query,'error':type(e).__name__,'http_status':getattr(getattr(e,'response',None),'status_code',None)})
+    for strategy,params in [('search',{'generator':'search','gsrsearch':query+' filetype:bitmap','gsrnamespace':6,'gsrlimit':30}),('category',{'generator':'categorymembers','gcmtitle':'Category:'+query[0].upper()+query[1:],'gcmtype':'file','gcmlimit':30})]:
+        try:
+            pages=commons(params)
+            diagnostics.append({'provider':'commons','strategy':strategy,'query':query,'http_status':200,'results':len(pages)})
+            yield from pages
+        except (requests.RequestException,ValueError,TypeError) as e:
+            diagnostics.append({'provider':'commons','strategy':strategy,'query':query,'error':type(e).__name__,'http_status':getattr(getattr(e,'response',None),'status_code',None)})
 def inspect_metadata(page):
     info=(page.get('imageinfo') or [{}])[0]; m=info.get('extmetadata',{})
     def val(k): return str(m.get(k,{}).get('value',''))
     license=val('LicenseUrl').replace('http://','https://').rstrip('/')+'/'
+    if license=='/': return None, 'license_not_allowed_or_missing'
     if not re.fullmatch(r'https://creativecommons\.org/(?:licenses/by/(?:2\.0|2\.5|3\.0|4\.0)|publicdomain/zero/1\.0)/',license): return None, 'license_not_allowed_or_missing'
     if val('Restrictions').strip() or val('NonFree').lower()=='true': return None, 'rights_restriction'
     author=BeautifulSoup(val('Artist'),'html.parser').get_text(' ',strip=True)
@@ -73,7 +80,7 @@ def search_queries(title, heading=''):
     if re.search(r'photograph|photo album',title,re.I): options=['family photographs','photograph album','archival photograph storage']+options 
     return list(dict.fromkeys(q for q in options if q and 2<=len(q.split())<=7))[:6]
 
-def add_photos(body,title,mode,planner=None):
+def add_photos(body,title,mode,planner=None,verifier=None):
     soup=BeautifulSoup(body,'html.parser'); targets=[None]+soup.find_all('h2')[:5]
     used=set(); seen=set(); records=[]; errors=[]; searches=[]; rejected=[]; queried=set()
     plans=[]
@@ -82,12 +89,15 @@ def add_photos(body,title,mode,planner=None):
             proposed=planner(title,[t.get_text(' ',strip=True) for t in targets[1:]])
             for item in proposed[:8]:
                 q=item.get('query',''); section=item.get('section',0)
-                if isinstance(q,str) and re.fullmatch(r'[A-Za-z][A-Za-z -]{3,70}',q) and 2<=len(q.split())<=6 and type(section) is int and 0<=section<len(targets): plans.append((q.lower(),section))
+                if isinstance(q,str) and re.fullmatch(r'[A-Za-z][A-Za-z -]{2,50}',q) and 1<=len(q.split())<=3 and type(section) is int and 0<=section<len(targets): plans.append((q.lower(),section))
         except Exception as e: errors.append({'stage':'query_plan','error':type(e).__name__})
     plans += [(q,0) for q in search_queries(title)]
+    if re.search(r'sleep|bedtime',title,re.I): plans = [(q,0) for q in ['alarm clock','bedroom','bedside lamp','bedroom curtains','sleeping']]+plans
     for i,t in enumerate(targets[1:],1):
         plans += [(q,i) for q in search_queries(title,t.get_text(' ',strip=True))]
-    occupied=set()
+    plans = [(q,i) for q,i in plans if 1<=len(q.split())<=3 and not re.search(r"\b(lives|overhauling|optimizing|aligning|habits)\b",q)]
+    plans += [(q.split()[-1],i) for q,i in plans if len(q.split())>1]
+    occupied=set(); visual_checks=0
     for query,section in plans:
         if len(records)>=3 or len(queried)>=12: break
         if query in queried: continue
@@ -100,11 +110,19 @@ def add_photos(body,title,mode,planner=None):
                 m,reason=inspect_metadata(page)
                 if not reason and not relevant(query,m): reason='keyword_relevance'
                 if reason:
-                    rejected.append({'query':query,'title':name,'reason':reason}); continue
+                    rejected.append({'query':query,'title':name,'reason':reason,'license_url':(page.get('imageinfo') or [{}])[0].get('extmetadata',{}).get('LicenseUrl',{}).get('value',''),'license_short_name':(page.get('imageinfo') or [{}])[0].get('extmetadata',{}).get('LicenseShortName',{}).get('value','')}); continue
                 try:
                     data=download(m); digest=hashlib.sha256(data).hexdigest()
                     if digest in used or m['source'] in used:
                         rejected.append({'query':query,'title':name,'reason':'duplicate_content'}); continue
+                    if verifier:
+                        if visual_checks>=9: continue
+                        visual_checks+=1
+                        try: approved=verifier(data,title,query)
+                        except Exception as e:
+                            errors.append({'stage':'visual_review','error':type(e).__name__}); continue
+                        if approved is not True:
+                            rejected.append({'query':query,'title':name,'reason':'visual_review_rejected'}); continue
                     src=store(data,mode)
                 except (requests.RequestException,ValueError,OSError,KeyError) as e:
                     errors.append({'query':query,'title':name,'stage':'download_or_store','error':type(e).__name__,'http_status':getattr(getattr(e,'response',None),'status_code',None)}); continue
@@ -118,5 +136,5 @@ def add_photos(body,title,mode,planner=None):
                 break
         except (requests.RequestException,ValueError,OSError,KeyError,TypeError) as e: errors.append({'query':query,'stage':'search','error':type(e).__name__})
     os.makedirs('output',exist_ok=True)
-    with open('output/photo-diagnostics.json','w') as f: json.dump({'photos':records,'errors':errors,'searches':searches,'rejected':rejected,'rejection_counts':dict(Counter(x['reason'] for x in rejected)),'unique_candidates':len(seen),'unique_queries':len(queried),'manual_rights_review_required':True},f,indent=2,ensure_ascii=False)
+    with open('output/photo-diagnostics.json','w') as f: json.dump({'photos':records,'errors':errors,'searches':searches,'rejected':rejected,'rejection_counts':dict(Counter(x['reason'] for x in rejected)),'visual_checks':visual_checks,'visual_review_enabled':bool(verifier),'unique_candidates':len(seen),'unique_queries':len(queried),'manual_rights_review_required':True},f,indent=2,ensure_ascii=False)
     return str(soup),len(records)

@@ -39,3 +39,6 @@ Structured HTML paragraphs, lists and table rows; numbered evidence selection; n
 
 ### V6.5
 AI-assisted concrete photo queries with deterministic fallback, unique query and candidate tracking, explicit license/metadata rejection reasons, custom attribution and section placement. Openverse discovery is broader but Commons remains the authoritative source; only CC BY and CC0 are accepted. Visual verification is not implemented; manual rights and relevance review remains required. Preview only by default. No new paid API. Live provider behavior is not verified locally.
+
+## V6.6
+Run PHOTO_TEST with delivery=preview and optional brief (default sleep routine). No Blogger authentication, article generation or image repository writes in this mode. Gemini vision checks at most nine downloaded candidates; failed checks reject the image. Commons category names are best-effort guesses. Openverse candidates still require Commons provenance. License allowlist unchanged. Live API behavior is not verified by unit tests.
