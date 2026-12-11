@@ -123,9 +123,12 @@ def catalog():
 
 def structured_text(soup):
     root=soup.find('main') or soup.find('article') or soup
+    for node in root.select('nav, aside, footer, header, form, [role=navigation], [role=menu], .breadcrumb, .breadcrumbs, .sidebar, .menu, .related-links'):
+        node.decompose()
     blocks=[]
     for tag in root.find_all(['h2','h3','h4','p','li','tr','dt','dd']):
         if tag.name!='tr' and tag.find_parent(['li','tr']): continue
+        if tag.name=='li' and tag.find('a') and tag.get_text(' ',strip=True)==tag.find('a').get_text(' ',strip=True): continue
         if tag.name=='tr':
             value=' | '.join(c.get_text(' ',strip=True) for c in tag.find_all(['th','td']))
         else: value=tag.get_text(' ',strip=True)

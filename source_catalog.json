@@ -23,7 +23,8 @@
     "question": "How can a family organize and preserve old photographs?",
     "urls": [
       "https://www.archives.gov/preservation/family-archives",
-      "https://www.loc.gov/preservation/care/photo.html"
+      "https://www.loc.gov/preservation/care/photo.html",
+      "https://www.nps.gov/museum/publications/conserveogram/14-04.pdf"
     ],
     "category": "Hobbies"
   },
@@ -175,5 +176,58 @@
       "waste"
     ],
     "feeds": []
+  },
+  {
+    "category": "Relationships",
+    "question": "How can couples communicate respectfully during disagreements?",
+    "urls": [
+      "https://extension.usu.edu/relationships/",
+      "https://www.va.gov/WHOLEHEALTHLIBRARY/tools/communication.asp",
+      "https://extension.umn.edu/relationships/communication"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ],
+    "terms": [
+      "conflict",
+      "communication",
+      "couple"
+    ]
+  },
+  {
+    "category": "Relationships",
+    "question": "How can adults recognize and maintain healthy dating relationships?",
+    "urls": [
+      "https://www.usu.edu/sexual-respect/",
+      "https://www.cdc.gov/intimate-partner-violence/about/index.html",
+      "https://extension.usu.edu/relationships/"
+    ],
+    "feeds": [
+      "https://extension.usu.edu/relationships/"
+    ],
+    "terms": [
+      "dating",
+      "healthy",
+      "relationship"
+    ]
+  },
+  {
+    "category": "Personal Growth",
+    "question": "How can adults reduce procrastination when starting a task?",
+    "urls": [
+      "https://learningcenter.unc.edu/tips-and-tools/",
+      "https://academicresourcecenter.harvard.edu/",
+      "https://www.usu.edu/academic-support/"
+    ],
+    "feeds": [
+      "https://learningcenter.unc.edu/tips-and-tools/",
+      "https://academicresourcecenter.harvard.edu/",
+      "https://www.usu.edu/academic-support/"
+    ],
+    "terms": [
+      "procrastination",
+      "motivation",
+      "time-management"
+    ]
   }
 ]

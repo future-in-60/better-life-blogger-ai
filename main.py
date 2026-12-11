@@ -94,7 +94,7 @@ def clean(body,allowed):
     return str(soup)
 
 def main():
-    save('run-info.json', {'version':'6.9','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'7.0','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
@@ -152,8 +152,8 @@ def main():
     elif mode=='WRITE' and brief:
         diagnostics=[]
         from source_first import choose
-        _, extra, diagnostics=choose(generate,[],{},brief,verified)
-        verified.extend(extra)
+        _, extra, diagnostics=choose(generate,existing,{},brief,verified)
+        verified=extra
         save('research-diagnostics.json',diagnostics)
     verified=dedupe(verified)
     save('evidence-checked.json',verified)
@@ -181,6 +181,8 @@ def main():
     quality=audit(body,result.get('evidence_log',[])); save('quality.json',quality); issues.extend(quality['blockers'])
     if result.get('status')!='READY FOR REVIEW': issues.append('Model did not mark ready')
     if not title or not desc or len(desc)>160 or not BeautifulSoup(body,'html.parser').find('p'): issues.append('Missing or invalid article fields')
+    from quality import similar
+    if any(similar(title,p.get('title','')) for p in existing): issues.append('Semantic-token title overlap')
     if result.get('overlap_url'): issues.append('Existing page update proposed; no duplicate draft')
     if any(SequenceMatcher(None,title.casefold(),str(p.get('title','')).casefold()).ratio()>.78 for p in existing): issues.append('Similar existing title')
     if not result.get('evidence_log'): issues.append('Missing evidence log')
@@ -211,7 +213,7 @@ def main():
         category=result.get('category'); category=category if category in CATS else 'Lifestyle'
         post=request('POST',BASE+'/posts',headers=headers,params={'isDraft':'true'},json={'kind':'blogger#post','blog':{'id':BLOG},'title':title,'content':body,'labels':[category]}).json()
         save('delivery.json',{'id':post.get('id'),'status':'draft requested','url':post.get('url')})
-    print('READY FOR REVIEW; never publicly published by V6.9')
+    print('READY FOR REVIEW; never publicly published by V7.0')
 
 if __name__=='__main__':
     try: main()

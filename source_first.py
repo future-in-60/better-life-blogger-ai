@@ -7,7 +7,7 @@ from bs4 import BeautifulSoup
 import research as r
 from quality import similar
 
-STATE=Path('checkpoint/source-first-v69.json')
+STATE=Path('checkpoint/source-first-v70.json')
 def institution(url): return '.'.join((urlsplit(url).hostname or '').split('.')[-2:])
 def state():
     try: return json.loads(STATE.read_text())
@@ -43,7 +43,8 @@ def collect(item, old, log):
 
 def extract(question,pages,generate,log):
     # Reuse exact excerpt selection, with fetched pages supplied explicitly.
-    return r.source_pass(question,r.diverse(list(pages)),generate,log,pages=pages)
+    from evidence_gate import extract as semantic_extract
+    return semantic_extract(question,pages,generate,log)
 
 def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True):
     attempts=[]; data=state(); now=time.time()
@@ -51,12 +52,12 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
     offset=datetime.date.today().toordinal()%len(items); items=items[offset:]+items[:offset]; items.sort(key=lambda x:x.get('category')==recent)
     if brief:
         items=[x for x in items if similar(brief,x['question'])] or [{'question':brief,'urls':[],'category':'Lifestyle'}]
-    for item in items[:16]:
+    for item in items[:20]:
         seed=item['question']; log=[]; old=data.get(seed,{})
         if not brief and (any(similar(seed,p.get('title','')) for p in existing) or old.get('retry_after',0)>now):
             attempts.append({'question':seed,'reason':'duplicate or cooldown'}); continue
         pages=collect(item,old,log)
-        if len({institution(u) for u in pages})<3:
+        if len({institution(u) for u in pages})<4:
             for u in r.diverse(r.discover(brief or seed,log))[:8]:
                 if u not in pages:
                     page=r.fetch(u,log)
@@ -70,7 +71,16 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                     if proposal and similar(seed,proposal[0]): question=proposal[0]
                 except r.InvalidResponse: pass
             if not any(similar(question,p.get('title','')) for p in existing):
-                evidence=r.dedupe(list(supplied or [])+extract(question,pages,generate,log))
+                evidence=r.dedupe(extract(question,pages,generate,log))
+                if not r.sufficient(evidence):
+                    extra={}
+                    for u in r.diverse(r.discover(question,log))[:8]:
+                        if u not in pages:
+                            page=r.fetch(u,log)
+                            if len(r.units(page))>=5: extra[u]=page
+                    if extra:
+                        evidence=r.dedupe(evidence+extract(question,extra,generate,log))
+                        data[seed]['urls']=list(pages)+list(extra)
                 if r.sufficient(evidence):
                     attempts.append({'question':question,'category':item.get('category'),'sources':len({institution(e['url']) for e in evidence}),'unique_excerpts':len(evidence),'sufficient':True,'details':log}); persist(data); return question,evidence,attempts
         data[seed]['retry_after']=now+86400 if record_cooldown else 0
