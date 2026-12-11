@@ -2,8 +2,6 @@ import os, json, re, html, time, datetime, urllib.parse, xml.etree.ElementTree a
 from zoneinfo import ZoneInfo
 import requests
 from bs4 import BeautifulSoup
-from google import genai
-from google.genai import types, errors
 from photos import add_photos
 from research import research, fetch
 from insights import collect, references
@@ -52,6 +50,8 @@ def save(name,data):
         else: json.dump(data,f,indent=2,ensure_ascii=False)
 
 def generate(prompt, stage):
+    from google import genai
+    from google.genai import types, errors
     client=genai.Client(api_key=os.environ['GEMINI_API_KEY'])
     for i in range(4):
         try:
@@ -86,14 +86,19 @@ def clean(body,allowed):
     return str(soup)
 
 def main():
-    save('run-info.json', {'version':'6.0','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'6.1','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE'): raise ValueError('Invalid editor mode')
+    delivery=os.getenv('DELIVERY','preview').lower()
+    if delivery not in ('preview','draft'): raise ValueError('Invalid delivery')
+    if mode=='DIAGNOSE' or delivery=='draft':
+        if os.getenv('ALLOW_BLOGGER_WRITE','false').lower()!='true':
+            save('delivery.json',{'status':'HOLD','reason':'Blogger writes paused; use preview or explicitly enable ALLOW_BLOGGER_WRITE'}); return
     token=request('POST','https://oauth2.googleapis.com/token',data={'client_id':os.environ['GOOGLE_CLIENT_ID'],'client_secret':os.environ['GOOGLE_CLIENT_SECRET'],'refresh_token':os.environ['GOOGLE_REFRESH_TOKEN'],'grant_type':'refresh_token'}).json()['access_token']
     from blogger_diagnostic import diagnose
     if mode=='DIAGNOSE':
         diagnose(token,BLOG,save,probe=True,client_id=os.getenv('GOOGLE_CLIENT_ID')); return
-    if os.getenv('DELIVERY')=='draft' and mode in ('AUTO','WRITE'):
+    if delivery=='draft' and mode in ('AUTO','WRITE'):
         report=diagnose(token,BLOG,save,client_id=os.getenv('GOOGLE_CLIENT_ID'))
         checks=report['checks']
         if checks['token_scope'].get('blogger_write_scope') is False or not checks['blog_admin']['ok']:
@@ -166,16 +171,17 @@ def main():
     result['status']='HOLD' if issues else 'READY FOR REVIEW'; result['blockers']=issues; result['body']=body
     save('write.json',result); save('article.html',body); save('evidence-checked.json',verified)
     if issues: print('HOLD: '+str(len(issues))+' editorial blockers; no draft created'); return
-    delivery=os.getenv('DELIVERY','preview')
     body,photo_count=add_photos(body,title,delivery)
     save('photo-status.json',{'status':'COMPLETE' if photo_count>=3 else 'NEEDS PHOTO REVIEW','photos':photo_count,'target':3,'manual_rights_review_required':True})
     if photo_count<3: print('Photo review needed; editorially approved draft may proceed')
     save('article.html',body)
+    if delivery=='preview':
+        save('delivery.json',{'status':'PREVIEW READY','blogger_write_attempted':False,'title':title,'description':desc,'category':result.get('category'),'slug':result.get('slug'),'html':'article.html','photos':photo_count,'local_images':True})
     if delivery=='draft':
         category=result.get('category'); category=category if category in CATS else 'Lifestyle'
         post=request('POST',BASE+'/posts',headers=headers,params={'isDraft':'true'},json={'kind':'blogger#post','blog':{'id':BLOG},'title':title,'content':body,'labels':[category]}).json()
         save('delivery.json',{'id':post.get('id'),'status':'draft requested','url':post.get('url')})
-    print('READY FOR REVIEW; never publicly published by V5')
+    print('READY FOR REVIEW; never publicly published by V6.1')
 
 if __name__=='__main__':
     try: main()
