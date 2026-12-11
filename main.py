@@ -50,12 +50,21 @@ def save(name,data):
         else: json.dump(data,f,indent=2,ensure_ascii=False)
 
 def generate(prompt, stage):
+    from resilience import cached
+    return cached(stage,prompt,os.getenv("GEMINI_MODEL","gemini-3.5-flash-lite"),lambda: generate_uncached(prompt,stage))
+
+def generate_uncached(prompt, stage):
     from google import genai
     from google.genai import types, errors
     client=genai.Client(api_key=os.environ['GEMINI_API_KEY'])
+    from resilience import retry
+    events=[]
+    def record(event):
+        events.append(event)
+        save(f"gemini-{stage}-errors.json",events)
     for i in range(4):
         try:
-            result=client.models.generate_content(model=os.getenv('GEMINI_MODEL','gemini-3.5-flash-lite'),contents=prompt,config=types.GenerateContentConfig(response_mime_type='application/json',max_output_tokens=8192,temperature=.4,**({"response_json_schema":schema_for(stage)} if schema_for(stage) else {})))
+            result=retry(lambda: client.models.generate_content(model=os.getenv('GEMINI_MODEL','gemini-3.5-flash-lite'),contents=prompt,config=types.GenerateContentConfig(response_mime_type='application/json',max_output_tokens=8192,temperature=.4,**({"response_json_schema":schema_for(stage)} if schema_for(stage) else {}))),record)
             raw=result.text
             try: return normalize(raw, stage)
             except InvalidResponse as validation_error:
@@ -71,8 +80,7 @@ def generate(prompt, stage):
             if i==3: raise
             prompt += "\nReturn exactly one JSON object matching the requested fields and types. No markdown. Correct: " + str(e)
         except errors.APIError as e:
-            if getattr(e,'code',None) not in (429,500,502,503,504) or i==3: raise
-            time.sleep((15,30,60)[i])
+            raise
 
 def clean(body,allowed):
     soup=BeautifulSoup(body,'html.parser')
@@ -86,7 +94,7 @@ def clean(body,allowed):
     return str(soup)
 
 def main():
-    save('run-info.json', {'version':'6.1','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'6.2','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
@@ -181,10 +189,14 @@ def main():
         category=result.get('category'); category=category if category in CATS else 'Lifestyle'
         post=request('POST',BASE+'/posts',headers=headers,params={'isDraft':'true'},json={'kind':'blogger#post','blog':{'id':BLOG},'title':title,'content':body,'labels':[category]}).json()
         save('delivery.json',{'id':post.get('id'),'status':'draft requested','url':post.get('url')})
-    print('READY FOR REVIEW; never publicly published by V6.1')
+    print('READY FOR REVIEW; never publicly published by V6.2')
 
 if __name__=='__main__':
     try: main()
     except InvalidResponse as e:
         save('editorial-hold.json', {'status':'HOLD','blockers':[str(e)]})
         print('HOLD: invalid AI response; no draft created')
+
+    except Exception as e:
+        save("execution-error.json", {"status":"FAILED","type":type(e).__name__,"code":getattr(e,"code",None)})
+        raise

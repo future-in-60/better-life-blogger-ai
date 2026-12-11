@@ -27,3 +27,6 @@ This skips Gemini and photo generation, checks OAuth scope, user, blog membershi
 
 ## V6.1 — preview-only development
 Default delivery is preview. AUTO + preview generates article.html, write.json, review and source evidence, local WebP photos and delivery.json when editorial checks pass. Download article-preview and extract all files together to open HTML with local images. Manual Blogger entry requires uploading those photos separately; local paths are not public URLs. Preview still reads existing Blogger posts and uses Gemini and public source/image services. No Blogger writes or image repository uploads in preview. Draft and DIAGNOSE are blocked unless repository variable ALLOW_BLOGGER_WRITE=true is explicitly set; leave it unset during the pause. No scheduled runs. Existing editorial HOLD rules remain. Live APIs are not tested locally.
+
+## V6.2
+Transient Gemini failures retry after 10/30/60/120 seconds. Validated responses are cached by exact prompt and model; changed prompts are regenerated. No automatic model switching. Blogger write protection unchanged.
