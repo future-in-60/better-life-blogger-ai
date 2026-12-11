@@ -17,3 +17,6 @@ Structured JSON schemas for metadata, body, review and research responses; safe 
 
 ## V5.8
 Actual post URL validation, bounded retry for unexplained HOLD, and run-info.json with version and commit. Explicit editorial blockers remain blocking.
+
+## V5.9
+Photo search variants, provider counts and rejection diagnostics; PNG/WebP accepted under existing CC BY/CC0 policy. Editorially approved drafts may proceed with zero to three photos; photo-status.json flags missing photos. No public publishing. Live APIs untested.

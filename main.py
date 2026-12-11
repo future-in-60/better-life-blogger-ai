@@ -86,7 +86,7 @@ def clean(body,allowed):
     return str(soup)
 
 def main():
-    save('run-info.json', {'version':'5.8','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'5.9','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO'): raise ValueError('Invalid editor mode')
     token=request('POST','https://oauth2.googleapis.com/token',data={'client_id':os.environ['GOOGLE_CLIENT_ID'],'client_secret':os.environ['GOOGLE_CLIENT_SECRET'],'refresh_token':os.environ['GOOGLE_REFRESH_TOKEN'],'grant_type':'refresh_token'}).json()['access_token']
@@ -160,10 +160,8 @@ def main():
     if issues: print('HOLD: '+str(len(issues))+' editorial blockers; no draft created'); return
     delivery=os.getenv('DELIVERY','preview')
     body,photo_count=add_photos(body,title,delivery)
-    if photo_count<3:
-        save('photo-hold.json',{'status':'HOLD','photos':photo_count,'reason':'Fewer than three eligible photos; inspect diagnostics'})
-        save('article.html',body)
-        print('HOLD: insufficient licensed photos; no draft created'); return
+    save('photo-status.json',{'status':'COMPLETE' if photo_count>=3 else 'NEEDS PHOTO REVIEW','photos':photo_count,'target':3,'manual_rights_review_required':True})
+    if photo_count<3: print('Photo review needed; editorially approved draft may proceed')
     save('article.html',body)
     if delivery=='draft':
         category=result.get('category'); category=category if category in CATS else 'Lifestyle'
