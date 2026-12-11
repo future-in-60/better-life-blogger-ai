@@ -8,3 +8,6 @@ AUTO uses five rotating source-catalog questions, fetches actual official pages 
 
 ## V5.5 photos
 Openverse discovery (Commons source only), then Wikimedia Commons metadata verification and direct Commons fallback. Only CC BY and CC0 JPEGs with author and source are accepted. Three distinct photos required; otherwise HOLD. Preview uses local WebP; draft uploads to existing image repository. Inspect photo-diagnostics.json and verify original file rights, personality rights and relevance manually before publishing. No Pixabay key needed. Duplicate checks are within one article, not across historical articles. Relevance is lexical, not visual. No live API tests performed.
+
+## V5.6
+Split metadata and body generation; use integer evidence IDs mapped to exact checked excerpts. Invalid response diagnostics record field types and finish reasons, not raw text. Photo tests use a temporary directory; workflow clears output before production. Existing secrets unchanged. Local unit tests do not exercise live APIs.

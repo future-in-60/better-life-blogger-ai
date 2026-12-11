@@ -1,4 +1,5 @@
 import unittest
+import tempfile, os
 from unittest.mock import patch
 from photos import metadata,relevant,add_photos
 class Photos(unittest.TestCase):
@@ -9,5 +10,11 @@ class Photos(unittest.TestCase):
  def test_relevance(self):
   m=metadata(self.page()); self.assertTrue(relevant('Garden plants',m)); self.assertFalse(relevant('Cooking pasta',m))
  def test_duplicate(self):
+  old=os.getcwd()
+  with tempfile.TemporaryDirectory() as tmp:
+   try:
+    os.chdir(tmp); self.check_duplicate()
+   finally: os.chdir(old)
+ def check_duplicate(self):
   with patch('photos.candidates',return_value=[self.page()]),patch('photos.download',return_value=b'x'),patch('photos.store',return_value='test.webp'):
    body,n=add_photos('<h2>Garden plants</h2><p>Text</p>','Garden plants','preview'); self.assertEqual(n,1); self.assertIn('Author',body); self.assertIn('creativecommons.org',body)
