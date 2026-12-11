@@ -14,3 +14,6 @@ Split metadata and body generation; use integer evidence IDs mapped to exact che
 
 ## V5.7
 Structured JSON schemas for metadata, body, review and research responses; safe normalization of blocker strings, status formatting, metadata length and numeric evidence IDs. Nonempty blockers and overlap still prevent drafts. Validation diagnostics include field-level reasons without raw responses. Run `python -m unittest -v test_response_guard test_research test_photos test_writer test_v57`. Live Gemini schema compatibility and Blogger delivery require a workflow run. No new secrets. PLAN retains its existing validation.
+
+## V5.8
+Actual post URL validation, bounded retry for unexplained HOLD, and run-info.json with version and commit. Explicit editorial blockers remain blocking.
