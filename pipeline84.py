@@ -9,10 +9,31 @@ from resume82 import load
 LIFESTYLE='How can households keep refrigerated food safe before, during and after a power outage?'
 
 
+def held():
+    return {json.loads(p.read_text())['question'] for p in Path('checkpoint/held').glob('*/pending-auto.json')}
+
+
+def archive_pending(run):
+    from resume82 import FILE
+    if not FILE.exists():
+        return
+    folder=Path('checkpoint/held')/run
+    folder.mkdir(parents=True,exist_ok=False)
+    detail=Path('checkpoint/last-hold84.json')
+    if detail.exists():
+        atomic(folder/detail.name,json.loads(detail.read_text()))
+    FILE.rename(folder/FILE.name)
+
+
 def begin():
+    import os
+    if os.getenv('NEW_CATEGORY') in ('Relationships','Personal Growth','Hobbies','Lifestyle'):
+        if os.getenv('RESUME_REVIEW')=='true' or os.getenv('DELIVERY')!='preview':
+            raise ValueError('Fresh runs require preview without recovery')
+        archive_pending(os.environ['GITHUB_RUN_ID'])
     rows=history()
     pending=load()
-    state=dict(pending=pending.get('question'),stage=pending.get('stage'),
+    state=dict(archived=sorted(held()),pending=pending.get('question'),stage=pending.get('stage'),
                history=[p.get('question') or p.get('title') for p in rows])
     atomic(Path('output/start.json'),state)
     return state
@@ -20,7 +41,7 @@ def begin():
 
 def classify(start,selection,calls,resumed):
     q=selection['question']
-    if not selection.get('automatic') or not q or q in start['history'] or q==LIFESTYLE:
+    if q in start.get('archived',[]) or not selection.get('automatic') or not q or q in start['history'] or q==LIFESTYLE:
         raise ValueError('Not a unique automatic selection')
     if resumed or start.get('pending')==q:
         return 'recovery'

@@ -23,3 +23,10 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(classify(start,selected,{},False),'cached')
         with self.assertRaises(ValueError):
             classify(start,dict(selected,question=LIFESTYLE),calls,False)
+
+    def test_fresh_priority(self):
+        from unittest.mock import patch
+        with patch.dict('os.environ',NEW_CATEGORY='Relationships'),patch('pipeline84.held',return_value=set()):
+            self.assertEqual(rank([],[],{}, {},1)[0]['category'],'Relationships')
+        with self.assertRaises(ValueError):
+            classify(dict(archived=['old'],history=[]),dict(question='old',automatic=True),{},False)

@@ -14,6 +14,11 @@ on:
         description: Require saved review and one successful Gemini probe before AUTO preview
         type: boolean
         default: false
+      new_category:
+        description: Prioritize a category for a fresh AUTO preview, preserving pending work
+        type: choice
+        options: [Default, Relationships, Personal Growth, Lifestyle, Hobbies]
+        default: Default
       brief:
         description: Optional article question or review text
         type: string
@@ -57,7 +62,7 @@ jobs:
           key: blogger-auto-v84-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             blogger-auto-v84-
-            blogger-auto-v83-48986656908-1
+
 
       - if: inputs.editor_mode == 'AUTO' && inputs.delivery == 'preview'
         run: python -c "from budget82 import LEDGER; from quality import history; from pipeline84 import LIFESTYLE; assert LEDGER.exists() and any(p.get('question')==LIFESTYLE for p in history()), 'Missing automatic preview history or budget'"
@@ -74,6 +79,7 @@ jobs:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          NEW_CATEGORY: ${{ inputs.new_category }}
           RESUME_REVIEW: "${{ inputs.resume_review }}"
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           IMAGE_REPO_TOKEN: ${{ inputs.delivery == 'draft' && secrets.IMAGE_REPO_TOKEN || '' }}

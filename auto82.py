@@ -30,6 +30,7 @@ def exclude(question):
 
 FAMILIES = {
     'outage food': r'(power outage|blackout|power cut).*(food|fridge|refrigerat)|(food|fridge|refrigerat).*(power outage|blackout|power cut)',
+    'pollinators': r'pollinator|bees and butterflies',
     'compost': r'compost',
     'seed starting': r'start.*seed|seed.*indoors|transplant.*seedling',
     'garden planning': r'(vegetable garden|garden layout|planting schedule)',
@@ -87,4 +88,11 @@ def rank(items, existing, signals, state, now):
     pending=load().get('question')
     if pending:
         ranked.sort(key=lambda x:x['question']!=pending)
+    import os
+    preferred=os.getenv('NEW_CATEGORY')
+    if preferred in ('Relationships','Personal Growth','Hobbies','Lifestyle'):
+        from pipeline84 import held
+        blocked=held()
+        ranked=[x for x in ranked if x['question'] not in blocked]
+        ranked.sort(key=lambda x:x.get('category')!=preferred)
     return ranked
