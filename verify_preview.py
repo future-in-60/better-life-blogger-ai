@@ -55,6 +55,15 @@ def verify(root):
     for c in cited:
         require(allowed(c['url']) and article.find('a', href=c['url']), 'Missing institutional citation')
         require(any(c['url']==e['url'] and c['excerpt']==e['excerpt'] for e in verified), 'Unknown excerpt')
+    if (root/'block-index.json').exists() or ((root/'recovery-input.json').exists() and
+            read('recovery-input')['original'] in ('49012316787','49011903493','49012612942')):
+        from blocks864 import inventory
+        require((root/'claim-audit.json').exists() and (root/'block-index.json').exists(),
+                'Missing recovery audit')
+        # JSON object keys are strings. Compare canonical index data after removing figures.
+        current=inventory(dict(body=str(article),evidence_log=cited),verified)
+        require(json.loads(json.dumps(current))==read('block-index'),'Published block structure changed')
+        require(len({institution(e['url']) for e in cited})>=3,'Insufficient independent institutions')
     if (root/'claim-audit.json').exists():
         from editorial83 import blocks
         indexed=blocks(article)
@@ -73,7 +82,7 @@ def verify(root):
     if selection.get('automatic'):
         require(all(p.get('visual_approved') is True for p in records['photos']), 'Missing photo review')
         require(read('write')['question']==selection['question'], 'Topic changed during writing')
-        require(not read('review').get('blockers'), 'Outstanding review blockers')
+        require(not read('review').get('blockers') and not read('review').get('rejected'), 'Outstanding review blockers')
         require(delivery['category']==selection['category'], 'Unexpected category')
         require(article.find('p') and len(article.p.get_text(strip=True))>=40, 'Missing opening answer')
         require(re.search(r'hypothetical',article.get_text(' ',strip=True),re.I), 'Missing labeled hypothetical example')

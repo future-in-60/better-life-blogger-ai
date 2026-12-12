@@ -24,7 +24,7 @@ class Recovery(unittest.TestCase):
 
     def test_block_scope(self):
         draft=dict(body='<p>Retain this.</p><p>Run 1234 miles</p>',question='q',evidence_log=[])
-        evidence=[dict(url='https://www.nps.gov/t',excerpt='Use caution')]
+        evidence=[dict(url='https://www.nps.gov/t',excerpt='Use caution.')]
         corrected=editorial86.patch_one(Mock(return_value=dict(parts=[dict(source=0,text='Use caution.')])),draft,evidence,1,[])
         self.assertTrue(corrected['body'].startswith('<p>Retain this.</p>'))
         self.assertNotIn('1234',corrected['body'])
@@ -58,13 +58,13 @@ class Recovery(unittest.TestCase):
         from contextlib import ExitStack
         run='124'
         evidence=[dict(url=f'https://a{i}.edu/p',excerpt=(chr(97+i)+' ')*15) for i in range(15)]
-        article=dict(body=''.join(f'<p>Preserved <a href="{e["url"]}">source</a></p>' for e in evidence),
-                     evidence_log=[dict(e,block=i,claim='Preserved') for i,e in enumerate(evidence)],question='question',title='Title')
+        article=dict(body='<h2>Title</h2>'*3+' '.join(['body']*800)+''.join(f'<p>Preserved <a href="{e["url"]}">source</a></p>' for e in evidence),
+                     evidence_log=[dict(e,block=i+3,claim='Preserved') for i,e in enumerate(evidence)],question='question',title='Title')
         state=dict(stage='review',policy='p',sources='s')
         selection=dict(question='question',category='Lifestyle')
         key=checkpoint86.digest('ps'+article['body'])
         passed=dict(status='READY FOR REVIEW',rejected=[],blockers=[])
-        progress=dict(key=key,stage='final-review',draft=article,review=passed,mapping=dict(passed,claims=[dict(block=i,source=i,claim='Preserved') for i in range(15)]),pending=[],round=1)
+        progress=dict(key=key,stage='final-review',draft=article,review=passed,mapping=dict(passed,claims=[dict(block=i+3,source=i,claim='Preserved') for i in range(15)]),pending=[],round=1)
         with tempfile.TemporaryDirectory() as directory,ExitStack() as stack:
             cwd=os.getcwd()
             os.chdir(directory)
@@ -75,7 +75,7 @@ class Recovery(unittest.TestCase):
             atomic(Path('checkpoint/recovery86/124/progress.json'),progress)
             stack.enter_context(patch('checkpoint86.validate',return_value=(selection,article,evidence,passed)))
             stack.enter_context(patch('checkpoint86.resume82.policy',return_value='rules'))
-            stack.enter_context(patch('checkpoint86.supplement86.expand',side_effect=AssertionError))
+            stack.enter_context(patch('checkpoint86.revise',side_effect=AssertionError))
             stack.enter_context(patch('checkpoint86.editorial86.map_claims',side_effect=AssertionError))
             review=stack.enter_context(patch('checkpoint86.editorial83.review',side_effect=ServicePaused('503')))
             with self.assertRaisesRegex(ServicePaused,'503'):
@@ -98,14 +98,14 @@ class Recovery(unittest.TestCase):
         for run,(origin,stage,words,n) in checkpoint86.BASELINES.items():
             with tempfile.TemporaryDirectory() as d:
                 folder=Path(d)
-                draft=dict(body='<p>'+'word '*words+'</p>',evidence_log=[])
-                state=dict(key='k',draft=draft,stage=stage,pending=[],round=1)
+                draft=dict(body='<p>'+'word '*(words or 824)+'</p>',evidence_log=[])
+                state=dict(key='k',draft=draft,stage=stage,pending=checkpoint86.PENDING[run],round=1)
                 def check():
                     return checkpoint86.check_resume(run,folder,state,[{}]*n)
                 with self.assertRaises(ServicePaused):
                     check()
                 (folder/f'{origin}-{stage}-10.json').write_text(json.dumps(state))
-                self.assertEqual(check()['words'],words)
+                self.assertEqual(check()['words'],words or 824)
                 draft['body']='<p>'+'word '*783+'</p>'
                 with self.assertRaises(ServicePaused):
                     check()
@@ -175,7 +175,7 @@ class Recovery(unittest.TestCase):
         rows=[dict(url=f'https://a{i}.edu/t',excerpt=text) for i,text in enumerate(['Use curtains','Reduce noise','Ask the doctor'])]
         draft=dict(body='<p>Keep</p>'+'<p>repeat</p>'*3,question='sleep',evidence_log=[])
         parts=[dict(text=e['excerpt'],source=i) for i,e in enumerate(rows)]
-        updated=editorial86.repair_repetitions(Mock(return_value=dict(parts=parts)),draft,rows,[1,2,3])
+        updated=editorial86.repair_repetitions(Mock(side_effect=[dict(parts=[p]) for p in parts for _ in range(2)]),draft,rows,[1,2,3])
         self.assertTrue(updated['body'].startswith('<p>Keep</p>'))
         self.assertNotIn('repeat',updated['body'])
         with self.assertRaises(ServicePaused):

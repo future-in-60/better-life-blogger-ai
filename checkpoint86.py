@@ -7,7 +7,11 @@ from quality import audit,history,remember
 from research import allowed,sufficient
 from resilience import ServicePaused
 from recovery85 import retained
-import editorial83,editorial86,supplement86,photo86
+import editorial83,editorial86,photo86
+from blocks864 import inventory, merge_pending
+from grounded864 import revise
+from research import dedupe
+from source_first import institution
 
 def require(ok,reason):
     if not ok:
@@ -47,9 +51,21 @@ def validate(run,state,read):
 
 # Mandatory migration points for manuscripts with an already repaired draft.
 BASELINES={
-    '49012316787': ('49016373206','final-review',849,24),
-    '49011903493': ('49016205589','mapping',824,18),
+    '49012316787': ('49018476371','editing',942,24),
+    '49011903493': ('49018600721','mapping',None,18),
+    '49012612942': ('49018778425','editing',764,16),
 }
+PENDING={'49012316787':[16,18], '49011903493':[], '49012612942':[12,14]}
+
+
+def migrate(run,progress):
+    if run not in BASELINES or progress.get('migration864'):
+        return
+    require(progress['pending']==PENDING[run],'unexpected pending blocks')
+    if run=='49012316787':
+        progress['pending']=[0,16,18]
+    progress['migration864']=BASELINES[run][0]
+    progress.pop('mapping',None)
 
 
 def check_resume(run,folder,progress,evidence):
@@ -63,13 +79,14 @@ def check_resume(run,folder,progress,evidence):
         require(baseline and len(evidence)==count,'missing partial draft or evidence')
         base=json.loads(max(baseline,key=sequence).read_text())
         old=base['draft']
-        require(base['key']==progress['key'] and base['stage']==stage and not base['pending']
-                and audit(old['body'],old['evidence_log'])['words']==expected,'unexpected partial draft')
+        require(base['key']==progress['key'] and base['stage']==stage and base['pending']==PENDING[run]
+                and (expected is None or audit(old['body'],old['evidence_log'])['words']==expected),'unexpected partial draft')
         require(progress==json.loads(max(snapshots,key=sequence).read_text())
                 and progress['round']>=base['round'],'stale recovery pointer')
-        if progress['round']==base['round']:
-            require(draft['body']==old['body'] and progress['stage'] in (stage,'final-review'),
-                    'partial draft rollback')
+        if not progress.get('migration864'):
+            require(progress==base,'partial draft rollback')
+        else:
+            require(progress['migration864']==origin,'wrong recovery lineage')
     return dict(original=run,stage=progress['stage'],words=words,evidence=len(evidence),
                 body_sha256=digest(draft['body']))
 
@@ -101,6 +118,7 @@ def recover_run(run,generate):
     progress=json.loads(path.read_text()) if path.exists() else dict(key=key,stage=state['stage'],draft=article,review=review,pending=list(review.get('rejected',[])),round=0)
     require(progress['key']==key,'recovery fingerprint mismatch')
     initial=check_resume(run,folder,progress,evidence)
+    migrate(run,progress)
     write('recovery-input',initial)
     print('::notice::'+json.dumps(initial))
     from budget82 import read
@@ -112,6 +130,8 @@ def recover_run(run,generate):
         atomic(folder/(os.environ['GITHUB_RUN_ID']+'-'+stage+'-'+str(len(list(folder.glob('*.json'))))+'.json'),progress)
         write('resumed',dict(run=run,question=question,stage=stage,preserved=[m['sha256'] for _,m in originals]))
         write('write',progress['draft'])
+        if 'mapping' in progress or stage!='photos':
+            write('block-index',inventory(progress['draft'],evidence))
         if progress['pending']:
             print('::notice::'+json.dumps(dict(pending=progress['pending'],stage=stage,round=progress['round'])))
         write('review',progress['review'])
@@ -119,35 +139,53 @@ def recover_run(run,generate):
         write('quality',audit(progress['draft']['body'],progress['draft']['evidence_log']))
         if 'mapping' in progress:
             write('claim-audit',progress['mapping'])
+        elif (out/'claim-audit.json').exists():
+            write('claim-audit',dict(status='HOLD',blockers=['Mapping invalidated by edit'],claims=[],rejected=[]))
     save(progress['stage'])
     print('::notice::Validated source '+run+' stage '+progress['stage']+' preserved='+str(len(originals)))
     start_round=progress['round']
     while progress['stage']!='photos':
         while progress['pending']:
-            ids=progress['pending']
-            if (len(ids)==3 and ids==list(range(ids[0],ids[0]+3))
-                    and any('repeat' in b.lower() or 'repetitive' in b.lower() for b in progress['review']['blockers'])
-                    and all(n.name=='p' for j,n in enumerate(editorial83.blocks(editorial86.BeautifulSoup(progress['draft']['body'],'html.parser'))) if j in ids)):
-                progress['draft']=editorial86.repair_repetitions(generate,progress['draft'],evidence,ids)
-                progress['pending']=[]
-                save('editing')
-                break
             i=progress['pending'][0]
-            progress['draft']=editorial86.patch_one(generate,progress['draft'],evidence,i,progress['review']['blockers'])
-            progress['pending'].pop(0)
+            merged=merge_pending(progress['draft'],evidence,progress['pending'])
+            if merged:
+                progress['draft'],progress['pending']=merged
+                progress['review']=dict(progress['review'],rejected=list(progress['pending']),
+                    blockers=['Exact duplicate removed. Reassess remaining targets at their current indices.'])
+            else:
+                progress['draft']=revise(generate,progress['draft'],evidence,i,progress['review']['blockers'])
+                progress['pending'].pop(0)
+            progress.pop('mapping',None)
             save('editing')
         if progress['stage']=='final-review':
             draft,mapping=progress['draft'],progress['mapping']
             require(not progress['pending'],'invalid review stage')
         else:
-            if progress['stage']!='mapping':
-                progress['draft']=supplement86.expand(generate,progress['draft'],evidence)
+            save('mapping')
+            while True:
+                draft,mapping=editorial86.map_claims(generate,progress['draft'],evidence,allow_partial=True)
+                if mapping['status']!='READY FOR REVIEW' or mapping['blockers'] or mapping['rejected']:
+                    break
+                log=draft['evidence_log']
+                words=audit(draft['body'],log)['words']
+                if sufficient(log) and words>=800:
+                    break
+                progress.update(draft=draft,mapping=mapping)
                 save('mapping')
-            draft,mapping=editorial86.map_claims(generate,progress['draft'],evidence)
+                count=len(dedupe(log))
+                require(words<1150 and (count<15 or words<800) and progress.get('extensions',0)<3,
+                        f'Insufficient independently mapped citations: {count}, words: {words}')
+                progress['draft']=revise(generate,draft,evidence,None,
+                    ['Explain a missing practical decision using previously uncited evidence'],append=True)
+                progress['extensions']=progress.get('extensions',0)+1
+                progress.pop('mapping',None)
+                save('mapping')
             progress.update(draft=draft,mapping=mapping)
             save('final-review')
         if mapping['status']=='READY FOR REVIEW' and not mapping['blockers'] and not mapping['rejected']:
             editorial86.verify_mapping(draft,mapping,evidence)
+            require(not audit(draft['body'],draft['evidence_log'])['blockers'] and
+                    len({institution(e['url']) for e in draft['evidence_log']})>=3,'Pre-review quality HOLD')
             review=editorial83.review(generate,resume82.policy(selection),draft,evidence,history(),progress['review'])
         else:
             review=mapping
