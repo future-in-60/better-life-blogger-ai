@@ -75,7 +75,7 @@ jobs:
           if-no-files-found: ignore
   inspect:
     needs: article
-    if: inputs.editor_mode == 'AUTO' && inputs.delivery == 'preview'
+    if: inputs.editor_mode == 'DIAGNOSE' && inputs.delivery == 'preview'
     permissions:
       contents: read
       actions: read
@@ -87,7 +87,7 @@ jobs:
       - uses: actions/download-artifact@v6
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ github.run_id }}
+          run-id: '48908118269'
           name: article-preview
           path: exported
       - run: pip install requests beautifulsoup4 Pillow
