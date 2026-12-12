@@ -5,7 +5,7 @@ def quota_window(exc):
     # Never log raw API messages or project identifiers.
     if getattr(exc, 'code', None)!=429:
         return None
-    message=str(exc).lower().replace(' ', '')
+    message=(str(exc)+str(getattr(exc,'details',''))).lower().replace(' ', '')
     if any(k in message for k in ('perday','daily','per_day')):
         return 'day'
     if any(k in message for k in ('perminute','per_minute')):
@@ -23,7 +23,7 @@ def retry(call, record, sleep=time.sleep):
             if window: event['quota_window']=window
             record(event)
             if not repeat: raise
-            sleep((10,30,60,120)[i])
+            sleep(61 if window=='minute' else (10,30,60,120)[i])
 def cached(stage,prompt,model,call):
     key=hashlib.sha256(json.dumps([stage,prompt,model,'6.2']).encode()).hexdigest()
     p=Path('checkpoint')/(key+'.json')

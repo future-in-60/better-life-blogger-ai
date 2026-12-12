@@ -16,6 +16,7 @@ on:
         required: false
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: blogger-ai-${{ github.ref }}
   cancel-in-progress: false
@@ -32,6 +33,8 @@ jobs:
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
       GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
       BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+      GEMINI_DAILY_CAP: ${{ vars.GEMINI_DAILY_CAP || '75' }}
+      GEMINI_RPM_CAP: ${{ vars.GEMINI_RPM_CAP || '8' }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       IMAGE_REPO_TOKEN: ${{ inputs.delivery == 'draft' && secrets.IMAGE_REPO_TOKEN || '' }}
       GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
@@ -54,6 +57,15 @@ jobs:
           restore-keys: |
             blogger-auto-v82-
 
+      - uses: actions/download-artifact@v6
+        if: inputs.editor_mode == 'AUTO' && inputs.delivery == 'preview'
+        with:
+          github-token: ${{ github.token }}
+          run-id: '48909398360'
+          name: article-preview
+          path: prior
+      - if: inputs.editor_mode == 'AUTO' && inputs.delivery == 'preview'
+        run: python resume82.py
       - if: inputs.editor_mode == 'DIAGNOSE' && inputs.delivery == 'preview'
         run: python readonly82.py
       - if: inputs.editor_mode != 'DIAGNOSE' || inputs.delivery != 'preview'

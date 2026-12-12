@@ -66,4 +66,8 @@ def rank(items, existing, signals, state, now):
     ranked = [row for c in order for _,row in groups[c] if row.get('intent')]
     ranked += [groups[c][i][1] for i in range(max(map(len,groups.values()),default=0))
                for c in order if i<len(groups[c]) and not groups[c][i][1].get('intent')]
+    from resume82 import load
+    pending=load().get('question')
+    if pending:
+        ranked.sort(key=lambda x:x['question']!=pending)
     return ranked
