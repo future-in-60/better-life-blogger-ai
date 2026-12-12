@@ -1,11 +1,13 @@
-# Better Life Blogger AI V8.3.6.1
+# Better Life Blogger AI V8.4
+
+V8.4 restores the previous successful Lifestyle history into a separate cache namespace. Only the inspect job counts a success after downloading and verifying the uploaded preview. Its new, recovery and cached counts apply to one run. The previous Lifestyle recovery remains separate.
 
 Enable resume_review for an existing review checkpoint only. AUTO preview checks the stored draft and ledger and sends one primary probe before resuming. A failed probe stops without retries.
 Gemini 3.5 Flash Lite remains primary. After three HTTP 503 responses with randomized exponential backoff, the primary enters a 15-minute cooldown. Preserve the Actions cache and resume with AUTO preview on the same branch. Review and photo approval require the primary. A missing list of rejected blocks leaves the draft on HOLD.
 
 For eligible intermediate stages only, Gemini 3.1 Flash Lite must pass a free Standard pricing check and a daily evidence test before use. The local backup ceiling of five requests per day is a precaution, not a verified provider quota. Shared limits include retries and qualification requests (400/day, 10/minute, minimum gap 6 seconds). Pricing documentation cannot establish account billing status.
 
-[Last live AUTO preview](https://github.com/future-in-60/better-life-blogger-ai/actions/runs/48959791748) stopped during review. The backup missed one supported claim. The V8.3.1 cooldown was tested offline.
+[Earlier V8.3 preview](https://github.com/future-in-60/better-life-blogger-ai/actions/runs/48959791748) stopped during review. The backup missed one supported claim. The V8.3.1 cooldown was tested offline.
 
 Use the **Better Life Blogger AI** workflow with **AUTO**, **preview** and an empty **brief**. An empty AUTO dispatch ignores brief.txt. Explicit questions remain available for WRITE. The test branch uses a separate cache prefix. Do not schedule parallel runs sharing the same checkpoint.
 

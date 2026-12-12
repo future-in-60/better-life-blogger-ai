@@ -29,6 +29,7 @@ def exclude(question):
 
 
 FAMILIES = {
+    'outage food': r'(power outage|blackout|power cut).*(food|fridge|refrigerat)|(food|fridge|refrigerat).*(power outage|blackout|power cut)',
     'compost': r'compost',
     'seed starting': r'start.*seed|seed.*indoors|transplant.*seedling',
     'garden planning': r'(vegetable garden|garden layout|planting schedule)',
