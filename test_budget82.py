@@ -175,3 +175,17 @@ class Budget(unittest.TestCase):
         self.assertEqual(len(prompts),2)
         self.assertTrue(all('Evidence 14' in p and 'Evidence 0' in p for p in prompts))
         self.assertEqual(len({c['source_id'] for c in draft['evidence_log']}),15)
+
+    def test_limited_revision(self):
+        from writer import revise_blocks
+        evidence=[dict(url='https://'+str(i%3)+'.edu/a',excerpt='Evidence '+str(i)) for i in range(15)]
+        context=dict(brief='question',checked_source_excerpts=evidence)
+        original=dict(body='<p>Keep this opening.</p><p>Replace this.</p>')
+        patch=dict(status='READY FOR REVIEW',blockers=[],evidence_log=[dict(claim='fact',source_id=i) for i in range(15)],
+                   body='<p data-index="1">'+('word '*875)+'</p>')
+        result=revise_blocks(Mock(return_value=patch),'',context,original,['unsupported'])
+        self.assertEqual(result['status'],'READY FOR REVIEW')
+        self.assertIn('Keep this opening.',result['body'])
+        self.assertNotIn('Replace this.',result['body'])
+        patch['body']='<p data-index="100">Invalid.</p>'
+        self.assertEqual(revise_blocks(Mock(return_value=patch),'',context,original,['issue'])['status'],'HOLD')

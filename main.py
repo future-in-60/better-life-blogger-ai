@@ -243,7 +243,7 @@ def main():
         # A separate review must clear every revised draft.
         if automatic and not resumed.get('review'):
             resume82.record(brief,'review',verified,result,rules=rules)
-        review=(resumed.get('review') if not revision else None) or generate(rules+'\nREVIEW this draft against the supplied checked excerpts. Return JSON with status and blockers. Audit EVERY paragraph, list item and table row against excerpts, not just evidence_log. HOLD for any unsupported factual instruction, number, causal claim, or overlap. Clearly distinguish hypothetical examples.\n'+json.dumps({'draft':result,'body':body,'evidence':verified,'existing':existing},ensure_ascii=False), 'review')
+        review=((resumed.get('findings') or resumed.get('review')) if not revision else None) or generate(rules+'\nREVIEW this draft against the supplied checked excerpts. Return JSON with status and blockers. Audit EVERY paragraph, list item and table row against excerpts, not just evidence_log. HOLD for any unsupported factual instruction, number, causal claim, or overlap. Clearly distinguish hypothetical examples.\n'+json.dumps({'draft':result,'body':body,'evidence':verified,'existing':existing},ensure_ascii=False), 'review')
         save('review.json',review)
         if review.get('status')!='READY FOR REVIEW': issues.append('Second editorial review did not pass')
         issues.extend(review.get('blockers') or [])
@@ -253,7 +253,11 @@ def main():
             break
         save('initial-review.json',dict(issues=issues,quality=quality))
         context['revision'] = issues
-        result = write_article(generate, rules, context)
+        if automatic and resumed.get('stage')=='review':
+            from writer import revise_blocks
+            result = revise_blocks(generate,rules,context,result,issues)
+        else:
+            result = write_article(generate, rules, context)
         if result.get('status')!='READY FOR REVIEW':
             save('write.json',result)
             return

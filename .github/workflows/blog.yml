@@ -16,12 +16,12 @@ on:
         required: false
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: blogger-ai
   cancel-in-progress: false
 jobs:
   article:
-    if: inputs.editor_mode != 'DIAGNOSE'
     runs-on: ubuntu-latest
     timeout-minutes: 55
     env:
@@ -57,6 +57,15 @@ jobs:
           restore-keys: |
             blogger-auto-v82-
 
+      - uses: actions/download-artifact@v6
+        if: inputs.editor_mode == 'AUTO'
+        with:
+          github-token: ${{ github.token }}
+          run-id: '48957532982'
+          name: article-preview
+          path: prior
+      - if: inputs.editor_mode == 'AUTO'
+        run: python restore_findings.py
       - if: inputs.editor_mode == 'DIAGNOSE' && inputs.delivery == 'preview'
         run: python readonly82.py
       - if: inputs.editor_mode != 'DIAGNOSE' || inputs.delivery != 'preview'
@@ -77,7 +86,8 @@ jobs:
           path: output/
           if-no-files-found: ignore
   inspect:
-    if: inputs.editor_mode == 'DIAGNOSE'
+    needs: article
+    if: inputs.editor_mode == 'AUTO' && inputs.delivery == 'preview'
     permissions:
       contents: read
       actions: read
@@ -89,15 +99,8 @@ jobs:
       - uses: actions/download-artifact@v6
         with:
           github-token: ${{ github.token }}
-          run-id: '48957532982'
+          run-id: ${{ github.run_id }}
           name: article-preview
           path: exported
       - run: pip install requests beautifulsoup4 Pillow
-      - run: |
-          python - <<'PYTHON'
-          import json
-          from bs4 import BeautifulSoup
-          def read(name): return json.load(open('exported/'+name+'.json'))
-          print('::notice::'+json.dumps(read('review')['blockers'])[:2400])
-          print('::notice::'+json.dumps([p.get_text()[:85] for p in BeautifulSoup(read('write')['body'],'html.parser').find_all(['p','li','tr'])])[:2800])
-          PYTHON
+      - run: python verify_preview.py exported
