@@ -96,7 +96,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                         evidence=clean
                         log.append(dict(reused=len(evidence)))
             if not evidence:
-                if not brief and os.getenv('NEW_CATEGORY') in ('Relationships','Personal Growth','Lifestyle','Hobbies'):
+                if not brief and item.get('live85'):
                     from batch841 import collect
                     try:
                         evidence=collect(q,pages,generate,log)

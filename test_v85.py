@@ -54,3 +54,15 @@ class Recovery(unittest.TestCase):
             list(photos.candidates('friendship'))
             get.assert_called_once()
             self.assertEqual(photos.offline_providers,{'openverse'})
+
+    def test_institution_audit_isolated(self):
+        import json
+        import batch841
+        pages={f'https://uni{i}.edu/advice':'\n'.join('Plan the next assignment with a classmate '+chr(65+i*9+j)*26 for j in range(9)) for i in range(3)}
+        def generate(prompt,stage):
+            if stage=='source_check':
+                return dict(status='READY FOR REVIEW',excerpts=[str(n) for n in range(1,28)])
+            candidates=json.loads(prompt[prompt.index('{"question"'):])['candidates']
+            self.assertEqual(len({v[0] for v in candidates.values()}),1)
+            return dict(excerpts=['1'] if '1' not in candidates else [])
+        self.assertEqual(batch841.collect('assignment',pages,generate,[]),[])
