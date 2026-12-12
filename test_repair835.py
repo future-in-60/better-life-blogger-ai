@@ -60,3 +60,13 @@ class Repairs(unittest.TestCase):
         self.assertNotIn('45°F',result['body'])
         self.assertIn('Edited.',result['body'])
         self.assertEqual(self.saved.call_args_list[0].args[1]['rejected'],[6])
+
+    def test_anchor_only_in_rejected(self):
+        url='https://www.cdc.gov/food-safety/'
+        self.log[0]['url']=url
+        anchor=f'<a href="{url}">www.cdc.gov</a>'
+        self.draft['body']=self.draft['body'].replace('Replace me',anchor).replace('Keep this.',anchor)
+        result=self.run_edit(self.fail,[5])
+        self.assertEqual(result['body'].count(anchor),1)
+        self.assertIn(f'<a href="{url}">CDC power outage guidance</a>',result['body'])
+        self.assertEqual(self.saved.call_args.args[-1],'python')

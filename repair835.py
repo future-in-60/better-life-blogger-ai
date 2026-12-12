@@ -1,5 +1,6 @@
 """Bounded edits. Each accepted change remains provisional until full review."""
 import json
+from urllib.parse import urlsplit
 import re
 from bs4 import BeautifulSoup
 from editorial83 import blocks, plain, local_checks, quantities, SENSITIVE
@@ -12,6 +13,30 @@ OUTAGE=re.compile(r'\b42\s*(?:°|degrees?|f\b)|\b(?:three|3)[ -]hours?\b',re.I)
 
 def links(node):
     return {a.get('href') for a in node.find_all('a')}
+
+
+def label(url,article):
+    host=(urlsplit(url).hostname or '').lower()
+    for domain,name in [('cdc.gov','CDC'),('mass.gov','Massachusetts'),('ready.gov','Ready.gov')]:
+        if host==domain or host.endswith('.'+domain):
+            topic='power outage guidance' if 'power outage' in article['question'].lower() else 'official guidance'
+            return name+' '+topic
+    return 'Read the supporting source'
+
+
+def fix_anchor(node,article):
+    urls={e['url'] for e in article['evidence_log']}
+    copy=BeautifulSoup(str(node),'html.parser').find(node.name)
+    changed=False
+    for anchor in copy.find_all('a',href=True):
+        url=anchor['href']
+        if url not in urls or not anchor.string:
+            continue
+        value=plain(anchor).rstrip('/')
+        if value in {url.lower().rstrip('/'),urlsplit(url).hostname, urlsplit(url).hostname.removeprefix('www.')}:
+            anchor.string=label(url,article)
+            changed=True
+    return copy if changed else None
 
 
 def outage_example(node, article, log):
@@ -83,8 +108,7 @@ def propose(generate,nodes,i,article,issues):
         url=relevant[k]['url']
         anchor=BeautifulSoup('<a></a>','html.parser').a
         anchor['href']=url
-        from urllib.parse import urlsplit
-        anchor.string=urlsplit(url).hostname
+        anchor.string=label(url,article)
         target.append(anchor)
     return candidate
 
@@ -120,7 +144,7 @@ def repair(generate,article,review,verified,checkpoint):
             nodes=blocks(soup)
             node=nodes[i]
             if method=='python':
-                edit=outage_example(node,article,log) or duplicate_sentences(node)
+                edit=outage_example(node,article,log) or duplicate_sentences(node) or fix_anchor(node,article)
                 if not edit and removable(node,review,i):
                     node.decompose()
                     candidate=str(soup)
