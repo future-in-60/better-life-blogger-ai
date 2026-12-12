@@ -14,6 +14,10 @@ on:
         description: Require saved review and one successful Gemini probe before AUTO preview
         type: boolean
         default: false
+      checkpoint_id:
+        description: HOLD run number or blogger-auto-v84-RUN-ATTEMPT cache key (AUTO preview)
+        type: string
+        required: false
       restore_photos:
         description: Restore approved preview at the photo stage
         type: choice
@@ -62,7 +66,33 @@ jobs:
           cp "$GITHUB_WORKSPACE"/*.py "$GITHUB_WORKSPACE"/*.json "$GITHUB_WORKSPACE"/*.txt .
           python -m unittest -v
       - run: rm -rf output
-      - uses: actions/cache/restore@v5
+      - if: inputs.checkpoint_id != ''
+        id: source
+        env:
+          CHECKPOINT: ${{ inputs.checkpoint_id }}
+        run: python select86.py
+      - if: steps.source.outputs.run != ''
+        id: original
+        uses: actions/cache/restore@v5
+        with:
+          path: checkpoint
+          key: ${{ steps.source.outputs.key }}
+      - if: steps.source.outputs.run != ''
+        env:
+          MATCH: ${{ steps.original.outputs.cache-matched-key }}
+          EXPECTED: ${{ steps.source.outputs.key }}
+        run: |
+          if test -d checkpoint; then mv checkpoint source86; fi
+          if test "$MATCH" != "$EXPECTED"; then echo "HOLD missing exact source cache"; exit 1; fi
+      - if: steps.source.outputs.run != ''
+        uses: actions/download-artifact@v6
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.source.outputs.run }}
+          name: article-preview
+          path: previous
+      - id: latest
+        uses: actions/cache/restore@v5
         with:
           path: checkpoint
           key: blogger-auto-v84-${{ github.run_id }}-${{ github.run_attempt }}
@@ -79,7 +109,7 @@ jobs:
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
         run: python readonly82.py
-      - if: inputs.restore_photos == 'flood' || inputs.restore_photos == 'lightning'
+      - if: inputs.checkpoint_id == '' && (inputs.restore_photos == 'flood' || inputs.restore_photos == 'lightning')
         uses: actions/download-artifact@v6
         with:
           github-token: ${{ github.token }}
@@ -92,6 +122,8 @@ jobs:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          CHECKPOINT_RUN: ${{ steps.source.outputs.run }}
+          STOP_ON_LIMIT: '1'
           PHOTO_RECOVERY: ${{ inputs.restore_photos }}
           NEW_CATEGORY: ${{ inputs.new_category }}
           RESUME_REVIEW: "${{ inputs.resume_review }}"
@@ -105,7 +137,7 @@ jobs:
       - if: failure() && inputs.editor_mode == 'AUTO'
         run: python pipeline84.py hold
       - uses: actions/cache/save@v5
-        if: always()
+        if: always() && steps.latest.outputs.cache-matched-key != ''
         with:
           path: checkpoint
           key: blogger-auto-v84-${{ github.run_id }}-${{ github.run_attempt }}

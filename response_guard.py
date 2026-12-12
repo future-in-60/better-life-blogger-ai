@@ -15,7 +15,8 @@ def normalize(raw, stage):
         def s(k): return isinstance(v.get(k),str) and bool(v[k].strip())
         def arr(k,typ): return isinstance(v.get(k),list) and all(isinstance(x,typ) for x in v[k])
         if stage=='repair_parts': return arr('parts',dict) and all(isinstance(x.get('text'),str) and type(x.get('source')) is int for x in v['parts'])
-        if stage=='block_review':
+        if stage=='claim_audit' and not (arr('claims',dict) and all(type(x.get('block')) is int and type(x.get('source')) is int and isinstance(x.get('claim'),str) and x['claim'].strip() for x in v['claims'])): return False
+        if stage in ('claim_audit','block_review'):
             return v.get('status') in ('READY FOR REVIEW','HOLD','NEEDS REVISION') and arr('blockers',str) and arr('rejected',int) and all(type(i) is int for i in v['rejected'])
         if stage=='source_check':
             return v.get('status') in ('READY FOR REVIEW','HOLD','NEEDS REVISION') and arr('blockers',str) and arr('excerpts',str)

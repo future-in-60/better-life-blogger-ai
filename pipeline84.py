@@ -60,7 +60,7 @@ def inspect_result(root):
                   (root/'resumed.json').exists())
     if (root/'resumed.json').exists() and read('resumed').get('preserved'):
         before=read('resumed')['preserved']
-        if len(set(before))!=2 or not set(before)<={m['sha256'] for m in read('photo-diagnostics')['photos']}:
+        if len(set(before))!=len(before) or not set(before)<={m['sha256'] for m in read('photo-diagnostics')['photos']}:
             raise ValueError('Lost original approved photos')
         report['preserved']=len(before)
     attempts=read('research-diagnostics')
@@ -78,7 +78,7 @@ def hold(root):
     # Keep failure details alongside the existing stage-specific recovery data.
     if not info or not (root/'start.json').exists():
         return
-    state=load()
+    state=read('resumed') or load()
     record=dict(run=info,stage=state.get('stage','selection'),question=state.get('question'),
                 review=read('review'),pause=read('pause'),delivery=read('delivery'),
                 blockers=read('write').get('blockers',[]),error=read('execution-error'))

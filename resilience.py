@@ -45,6 +45,9 @@ def retry(call, record, sleep=time.sleep, *, fallback=None):
             code=getattr(e,'code',None)
             window=quota_window(e)
             repeat=code in TRANSIENT and i<4 and window not in ('day','unknown')
+            if os.getenv('STOP_ON_LIMIT')=='1' and str(code) in ('503','429'):
+                record(dict(attempt=i+1,code=int(code),kind=error_kind(e),type=type(e).__name__,retry=False))
+                raise ServicePaused('HTTP '+str(code)+' paused without retry') from None
             if code==503 and i>=2:
                 repeat=False
             event={'attempt':i+1,'code':code,'kind':error_kind(e),'type':type(e).__name__,'retry':repeat}

@@ -1,0 +1,110 @@
+"""Bind an immutable failed run to its artifact and fork append-only recovery stages."""
+import hashlib,json,os,time
+from pathlib import Path
+import resume82
+from budget82 import atomic,PRIMARY
+from quality import audit,history,remember
+from research import allowed,sufficient
+from resilience import ServicePaused
+from recovery85 import retained
+import editorial83,editorial86,supplement86,photo86
+
+def require(ok,reason):
+    if not ok:
+        raise ServicePaused('HOLD '+reason)
+
+def digest(value):
+    return hashlib.sha256(value.encode()).hexdigest()
+
+def validate(run,state,read):
+    source=read('run-info')
+    require(str(source['run_id'])==run and source['version'].startswith(('8.5','8.6')),'source run/version mismatch')
+    selection=read('selection')
+    article=read('write')
+    evidence=read('evidence-checked')
+    review=read('review')
+    question=selection['question']
+    require(selection['automatic'] and question==state['question']==article['question'],'question mismatch')
+    require(state['stage'] in ('review','photos') and state['model']==PRIMARY,'invalid stage/model')
+    require(state['policy']==digest(resume82.policy(selection)),'editorial policy mismatch')
+    require(0<=time.time()-state['saved']<resume82.TTL,'expired source checkpoint')
+    require(state['sources']==resume82.signature(evidence) and sufficient(evidence) and all(allowed(e['url']) for e in evidence),'source signature or quality mismatch')
+    require(all(article[k]==state['draft'][k] for k in ('body','title','description','evidence_log')),'draft mismatch')
+    require({(e['url'],e['excerpt']) for e in article['evidence_log']}<={(e['url'],e['excerpt']) for e in evidence},'unverified evidence')
+    require(read('quality')==audit(article['body'],article['evidence_log']),'quality record mismatch')
+    require(read('hold84')['run']['run_id']==run,'missing HOLD record')
+    if state['stage']=='photos':
+        require(state['review']==review and review['status']=='READY FOR REVIEW' and not review.get('rejected') and not review['blockers'],'unapproved photo checkpoint')
+        require(read('delivery')['status']=='HOLD' and read('photo-status')['photos']==len(read('photo-diagnostics')['photos'])<3,'photo HOLD mismatch')
+    else:
+        require(article['status']=='HOLD' and article['blockers'],'missing editorial HOLD')
+        if state.get('findings'):
+            require(state['findings']==review,'review findings mismatch')
+    return selection,article,evidence,review
+
+
+def recover_run(run,generate):
+    out=Path('output')
+    def read(name):
+        return json.loads((Path('previous')/(name+'.json')).read_text())
+    def write(name,value):
+        atomic(out/(name+'.json'),value)
+    try:
+        state=json.loads(Path('source86/pending-auto.json').read_text())
+        selection,article,evidence,review=validate(run,state,read)
+        diag=read('photo-diagnostics') if state['stage']=='photos' else {}
+        originals=list(retained(Path('previous'),diag.get('photos',[])))
+        attempts=read('research-diagnostics')
+        require(attempts[-1]['question']==selection['question'] and attempts[-1]['sufficient'],'research record mismatch')
+    except (OSError,ValueError,KeyError,TypeError,IndexError,AttributeError) as e:
+        raise ServicePaused('Incomplete checkpoint '+type(e).__name__+' '+str(e)[:100]) from None
+    question=selection['question']
+    require(not any(p.get('question')==question for p in history()),'already completed')
+    write('start',dict(pending=question,stage=state['stage'],history=[r.get('question') for r in history()]))
+    write('selection',selection)
+    write('research-diagnostics',attempts)
+    write('evidence-checked',evidence)
+    folder=Path('checkpoint/recovery86')/run
+    key=digest(state['policy']+state['sources']+article['body'])
+    path=folder/'progress.json'
+    progress=json.loads(path.read_text()) if path.exists() else dict(key=key,stage=state['stage'],draft=article,review=review,pending=review.get('rejected',[]),round=0)
+    require(progress['key']==key,'recovery fingerprint mismatch')
+    def save(stage):
+        progress['stage']=stage
+        atomic(path,progress)
+        atomic(folder/(os.environ['GITHUB_RUN_ID']+'-'+stage+'-'+str(len(list(folder.glob('*.json'))))+'.json'),progress)
+        write('resumed',dict(run=run,stage=stage,preserved=[m['sha256'] for _,m in originals]))
+        write('write',progress['draft'])
+        write('review',progress['review'])
+        write('quality',audit(progress['draft']['body'],progress['draft']['evidence_log']))
+        if 'mapping' in progress:
+            write('claim-audit',progress['mapping'])
+    save(progress['stage'])
+    print('::notice::Validated source '+run+' stage '+progress['stage']+' preserved='+str(len(originals)))
+    while progress['stage']!='photos':
+        while progress['pending']:
+            i=progress['pending'][0]
+            progress['draft']=editorial86.patch_one(generate,progress['draft'],evidence,i,progress['review']['blockers'])
+            progress['pending'].pop(0)
+            save('editing')
+        progress['draft']=supplement86.expand(generate,progress['draft'],evidence)
+        save('mapping')
+        draft,mapping=editorial86.map_claims(generate,progress['draft'],evidence)
+        progress.update(draft=draft,mapping=mapping)
+        save('final-review')
+        if mapping['status']=='READY FOR REVIEW' and not mapping['blockers'] and not mapping['rejected']:
+            review=editorial83.review(generate,resume82.policy(selection),draft,evidence,history(),progress['review'])
+        else:
+            review=mapping
+        progress.update(review=review,pending=review['rejected'],round=progress['round']+1)
+        if review['status']=='READY FOR REVIEW' and not review['rejected'] and not review['blockers']:
+            require(not audit(draft['body'],draft['evidence_log'])['blockers'] and sufficient(draft['evidence_log']),'draft quality')
+            progress['draft']=dict(draft,status='READY FOR REVIEW',blockers=[])
+            save('photos')
+            break
+        save('review')
+        if not progress['pending'] or progress['round']>=2:
+            raise ServicePaused('Independent review HOLD')
+    excluded=[p['title'] for p in diag.get('rejected',[]) if p.get('reason')=='visual_review_rejected']
+    photo86.finish(progress['draft'],selection,originals,excluded,folder)
+    remember(question,selection['category'],article['title'])

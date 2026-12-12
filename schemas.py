@@ -4,6 +4,7 @@ def schema_for(stage):
     def obj(fields,required=None): return {'type':'object','properties':fields,'required':list(fields) if required is None else required}
     common={'status':{'type':'string','enum':['READY FOR REVIEW','HOLD','NEEDS REVISION']},'blockers':array(string)}
     if stage=='repair_parts': return obj(dict(parts=array(obj(dict(text=string,source={'type':'integer'})))))
+    if stage=='claim_audit': return obj(dict(common,rejected=array({'type':'integer'}),claims=array(obj(dict(block={'type':'integer'},source={'type':'integer'},claim=string)))))
     if stage=='block_review': return obj(dict(common,rejected=array({'type':'integer'})))
     if stage=='source_check': return obj(dict(common,excerpts=array(string)))
     if stage=='metadata': return obj(dict(common,title=string,description=string,category={'type':'string','enum':['Relationships','Personal Growth','Hobbies','Lifestyle']},overlap_url=string))
