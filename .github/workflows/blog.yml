@@ -20,7 +20,26 @@ concurrency:
   group: blogger-ai
   cancel-in-progress: false
 jobs:
+  trace:
+    if: inputs.editor_mode == 'DIAGNOSE'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/jobs/150576522626/logs > "$RUNNER_TEMP/previous.log"
+          python - <<'PYTHON'
+          from pathlib import Path
+          import re,os
+          lines=(Path(os.environ['RUNNER_TEMP'])/'previous.log').read_text(errors='replace').splitlines()
+          for line in lines:
+              for token in re.findall(r'(?:[A-Za-z_]+Error|[A-Za-z_]+Exception|INVALID_ARGUMENT|NOT_FOUND|RESOURCE_EXHAUSTED|PERMISSION_DENIED|UNAVAILABLE|Unexpected recovery response|[45][0-9]{2} )',line):
+                  print('::notice::'+token)
+          PYTHON
   article:
+    if: inputs.editor_mode != 'DIAGNOSE'
     runs-on: ubuntu-latest
     timeout-minutes: 55
     env:
@@ -57,7 +76,7 @@ jobs:
             blogger-auto-v82-
 
       - if: inputs.editor_mode == 'DIAGNOSE' && inputs.delivery == 'preview'
-        run: python recovery82.py
+        run: python readonly82.py
       - if: inputs.editor_mode != 'DIAGNOSE' || inputs.delivery != 'preview'
         run: python main.py
       - if: always()

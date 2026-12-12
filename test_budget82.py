@@ -118,3 +118,46 @@ class Budget(unittest.TestCase):
                 main.main()
             http.assert_not_called()
             model.assert_not_called()
+
+    def test_legacy_limit_migration(self):
+        with patch.dict(os.environ,GEMINI_DAILY_CAP='400'):
+            state=b.read()
+            state.update(stages={'visual':75},blocked='local daily budget',limit=75)
+            b.save(state)
+            b.reserve('recovery')
+            self.assertEqual(sum(b.read()['stages'].values()),76)
+            b.save(dict(b.read(),blocked='provider day quota'))
+            with self.assertRaises(b.QuotaStop):
+                b.reserve('recovery')
+
+    def test_parallel_dispatch_pacing(self):
+        from concurrent.futures import ThreadPoolExecutor
+        with patch.dict(os.environ,GEMINI_DAILY_CAP='400',GEMINI_RPM_CAP='10'):
+            with ThreadPoolExecutor(4) as pool:
+                calls=list(pool.map(lambda _:b.invoke('visual',b.time.time),range(12)))
+            times=sorted(calls)
+            self.assertTrue(all(y-x>=6 for x,y in zip(times,times[1:])))
+            self.assertGreaterEqual(times[10]-times[0],60)
+            self.assertEqual(b.read()['run_calls'],12)
+
+    def test_structured_quota_priority(self):
+        from resilience import quota_kind
+        error=RuntimeError('Daily limits and RPM')
+        error.code=429
+        error.details={'details':[{'violations':[{'quotaId':'GenerateContentInputTokensPerMinutePerModel'}]}]}
+        self.assertEqual(quota_kind(error),'tpm')
+        error.details['details'][0]['violations'].append({'quotaId':'RequestsPerDayPerModel'})
+        self.assertEqual(quota_kind(error),'day')
+
+    def test_tpm_window(self):
+        first=b.invoke('visual',b.time.time,estimate=150000)
+        last=b.invoke('metadata',b.time.time,estimate=110000)
+        self.assertGreaterEqual(last-first,60)
+
+    def test_unspecified_429_stops_without_daily_penalty(self):
+        err=RuntimeError('capacity')
+        err.code=429
+        with self.assertRaises(b.QuotaStop):
+            b.invoke('visual',Mock(side_effect=err))
+        self.assertIsNone(b.read()['blocked'])
+        self.assertGreater(b.read()['cooldown'],self.clock)
