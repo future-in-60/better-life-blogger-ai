@@ -128,6 +128,17 @@ def add_photos(body,title,mode,planner=None,verifier=None):
             subjects = ['container garden','potted tomatoes','balcony garden','tomato plant','flower pots'] + subjects
     elif re.search(r'compost',title,re.I):
         subjects = ['compost','compost bin','compost pile','composting','compost heap']
+    for pattern, terms in [
+        (r'pollinator|butterfl|\bbees?\b', ['bumblebee','butterfly flower','pollinator garden','honey bee','monarch butterfly','wildflowers','bee flower']),
+        (r'backyard bird|bird feed|attract.*bird', ['bird feeder','bird feeding','bird bath','bird seed','backyard birds','birdfeeders']),
+        (r'stud(y|ying)|exam\b', ['studying','students studying','library','notebook','flashcards','textbooks','student writing']),
+        (r'child|toddler|parent', ['mother child','father child','family playing','parent child','children playing','mother daughter','father daughter','reading together']),
+        (r'emergency|disaster', ['emergency kit','emergency supplies','bottled water','water bottles','first aid kit','flashlight','emergency radio'] if 'kit' in title.lower() or 'water' in title.lower() else ['family meeting','mobile phone','telephone','family talking','emergency phone','smartphone']),
+        (r'smoke alarm|fire safety', ['smoke detector','smoke alarm','cooking','kitchen stove','stovetop']),
+    ]:
+        if re.search(pattern,title,re.I):
+            subjects=terms
+            break
     plans = [(q, i%len(targets)) for i,q in enumerate(subjects)] + plans
     plans += [(q,0) for q in search_queries(title)]
     if re.search(r'sleep|bedtime',title,re.I): plans = [(q,0) for q in ['alarm clock','bedroom','bedside lamp','bedroom curtains','sleeping']]+plans

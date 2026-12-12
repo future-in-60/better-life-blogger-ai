@@ -45,6 +45,9 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
     items=r.catalog(); data=old.state(); attempts=[]; now=time.time(); deadline=time.monotonic()+1200
     items=db.balanced(items,existing,data)
     if brief: items=[dict(x,question=brief) for x in items if similar(brief,x['question'])][:1] or [{'question':brief,'urls':[],'category':'Lifestyle'}]
+    else:
+        from auto82 import rank
+        items=rank(items,existing,signals,data,now)
     memo={}
     for item in items[:24]:
         if time.monotonic()>deadline: attempts.append({'reason':'research time budget'}); break
@@ -60,8 +63,9 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
         evidence=[]
         if len({old.institution(u) for u in pages})>=3: evidence=select(q,pages,generate,log)
         ready=r.sufficient(evidence)
-        attempts.append({'question':q,'category':item.get('category'),'reachable_institutions':len({old.institution(u) for u in pages}),'approved_excerpts':len(evidence),'sufficient':ready,'details':log})
+        attempts.append({'intent':item.get('intent'),'query_matches':item.get('query_matches',0),'guide':item.get('guide'),'question':q,'category' :item.get('category'),'reachable_institutions':len({old.institution(u) for u in pages}),'approved_excerpts':len(evidence),'sufficient':ready,'details':log})
         data[q]={'urls':list(pages),'retry_after':0 if ready or not record_cooldown else now+21600}
         old.persist(data)
-        if ready: return q,evidence,attempts
+        if ready:
+            return q,evidence,attempts
     return '',[],attempts

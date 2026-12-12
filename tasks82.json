@@ -1,0 +1,9 @@
+[
+  {"guide":"relationships","category":"Relationships","question":"How can parents build a stronger relationship with a young child through everyday conversation and play?","intent":"Help a caregiver respond to a child's cues, listen and encourage two-way conversation during play."},
+  {"guide":"study","category":"Personal Growth","question":"How can students plan an effective study routine for an upcoming exam?","intent":"Turn a syllabus into a realistic revision schedule with active recall and a way to check progress."},
+  {"guide":"kit","category":"Lifestyle","question":"What belongs in a household emergency supply kit and how should you store drinking water?","intent":"Help a household prioritize supplies and maintain a safe water reserve."},
+  {"guide":"birds","category":"Hobbies","question":"How can a beginner attract and feed backyard birds responsibly?","intent":"Decide whether to use a feeder or improve habitat and understand the maintenance involved."},
+  {"guide":"pollinators","category":"Hobbies","question":"How can beginners create a pollinator garden that supports bees and butterflies across the seasons?","intent":"Choose flowers and habitat features for a small space and identify seasonal gaps."},
+  {"guide":"family","category":"Relationships","question":"How can family members agree on roles and stay in touch if separated during an emergency?","intent":"Help relatives agree on contact methods, meeting places and support for different family needs."},
+  {"guide":"fire","category":"Lifestyle","question":"How can a household combine smoke alarm maintenance with safer cooking habits?","intent":"Link a kitchen routine to a practical home fire prevention checklist."}
+]

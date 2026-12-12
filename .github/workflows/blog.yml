@@ -17,16 +17,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: blogger-ai
+  group: blogger-ai-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  probe:
-    if: inputs.editor_mode == 'DIAGNOSE'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - run: pip install requests beautifulsoup4 pypdf
-      - run: python probe82.py
   article:
     runs-on: ubuntu-latest
     timeout-minutes: 55
@@ -40,7 +33,7 @@ jobs:
       GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
       BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      IMAGE_REPO_TOKEN: ${{ secrets.IMAGE_REPO_TOKEN }}
+      IMAGE_REPO_TOKEN: ${{ inputs.delivery == 'draft' && secrets.IMAGE_REPO_TOKEN || '' }}
       GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
       SEARCH_CONSOLE_SITE: ${{ vars.SEARCH_CONSOLE_SITE }}
       GA4_PROPERTY_ID: ${{ vars.GA4_PROPERTY_ID }}
@@ -49,6 +42,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
+          cache: pip
       - run: pip install -r requirements.txt
       - run: python -m py_compile main.py insights.py research.py photos.py blogger_diagnostic.py evidence_gate.py source_first.py engine8.py
       - run: python -m unittest -v

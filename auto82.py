@@ -1,0 +1,69 @@
+"""Rank answerable reader tasks and retain an independent publication history."""
+import json
+import re
+from collections import Counter
+from pathlib import Path
+from quality import similar
+from source_first import institution
+
+ROOT = Path(__file__).parent
+PRIOR = [
+    'What can and cannot go into a home compost pile?',
+    'How can beginners start seeds indoors and transplant seedlings outdoors?',
+    'How can beginners plan the layout and planting schedule for their first vegetable garden?',
+]
+FAMILIES = {
+    'compost': r'compost',
+    'seed starting': r'start.*seed|seed.*indoors|transplant.*seedling',
+    'garden planning': r'(vegetable garden|garden layout|planting schedule)',
+    'bird feeding': r'bird.*feed|feed.*bird',
+    'studying': r'study|studying|exam prep|flashcard',
+    'family communication': r'active listen|listen.*child|communicat.*child|parent.child communication',
+    'emergency supplies': r'emergency.*(kit|suppl)|disaster.*kit',
+    'water conservation': r'sav.*water|water.*sav|water.*conserv|reduc.*water',
+}
+
+def family(text):
+    return next((k for k,v in FAMILIES.items() if re.search(v,text or '',re.I)), None)
+
+def duplicate(question, existing):
+    group = family(question)
+    for post in existing:
+        for title in (post.get('title'), post.get('question')):
+            if title and (similar(question,title) or (group and group==family(title))):
+                return True
+    return False
+
+def terms(text):
+    return {w.rstrip('s') for w in re.findall('[a-z]{4,}',text.lower())} - set('with from your what when should that about have make family'.split())
+
+def rank(items, existing, signals, state, now):
+    catalogue = json.loads((ROOT/'tasks82.json').read_text())
+    guides = json.loads((ROOT/'guides82.json').read_text())
+    prior = existing + [{'title':q} for q in PRIOR]
+    categories = [p['category'] for p in existing if p.get('category')][-20:]
+    counts = Counter(categories)
+    queries = [terms(row['keys'][0]) for row in signals.get('queries',[]) if row.get('keys')]
+    candidates = []
+    for task in catalogue:
+        urls = guides[task['guide']]
+        candidates.append(dict(task,urls=urls,curated=True))
+    candidates.extend(items)
+    groups = {}
+    for item in candidates:
+        q = item['question']
+        if state.get(q,{}).get('retry_after',0)>now or duplicate(q, prior):
+            continue
+        category = item.get('category','Lifestyle')
+        matches = sum(len(terms(q)&words)>=2 for words in queries)
+        capacity = len({institution(url) for url in item['urls']})
+        score = (bool(item.get('intent')) and capacity>=3, min(matches,3), min(capacity,3))
+        groups.setdefault(category,[]).append((score,dict(item, query_matches=matches)))
+    for rows in groups.values():
+        rows.sort(key=lambda row:row[0], reverse=True)
+    order = sorted(groups, key=lambda c:(counts[c],bool(categories and c==categories[-1]),tuple(-x for x in groups[c][0][0])))
+    # Try alternative well-supported tasks in the least represented category first.
+    ranked = [row for c in order for _,row in groups[c] if row.get('intent')]
+    ranked += [groups[c][i][1] for i in range(max(map(len,groups.values()),default=0))
+               for c in order if i<len(groups[c]) and not groups[c][i][1].get('intent')]
+    return ranked

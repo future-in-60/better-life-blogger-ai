@@ -66,7 +66,7 @@ def compose(generate, rules, context, indexed, meta):
     used = set()
     stages = [
         'Start with a direct conditional answer in a paragraph. Explain decisions, alternatives and tradeoffs, using three descriptive h2 sections. Leave the worked example and troubleshooting for part two.',
-        'Continue with three NEW h2 sections. Apply the advice in a clearly labeled hypothetical worked example, explain exceptions, and end with a practical decision checklist. No new introduction or repetition.',
+        'Continue with three NEW h2 sections. Apply the advice in a worked example explicitly labeled Hypothetical, explain exceptions, and end with a practical decision checklist. No new introduction or repetition.',
     ]
     for index, task in enumerate(stages):
         previous = audit(article['body'], [])['words']

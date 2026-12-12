@@ -53,6 +53,14 @@ def generate(prompt, stage):
     from resilience import cached
     return cached(stage,prompt,os.getenv("GEMINI_MODEL","gemini-3.5-flash-lite"),lambda: generate_uncached(prompt,stage))
 
+from collections import Counter
+MODEL_CALLS=Counter()
+
+def invoke_model(client,stage,**kwargs):
+    MODEL_CALLS[stage]+=1
+    save('model-calls.json',MODEL_CALLS)
+    return client.models.generate_content(**kwargs)
+
 def generate_uncached(prompt, stage):
     from google import genai
     from google.genai import types, errors
@@ -64,7 +72,7 @@ def generate_uncached(prompt, stage):
         save(f"gemini-{stage}-errors.json",events)
     for i in range(4):
         try:
-            result=retry(lambda: client.models.generate_content(model=os.getenv('GEMINI_MODEL','gemini-3.5-flash-lite'),contents=prompt,config=types.GenerateContentConfig(response_mime_type='application/json',max_output_tokens=8192,temperature=.4,**({"response_json_schema":schema_for(stage)} if schema_for(stage) else {}))),record)
+            result=retry(lambda: invoke_model(client,stage,model=os.getenv('GEMINI_MODEL','gemini-3.5-flash-lite'),contents=prompt,config=types.GenerateContentConfig(response_mime_type='application/json',max_output_tokens=8192,temperature=.4,**({"response_json_schema":schema_for(stage)} if schema_for(stage) else {}))),record)
             raw=result.text
             try: return normalize(raw, stage)
             except InvalidResponse as validation_error:
@@ -94,7 +102,7 @@ def clean(body,allowed):
     return str(soup)
 
 def main():
-    save('run-info.json', {'version':'8.1','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.2','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
@@ -131,7 +139,10 @@ def main():
             posts.extend(dict(p,listing_status=status) for p in result.get('items',[])); page=result.get('nextPageToken')
             if not page: break
     existing=[{'title':p.get('title'),'url':p.get('url'),'status':p['listing_status'],'excerpt':BeautifulSoup(p.get('content',''),'html.parser').get_text(' ',strip=True)[:500]} for p in posts]
+    automatic=mode=='AUTO' and not os.getenv('ARTICLE_BRIEF','').strip()
     config=json.load(open('editorial.json')); brief=os.getenv('ARTICLE_BRIEF','').strip() or open('brief.txt').read().strip()
+    if automatic:
+        brief=''
     rules=open('editorial_prompt.txt').read()
     signals=collect(headers)
     evidence=json.load(open('evidence.json')); verified=[]
@@ -147,7 +158,14 @@ def main():
         existing_for_selection=existing+history()
         brief, verified, attempts=choose_topic(generate, existing_for_selection, signals, brief, verified)
         save('research-diagnostics.json',attempts)
-        save('selection.json',{'question':brief})
+        selected = attempts[-1] if brief else {}
+        selection = {k:selected.get(k) for k in ('question','category','guide','intent','query_matches')}
+        selection.update(automatic=automatic,history_size=len(history()),query_count=len(signals.get('queries',[])))
+        save('selection.json',selection)
+        if automatic and brief:
+            from auto82 import PRIOR
+            existing=existing_for_selection+[dict(title=q,status='previous preview') for q in PRIOR]
+            rules+='\nEditorial category: '+selected['category']+'. Reader task: '+(selected.get('intent') or brief)+'. Begin with a concise, standalone answer. Use descriptive heading questions, local citations and a labeled hypothetical example. Reject duplicate search intent in previous previews.'
         mode='WRITE'
     elif mode=='WRITE' and brief:
         diagnostics=[]
@@ -167,14 +185,14 @@ def main():
     save(mode.lower()+'.json',result)
     if mode=='WRITE' and result.get('status')!='READY FOR REVIEW': return
     if mode=='PLAN':
-        live={p['url'] for p in existing if p['status']=='live' and p.get('url')}
+        live={p['url'] for p in existing if p.get('status')=='live' and p.get('url')}
         for q in result.get('questions',[]):
             if q.get('related_url') not in live: q['related_url']=''
             q['demand']='unknown (no query-specific measurement confirmed)'
             if 'tested' in str(q.get('contribution','')).lower(): q['contribution']='Proposed worked example; not tested'
         save('plan.json',result)
     if mode!='WRITE': return
-    allowed={p['url'] for p in existing if p['status']=='live' and p.get('url')}|{e['url'] for e in verified}
+    allowed={p['url'] for p in existing if p.get('status')=='live' and p.get('url')}|{e['url'] for e in verified}
     from quality import remember
     for revision in range(2):
         body=clean(str(result.get('body','')),allowed); title=str(result.get('title','')).strip(); desc=str(result.get('description','')).strip()
@@ -221,13 +239,18 @@ def main():
     save('article.html',body)
     if delivery=='preview':
         save('article.html', '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+html.escape(title)+'</title><meta name="description" content="'+html.escape(desc)+'"></head><body><article><h1>'+html.escape(title)+'</h1>'+body+'</article></body></html>')
-        remember(brief,result.get('category'))
+        if automatic:
+            result['category']=selected['category']
         save('delivery.json',{'status':'PREVIEW READY','blogger_write_attempted':False,'title':title,'description':desc,'category':result.get('category'),'slug':result.get('slug'),'html':'article.html','photos':photo_count,'local_images':True})
+        from verify_preview import verify
+        from pathlib import Path
+        verify(Path('output'))
+        remember(brief,result.get('category'),title)
     if delivery=='draft':
         category=result.get('category'); category=category if category in CATS else 'Lifestyle'
         post=request('POST',BASE+'/posts',headers=headers,params={'isDraft':'true'},json={'kind':'blogger#post','blog':{'id':BLOG},'title':title,'content':body,'labels':[category]}).json()
         save('delivery.json',{'id':post.get('id'),'status':'draft requested','url':post.get('url')})
-    print('READY FOR REVIEW; never publicly published by V8.1')
+    print('READY FOR REVIEW; never publicly published by V8.2')
 
 if __name__=='__main__':
     try: main()

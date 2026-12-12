@@ -57,6 +57,11 @@ def verify(root):
         require(any(c['url']==e['url'] and c['excerpt']==e['excerpt'] for e in verified), 'Unknown excerpt')
     result = audit(str(article), cited)
     require(not result['blockers'] and read('review')['status']=='READY FOR REVIEW', 'Editorial checks failed')
+    selection = read('selection') if (root/'selection.json').exists() else {}
+    if selection.get('automatic'):
+        require(delivery['category']==selection['category'], 'Unexpected category')
+        require(article.find('p') and len(article.p.get_text(strip=True))>=40, 'Missing opening answer')
+        require(re.search(r'hypothetical',article.get_text(' ',strip=True),re.I), 'Missing labeled hypothetical example')
     return dict(words=result['words'], photos=len(hashes), institutions=sorted({institution(e['url']) for e in cited}),
                 title=delivery['title'], evidence=len(verified), cited=len({c['excerpt'] for c in cited}))
 

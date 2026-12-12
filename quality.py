@@ -13,8 +13,8 @@ def history():
     p=Path('checkpoint/topics.json')
     return json.loads(p.read_text()) if p.exists() else []
 
-def remember(question,category):
-    rows=history(); rows.append({'title':question,'category':category}); p=Path('checkpoint/topics.json'); p.parent.mkdir(exist_ok=True); p.write_text(json.dumps(rows[-500:],indent=2))
+def remember(question,category,title=None):
+    rows=history(); rows.append({'title':title or question,'question':question,'category':category}); p=Path('checkpoint/topics.json'); p.parent.mkdir(exist_ok=True); p.write_text(json.dumps(rows[-500:],indent=2))
 
 def audit(body,evidence_log):
     soup=BeautifulSoup(body,'html.parser'); words=len(re.findall(r"\b[\w'-]+\b",soup.get_text(' ',strip=True)))
