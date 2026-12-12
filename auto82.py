@@ -91,9 +91,10 @@ def rank(items, existing, signals, state, now):
         ranked.sort(key=lambda x:x['question']!=pending)
     import os
     preferred=os.getenv('NEW_CATEGORY')
-    if preferred in ('Relationships','Personal Growth','Hobbies','Lifestyle'):
+    if preferred in ('Default','Relationships','Personal Growth','Hobbies','Lifestyle'):
         from pipeline84 import held
         blocked=held()
-        ranked=[x for x in ranked if x['question'] not in blocked]
+        unavailable=[dict(question=q) for q in blocked]
+        ranked=[x for x in ranked if not duplicate(x['question'],unavailable)]
         ranked.sort(key=lambda x:(not x.get('curated'),x.get('category')!=preferred))
     return ranked

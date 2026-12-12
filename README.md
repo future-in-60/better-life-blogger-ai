@@ -1,14 +1,28 @@
-# Better Life Blogger AI V8.6.1
+# Better Life Blogger AI V8.6.2
 
+## V8.6 recovery
+
+For an incomplete V8.5 or compatible AUTO run, select AUTO and preview, leave the question empty, and enter the original run ID or full cache key in checkpoint_id. A numeric run selects attempt 1. Keep the original input ID on retries. The source artifact and exact cache are read separately from the current usage ledger. The most recent checkpoint/recovery86/<source run>/progress.json resumes the saved stage. The original run and cache must still exist and the pending record must be less than seven days old. Missing or inconsistent records block generation.
+
+[Validation log](validation-86.csv). The last live attempt paused on HTTP 503. Use the following original IDs on the test branch when the service is available and a live validation is authorized.
+
+| Source run | State |
+|---|---|
+| 49011010667 | Completed and independently inspected. Do not rerun. |
+| 49011903493 | Restart claim mapping on the revised draft. |
+| 49012316787 | Resume final editorial review on the revised draft. |
+| 49012612942 | Original hiking HOLD, untested recovery. |
+
+The current workflow sets STOP_ON_LIMIT for Gemini. A 429 or 503 stops the attempt immediately. Cached approvals never replace the artifact inspector. Preflight links are candidate URLs only. V8.6.2 changes to resume, claim inspection and fresh selection have only offline test coverage.
 [Ten-run V8.5 validation log](validation-85.csv)
 
 AUTO preview uses the current quota ledger. A fresh category selection archives pending work. The flood and lightning recovery choices are tied to their original Actions artifacts. They require a matching approved checkpoint and never count toward new successes. Both have now completed. Do not dispatch them again.
 
-The preflight report counts matching passages and candidate photos, not approved evidence or visual decisions. Only the independent inspect job confirms a completed preview. The last tested revision was 3b9eafb. The current hiking checkpoint remains on editorial HOLD.
+The preflight report counts matching passages and candidate photos, not approved evidence or visual decisions. Only the independent inspect job confirms a completed preview. The V8.5 series ended at 3b9eafb with a hiking HOLD.
 V8.4 restores the previous successful Lifestyle history into a separate cache namespace. Only the inspect job counts a success after downloading and verifying the uploaded preview. Its new, recovery and cached counts apply to one run. The previous Lifestyle recovery remains separate.
 
 Enable resume_review for an existing review checkpoint only. AUTO preview checks the stored draft and ledger and sends one primary probe before resuming. A failed probe stops without retries.
-Gemini 3.5 Flash Lite remains primary. After three HTTP 503 responses with randomized exponential backoff, the primary enters a 15-minute cooldown. Preserve the Actions cache and resume with AUTO preview on the same branch. Review and photo approval require the primary. A missing list of rejected blocks leaves the draft on HOLD.
+Gemini 3.5 Flash Lite remains primary. An HTTP 503 in the V8.6 workflow starts a 15-minute primary cooldown. Preserve the Actions cache and resume with AUTO preview on the same branch. Review and photo approval require the primary. A missing list of rejected blocks leaves the draft on HOLD.
 
 For eligible intermediate stages only, Gemini 3.1 Flash Lite must pass a free Standard pricing check and a daily evidence test before use. The local backup ceiling of five requests per day is a precaution, not a verified provider quota. Shared limits include retries and qualification requests (400/day, 10/minute, minimum gap 6 seconds). Pricing documentation cannot establish account billing status.
 

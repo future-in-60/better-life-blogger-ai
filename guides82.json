@@ -337,7 +337,10 @@
     "https://www.nia.nih.gov/health/exercise-and-physical-activity/staying-motivated-exercise-tips-older-adults",
     "https://www.cancer.org/cancer/risk-prevention/diet-physical-activity/how-to-form-healthy-habits.html",
     "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/fitness/art-20048269",
-    "https://www.betterhealth.vic.gov.au/health/healthyliving/physical-activity-setting-yourself-goals"
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/physical-activity-setting-yourself-goals",
+    "https://www.cdc.gov/physical-activity-basics/adding-adults/index.html",
+    "https://www.nhlbi.nih.gov/health/heart-healthy-living/physical-activity",
+    "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/tackling-your-to-do-list/"
   ],
   "schedule": [
     "https://extension.uga.edu/publications/detail.html?number=C1042",
@@ -350,7 +353,9 @@
     "https://academicsupport.uw.edu/study-skills/time-management/",
     "https://www.usu.edu/academic-support/time-management/create-a-weekly-schedule",
     "https://success.oregonstate.edu/learning/time-management",
-    "https://www.usa.edu/blog/time-management-tips/"
+    "https://www.usa.edu/blog/time-management-tips/",
+    "https://www.snhu.edu/about-us/newsroom/education/what-is-time-management",
+    "https://www.apa.org/gradpsych/2010/01/procrastination"
   ],
   "stars": [
     "https://science.nasa.gov/skywatching/how-to-start-skywatching/",
@@ -405,7 +410,10 @@
     "https://www.foodsafety.gov/keep-food-safe/food-safety-in-charts",
     "https://www.mass.gov/info-details/food-safety-at-home",
     "https://www.fda.gov/food/buy-store-serve-safe-food/food-safety-your-kitchen",
-    "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/cleanliness-helps-prevent-foodborne"
+    "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/cleanliness-helps-prevent-foodborne",
+    "https://www.foodsafety.gov/keep-food-safe/food-safety-by-type/meat-and-poultry",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/food-safety-when-cooking",
+    "https://www.cdc.gov/clean-hands/about/handwashing-in-the-kitchen.html"
   ],
   "healthy": [
     "https://www.nhs.uk/every-mind-matters/lifes-challenges/maintaining-healthy-relationships-and-mental-wellbeing/",
@@ -450,7 +458,9 @@
     "https://extension.uga.edu/publications/detail.html?number=C1042",
     "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/problem-solving/",
     "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/mental-health-self-care/",
-    "https://www.cci.health.wa.gov.au/~/media/CCI/Consumer-Modules/Put-Off-Procrastinating/Put-Off-Procrastinating---05---Practical-Techniques-to-stop-Procrastination.pdf"
+    "https://www.cci.health.wa.gov.au/~/media/CCI/Consumer-Modules/Put-Off-Procrastinating/Put-Off-Procrastinating---05---Practical-Techniques-to-stop-Procrastination.pdf",
+    "https://www.snhu.edu/about-us/newsroom/education/how-to-stop-procrastinating",
+    "https://www.usa.edu/blog/how-to-stop-procrastinating/"
   ],
   "routine": [
     "https://www.helpguide.org/wellness/fitness/how-to-start-exercising-and-stick-to-it",
@@ -491,7 +501,9 @@
     "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/",
     "https://www.nhs.uk/conditions/insomnia/",
     "https://www.mentalhealth.org.uk/explore-mental-health/publications/how-sleep-better",
-    "https://www.nia.nih.gov/health/sleep/good-nights-sleep"
+    "https://www.nia.nih.gov/health/sleep/good-nights-sleep",
+    "https://www.nimh.nih.gov/health/topics/caring-for-your-mental-health",
+    "https://www.ninds.nih.gov/health-information/public-education/brain-basics/brain-basics-understanding-sleep"
   ],
   "birdwatch": [
     "https://www.allaboutbirds.org/news/building-skills-the-4-keys-to-bird-identification/",

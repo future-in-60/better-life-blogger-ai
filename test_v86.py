@@ -49,3 +49,42 @@ class Recovery(unittest.TestCase):
             self.assertEqual(data['blocks']['0']['allowed_sources'],[1])
             return dict(status='HOLD',claims=[],blockers=['unmatched'],rejected=[0])
         editorial86.map_claims(generate,dict(body='<p>Text <a href="b">source</a></p>'),[dict(url=u,excerpt='source') for u in 'ab'])
+
+    def test_restart_at_final_review(self):
+        from pathlib import Path
+        import tempfile,json
+        from budget82 import atomic
+        from contextlib import ExitStack
+        run='124'
+        article=dict(body='<p>Preserved</p>',evidence_log=[],question='question',title='Title')
+        state=dict(stage='review',policy='p',sources='s')
+        selection=dict(question='question',category='Lifestyle')
+        key=checkpoint86.digest('ps'+article['body'])
+        passed=dict(status='READY FOR REVIEW',rejected=[],blockers=[])
+        progress=dict(key=key,stage='final-review',draft=article,review=passed,mapping=passed,pending=[],round=1)
+        with tempfile.TemporaryDirectory() as directory,ExitStack() as stack:
+            cwd=os.getcwd()
+            os.chdir(directory)
+            stack.callback(os.chdir,cwd)
+            stack.enter_context(patch.dict(os.environ,GITHUB_RUN_ID='12345'))
+            atomic(Path('source86/pending-auto.json'),state)
+            atomic(Path('previous/research-diagnostics.json'),[dict(question='question',sufficient=True)])
+            atomic(Path('checkpoint/recovery86/124/progress.json'),progress)
+            stack.enter_context(patch('checkpoint86.validate',return_value=(selection,article,[],passed)))
+            stack.enter_context(patch('checkpoint86.resume82.policy',return_value='rules'))
+            stack.enter_context(patch('checkpoint86.supplement86.expand',side_effect=AssertionError))
+            stack.enter_context(patch('checkpoint86.editorial86.map_claims',side_effect=AssertionError))
+            review=stack.enter_context(patch('checkpoint86.editorial83.review',side_effect=ServicePaused('503')))
+            with self.assertRaisesRegex(ServicePaused,'503'):
+                checkpoint86.recover_run(run,self.fail)
+            review.assert_called_once()
+            self.assertEqual(json.loads(Path('output/recovery-progress.json').read_text())['stage'],'final-review')
+            self.assertEqual(json.loads(Path('output/write.json').read_text())['body'],article['body'])
+
+    def test_policy_changed(self):
+        import time
+        source={'run-info':dict(run_id='1',version='8.5.3'),'selection':dict(automatic=True,question='why',category='Lifestyle'),
+            'write':dict(question='why'),'evidence-checked':[],'review':{}}
+        state=dict(model=checkpoint86.PRIMARY,stage='review',question='why',saved=time.time(),policy='wrong')
+        with self.assertRaisesRegex(ServicePaused,'policy'):
+            checkpoint86.validate('1',state,source.__getitem__)

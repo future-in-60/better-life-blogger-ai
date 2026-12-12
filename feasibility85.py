@@ -62,7 +62,8 @@ def shortlist(items,memo,category):
         if report['hosts']>=3 and report['potential']>=15:
             candidates=pictures(item['photos85'])
             report['pictures']=len(candidates)
-            if len(candidates)>=3:
+            report['candidate_queries']=len({q for q,_ in candidates})
+            if len(candidates)>=6 and report['candidate_queries']>=2:
                 score=(min(item.get('query_matches',0),3),min(len(candidates),10),min(report['hosts'],5),report['potential'])
                 qualified.append((score,dict(item,live85=pages,candidates85=candidates)))
         atomic(Path('output/preflight.json'),reports)

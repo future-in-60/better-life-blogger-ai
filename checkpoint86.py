@@ -32,7 +32,9 @@ def validate(run,state,read):
     require(all(article[k]==state['draft'][k] for k in ('body','title','description','evidence_log')),'draft mismatch')
     require({(e['url'],e['excerpt']) for e in article['evidence_log']}<={(e['url'],e['excerpt']) for e in evidence},'unverified evidence')
     require(read('quality')==audit(article['body'],article['evidence_log']),'quality record mismatch')
-    require(read('hold84')['run']['run_id']==run,'missing HOLD record')
+    hold=read('hold84')
+    require(hold['run']==source and hold['question']==question and hold['stage']==state['stage'],'invalid HOLD record')
+    require(article['title'] and article['description'] and len(article['description'])<=160 and not article.get('overlap_url'),'invalid metadata')
     if state['stage']=='photos':
         require(state['review']==review and review['status']=='READY FOR REVIEW' and not review.get('rejected') and not review['blockers'],'unapproved photo checkpoint')
         require(read('delivery')['status']=='HOLD' and read('photo-status')['photos']==len(read('photo-diagnostics')['photos'])<3,'photo HOLD mismatch')
@@ -76,22 +78,29 @@ def recover_run(run,generate):
         write('resumed',dict(run=run,stage=stage,preserved=[m['sha256'] for _,m in originals]))
         write('write',progress['draft'])
         write('review',progress['review'])
+        write('recovery-progress',dict(stage=stage,round=progress['round'],pending=progress['pending'],original=run))
         write('quality',audit(progress['draft']['body'],progress['draft']['evidence_log']))
         if 'mapping' in progress:
             write('claim-audit',progress['mapping'])
     save(progress['stage'])
     print('::notice::Validated source '+run+' stage '+progress['stage']+' preserved='+str(len(originals)))
+    start_round=progress['round']
     while progress['stage']!='photos':
         while progress['pending']:
             i=progress['pending'][0]
             progress['draft']=editorial86.patch_one(generate,progress['draft'],evidence,i,progress['review']['blockers'])
             progress['pending'].pop(0)
             save('editing')
-        progress['draft']=supplement86.expand(generate,progress['draft'],evidence)
-        save('mapping')
-        draft,mapping=editorial86.map_claims(generate,progress['draft'],evidence)
-        progress.update(draft=draft,mapping=mapping)
-        save('final-review')
+        if progress['stage']=='final-review':
+            draft,mapping=progress['draft'],progress['mapping']
+            require(not progress['pending'],'invalid review stage')
+        else:
+            if progress['stage']!='mapping':
+                progress['draft']=supplement86.expand(generate,progress['draft'],evidence)
+                save('mapping')
+            draft,mapping=editorial86.map_claims(generate,progress['draft'],evidence)
+            progress.update(draft=draft,mapping=mapping)
+            save('final-review')
         if mapping['status']=='READY FOR REVIEW' and not mapping['blockers'] and not mapping['rejected']:
             review=editorial83.review(generate,resume82.policy(selection),draft,evidence,history(),progress['review'])
         else:
@@ -103,7 +112,7 @@ def recover_run(run,generate):
             save('photos')
             break
         save('review')
-        if not progress['pending'] or progress['round']>=2:
+        if not progress['pending'] or progress['round']-start_round>=2:
             raise ServicePaused('Independent review HOLD')
     excluded=[p['title'] for p in diag.get('rejected',[]) if p.get('reason')=='visual_review_rejected']
     photo86.finish(progress['draft'],selection,originals,excluded,folder)

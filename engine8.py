@@ -61,6 +61,9 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
         items=rank(items,existing,signals,data,now)
     memo={}
     preferred=os.getenv('NEW_CATEGORY')
+    import resume82
+    if not brief and preferred=='Default' and not resume82.load():
+        preferred=next((i['category'] for i in items if i.get('photos85')),None)
     if not brief and preferred in ('Relationships','Personal Growth','Lifestyle','Hobbies'):
         from feasibility85 import shortlist
         ranked=items

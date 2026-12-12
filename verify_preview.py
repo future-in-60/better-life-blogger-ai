@@ -55,6 +55,18 @@ def verify(root):
     for c in cited:
         require(allowed(c['url']) and article.find('a', href=c['url']), 'Missing institutional citation')
         require(any(c['url']==e['url'] and c['excerpt']==e['excerpt'] for e in verified), 'Unknown excerpt')
+    if (root/'claim-audit.json').exists():
+        from editorial83 import blocks
+        indexed=blocks(article)
+        mapping=read('claim-audit')
+        require(mapping['status']=='READY FOR REVIEW' and not mapping['rejected'] and not mapping['blockers'],'Claim audit not cleared')
+        require(len(mapping['claims'])==len(cited),'Claim count mismatch')
+        for row,claim in zip(mapping['claims'],cited):
+            i,k=row['block'],row['source']
+            require(0<=i<len(indexed) and 0<=k<len(verified),'Invalid source or block')
+            require(claim['block']==i and row['claim']==claim['claim'] and
+                    all(claim[field]==verified[k][field] for field in ('url','excerpt')) and
+                    indexed[i].find('a',href=claim['url']),'Claim link mismatch')
     result = audit(str(article), cited)
     require(not result['blockers'] and read('review')['status']=='READY FOR REVIEW', 'Editorial checks failed')
     selection = read('selection') if (root/'selection.json').exists() else {}
