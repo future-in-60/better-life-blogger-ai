@@ -133,6 +133,11 @@ def add_photos(body,title,mode,planner=None,verifier=None):
     elif re.search(r'compost',title,re.I):
         subjects = ['compost','compost bin','compost pile','composting','compost heap']
     for pattern, terms in [
+        (r'flood', ['flooded road','flood warning','road closed flood','floodwaters','sandbags','flooded street','flash flood','river flooding','flood damage','flood barrier']),
+        (r'walking|walking habit', ['walking path','walking group','walking trail','walking shoes','park walking','pedestrians','walking outdoors','walking exercise']),
+        (r'stress|coping|mental health|friendship|support.*friend', ['friends talking','conversation','friends walking','counseling','people talking','listening','support group','talking together']),
+        (r'snow|winter storm', ['snowplow','snow covered road','snow removal','winter driving','snow shovel','snowstorm','snow tires']),
+
         (r"calendar|weekly schedule|time management|student", ["weekly planner","calendar","notebook","student writing","planner","student desk","study desk","university library"]),
         (r'wildlife|backyard habitat', ['bird bath','birdhouse','nest box','garden pond','butterfly flower','backyard birds','wildflower meadow']),
         (r'refrigerat|power outage|freezer', ['refrigerator','freezer','fridge','frozen food','ice cubes','ice chest','food storage']),
