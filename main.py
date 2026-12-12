@@ -3,7 +3,8 @@ from zoneinfo import ZoneInfo
 import requests
 from bs4 import BeautifulSoup
 from photos import add_photos
-import budget82, resume82
+import budget82, resume82, editorial83
+from resilience import ServicePaused
 from research import research, fetch, dedupe, sufficient
 from insights import collect, references
 from difflib import SequenceMatcher
@@ -62,7 +63,7 @@ def invoke_model(client,stage,**kwargs):
         MODEL_CALLS[stage]+=1
         save('model-calls.json',MODEL_CALLS)
         return client.models.generate_content(**kwargs)
-    return budget82.invoke(stage,send,estimate=len(kwargs['contents'].encode())+10240)
+    return budget82.invoke(stage,send,model_id=kwargs['model'],estimate=len(kwargs['contents'].encode())+10240)
 
 def generate_uncached(prompt, stage):
     from google import genai
@@ -106,7 +107,7 @@ def clean(body,allowed):
     return str(soup)
 
 def main():
-    save('run-info.json', {'version':'8.2','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.3','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
@@ -224,7 +225,7 @@ def main():
     allowed={p['url'] for p in existing if p.get('status')=='live' and p.get('url')}|{e['url'] for e in verified}
     from quality import remember
     for revision in range(2):
-        body=clean(str(result.get('body','')),allowed); title=str(result.get('title','')).strip(); desc=str(result.get('description','')).strip()
+        body=editorial83.deduplicate(clean(str(result.get('body','')),allowed)); result['body']=body; title=str(result.get('title','')).strip(); desc=str(result.get('description','')).strip()
         issues=list(result.get('blockers') or [])
         from quality import audit
         quality=audit(body,result.get('evidence_log',[])); save('quality.json',quality); issues.extend(quality['blockers'])
@@ -243,7 +244,11 @@ def main():
         # A separate review must clear every revised draft.
         if automatic and not resumed.get('review') and (revision or not resumed.get('findings')):
             resume82.record(brief,'review',verified,result,rules=rules)
-        review=((resumed.get('findings') or resumed.get('review')) if not revision else None) or generate(rules+'\nREVIEW this draft against the supplied checked excerpts. Return JSON with status and blockers. Audit EVERY paragraph, list item and table row against excerpts, not just evidence_log. HOLD for any unsupported factual instruction, number, causal claim, or overlap. Clearly distinguish hypothetical examples.\n'+json.dumps({'draft':result,'body':body,'evidence':verified,'existing':existing},ensure_ascii=False), 'review')
+        prior=resumed.get('findings') or resumed.get('review') if revision==0 else None
+        if prior and 'rejected' in prior and resumed['draft']['body']==body:
+            review=prior
+        else:
+            review=editorial83.review(generate,rules,result,verified,existing,prior)
         save('review.json',review)
         if automatic and review.get('status')!='READY FOR REVIEW':
             resume82.record(brief,'review',verified,result,rules=rules,findings=review)
@@ -255,11 +260,10 @@ def main():
             break
         save('initial-review.json',dict(issues=issues,quality=quality))
         context['revision'] = issues
-        if automatic and resumed.get('stage')=='review':
-            from writer import revise_blocks
-            result = revise_blocks(generate,rules,context,result,issues)
-        else:
-            result = write_article(generate, rules, context)
+        from writer import revise_blocks
+        context['rejected']=review.get('rejected',[])
+        save('edit-scope.json',dict(rejected=context['rejected']))
+        result=revise_blocks(generate,rules,context,result,issues)
         if result.get('status')!='READY FOR REVIEW':
             save('write.json',result)
             return
@@ -292,15 +296,15 @@ def main():
         category=result.get('category'); category=category if category in CATS else 'Lifestyle'
         post=request('POST',BASE+'/posts',headers=headers,params={'isDraft':'true'},json={'kind':'blogger#post','blog':{'id':BLOG},'title':title,'content':body,'labels':[category]}).json()
         save('delivery.json',{'id':post.get('id'),'status':'draft requested','url':post.get('url')})
-    print('READY FOR REVIEW; never publicly published by V8.2')
+    print('READY FOR REVIEW; never publicly published by V8.3')
 
 if __name__=='__main__':
     try: main()
-    except budget82.QuotaStop as exc:
+    except (budget82.QuotaStop,ServicePaused) as exc:
         pending=resume82.load()
         save('pause.json',dict(reason=str(exc),next_stage=pending.get('stage')))
         save('delivery.json',dict(status='HOLD',reason=str(exc),blogger_write_attempted=False))
-        raise SystemExit('Quota stop: '+str(exc)) from None
+        raise SystemExit('Paused: '+str(exc)) from None
     except InvalidResponse as e:
         save('editorial-hold.json', {'status':'HOLD','blockers':[str(e)]})
         print('HOLD: invalid AI response; no draft created')

@@ -2,6 +2,7 @@
 import re, os, io, json, hashlib, base64, requests
 from collections import Counter
 from budget82 import QuotaStop
+from resilience import ServicePaused
 from urllib.parse import urlsplit, unquote
 from bs4 import BeautifulSoup
 from PIL import Image, ImageOps
@@ -118,7 +119,7 @@ def add_photos(body,title,mode,planner=None,verifier=None):
             for item in proposed[:8]:
                 q=item.get('query',''); section=item.get('section',0)
                 if isinstance(q,str) and re.fullmatch(r'[A-Za-z][A-Za-z -]{2,50}',q) and 1<=len(q.split())<=3 and type(section) is int and 0<=section<len(targets): plans.append((q.lower(),section))
-        except QuotaStop:
+        except (QuotaStop,ServicePaused):
             raise
         except Exception as e: errors.append({'stage':'query_plan','error':type(e).__name__})
     # Broad Commons collection terms complement specific model phrases.
@@ -171,7 +172,7 @@ def add_photos(body,title,mode,planner=None,verifier=None):
                 approved=batch(inputs,title)
             else:
                 approved={i for i,(data,q) in enumerate(inputs) if not verifier or verifier(data,title,q) is True}
-        except QuotaStop:
+        except (QuotaStop,ServicePaused):
             raise
         except Exception as e:
             service_failed=getattr(e,'code',None) in (401,403,429,500,502,503,504)

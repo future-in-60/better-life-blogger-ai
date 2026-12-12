@@ -1,7 +1,7 @@
 import unittest
 from resilience import retry
 class Error(Exception):
-    code=503
+    code=502
 class Tests(unittest.TestCase):
     def test_retry(self):
         events=[]; waits=[]; calls=[]

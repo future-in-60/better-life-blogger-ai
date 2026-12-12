@@ -1,4 +1,4 @@
-import os,time,json,hashlib
+import os,time,json,hashlib,random
 from pathlib import Path
 TRANSIENT={429,500,502,503,504}
 def quota_kind(exc):
@@ -34,18 +34,32 @@ def quota_window(exc):
     kind=quota_kind(exc)
     return 'minute' if kind in ('rpm','tpm') else kind
 
-def retry(call, record, sleep=time.sleep):
+class ServicePaused(RuntimeError):
+    code=503
+
+
+def retry(call, record, sleep=time.sleep, *, fallback=None):
     for i in range(5):
         try: return call()
         except Exception as e:
             code=getattr(e,'code',None)
             window=quota_window(e)
             repeat=code in TRANSIENT and i<4 and window not in ('day','unknown')
+            if code==503 and i>=2:
+                repeat=False
             event={'attempt':i+1,'code':code,'type':type(e).__name__,'retry':repeat}
             if window: event.update(quota_window=window,quota_kind=quota_kind(e))
+            if repeat:
+                event['delay']=round(random.uniform(8,12)*2**i,2) if code==503 else (61 if window=='minute' else (10,30,60,120)[i])
             record(event)
-            if not repeat: raise
-            sleep(61 if window=='minute' else (10,30,60,120)[i])
+            if not repeat:
+                if code==503:
+                    if fallback:
+                        return fallback()
+                    raise ServicePaused('Persistent HTTP 503') from None
+                raise
+            sleep(event['delay'])
+
 def cached(stage,prompt,model,call):
     key=hashlib.sha256(json.dumps([stage,prompt,model,'6.2']).encode()).hexdigest()
     p=Path('checkpoint')/(key+'.json')

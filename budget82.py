@@ -8,6 +8,8 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+PRIMARY='gemini-3.5-flash-lite'
+BACKUP='gemini-3.1-flash-lite'
 PACIFIC = ZoneInfo('America/Los_Angeles')
 LEDGER = Path('checkpoint/gemini-budget.json')
 REPORT = Path('output/gemini-budget.json')
@@ -83,13 +85,18 @@ def locked():
         yield
 
 
-def _reserve(stage, estimate):
+def _reserve(stage, estimate, model=PRIMARY):
     rpm=min(10,int(os.getenv('GEMINI_RPM_CAP') or '10'))
     if rpm < 1 or estimate>250000:
         raise QuotaStop('Request outside minute budget')
     while True:
         state=check()
         run_check(state,stage)
+        models=state.setdefault('models',{})
+        if model not in (PRIMARY,BACKUP):
+            raise QuotaStop('Unapproved model')
+        if model==BACKUP and models.get(model,0)>=5:
+            raise QuotaStop('Auxiliary model daily safety cap')
         now=time.time()
         recent=[t for t in state['recent'] if t>now-60]
         tokens=[row for row in state.get('tokens',[]) if row[0]>now-60]
@@ -103,6 +110,7 @@ def _reserve(stage, estimate):
         if until<=now:
             break
         time.sleep(until-now+0.01)
+    models[model]=models.get(model,0)+1
     state['run_calls']+=1
     if stage in RESEARCH:
         state['research_calls']+=1
@@ -118,11 +126,11 @@ def reserve(stage):
         _reserve(stage,0)
 
 
-def invoke(stage, func, *, estimate=0, **kwargs):
+def invoke(stage, func, *, estimate=0, model_id=PRIMARY, **kwargs):
     # Keep the lock through dispatch so concurrent workers observe quota responses.
     from resilience import quota_kind
     with locked():
-        state=_reserve(stage,estimate)
+        state=_reserve(stage,estimate,model_id)
         try:
             result=func(**kwargs)
         except Exception as exc:

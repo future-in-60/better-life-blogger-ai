@@ -77,7 +77,19 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 from resume82 import load, record
                 if load().get('question')!=q:
                     record(q,'research')
-            evidence=select(q,pages,generate,log,combine=not brief)
+            if not brief:
+                saved=load()
+                if saved.get('question')==q:
+                    rows=(saved.get('draft') or {}).get('evidence_log',[])
+                    clean=[dict(url=c['url'],excerpt=c['excerpt'],checked=datetime.date.today().isoformat())
+                           for c in rows if c['excerpt'] in r.units(pages.get(c['url'],''))]
+                    from resume82 import signature
+                    clean=r.dedupe(clean)
+                    if r.sufficient(clean) and saved.get('sources')==signature(clean):
+                        evidence=clean
+                        log.append(dict(reused=len(evidence)))
+            if not evidence:
+                evidence=select(q,pages,generate,log,combine=not brief)
         ready=r.sufficient(evidence)
         attempts.append({'intent':item.get('intent'),'query_matches':item.get('query_matches',0),'guide':item.get('guide'),'question':q,'category' :item.get('category'),'reachable_institutions':len({old.institution(u) for u in pages}),'approved_excerpts':len(evidence),'sufficient':ready,'details':log})
         data[q]={'urls':list(pages),'retry_after':0 if ready or not record_cooldown else now+21600}
