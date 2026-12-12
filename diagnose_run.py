@@ -51,10 +51,6 @@ if 'blockers' in summary['final_review']:
     summary['final_review']['blockers']=[str(b)[:240] for b in summary['final_review']['blockers'][:5]]
 print('::notice::' + json.dumps(summary))
 
-if sys.argv[1]=='output' and __import__('os').getenv('EDITOR_MODE') in ('AUTO','WRITE'):
-    if summary['status'] not in ('PREVIEW READY','draft requested'):
-        sys.exit('Article did not pass all gates')
-
 # Keep recovery and accounting visible even if GitHub truncates the full summary.
 if (root/'recovery-input.json').exists():
     budget=summary['budget']
@@ -63,3 +59,7 @@ if (root/'recovery-input.json').exists():
         run_calls=budget.get('run_calls'),day_total=sum(budget.get('stages',{}).values()),
         pause=summary['pause'],words=summary['words'],cited=summary['cited'],
         verified=summary['evidence'],photos=summary['photos'])))
+
+if sys.argv[1]=='output' and __import__('os').getenv('EDITOR_MODE') in ('AUTO','WRITE'):
+    if summary['status'] not in ('PREVIEW READY','draft requested'):
+        sys.exit('Article did not pass all gates')
