@@ -8,6 +8,14 @@ The selector starts with reader tasks in tasks82.json and the existing source ca
 
 Topic checks include Blogger listings, the three known V8.1 previews and the last 500 local checkpoint entries. Only verified previews enter the local ledger. GitHub Actions caches may be evicted. Preserve checkpoint/topics.json for continuity across cache resets. The selector favors categories with sufficient evidence and cannot guarantee equal coverage indefinitely.
 
+## Free allocation and recovery
+
+Use a Gemini key with billing disabled. The workflow does not enable billing, provision credits or switch keys. `GEMINI_DAILY_CAP` and `GEMINI_RPM_CAP` are repository variables. The default local ceilings are 75 attempts per Pacific calendar day and 8 per rolling minute, including visual reviews and retry attempts. These values are local safeguards, not a statement about a project's free quota. Set a smaller limit to share the allowance with other workloads. A zero cap disables new calls. The ledger covers runs sharing the branch checkpoint only. It cannot detect usage by other applications or guarantee free billing if a paid key is supplied.
+
+The ledger reserves an attempt before sending it. A daily or unclassified 429 stops the run and blocks new requests until the next Pacific date. A recognized per-minute error can retry after 61 seconds. Look for `gemini-budget.json` and a HOLD delivery artifact. Do not delete the checkpoint to get around a limit.
+
+After an interruption, dispatch AUTO preview again with an empty brief once eligible. An unfinished question has priority if it remains eligible. Live source checks, duplicate detection and the review policy still apply. If the evidence or policy no longer matches, regenerate rather than trusting a stale manuscript. The model, input image bytes, article title and search phrase must match for a cached visual decision. The image license and attribution are rechecked. Cache entries expire after seven days. A delivered preview enters the topic ledger only after local artifact checks. The independent inspection job downloads the uploaded archive and verifies it again. No background dispatch is scheduled.
+
 ## Checking a run
 
 * selection.json records automatic selection, category, intent and aggregated query matches.

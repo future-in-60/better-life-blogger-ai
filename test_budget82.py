@@ -70,3 +70,11 @@ class Budget(unittest.TestCase):
         photo_test.review_batch(items,'other')
         photo_test.review_batch([(b'c','sun')],'title')
         self.assertEqual(api.call_count,3)
+
+    def test_exclude_pending_overlap(self):
+        import auto82
+        task=auto82.rank([],[],{},{},0)[0]
+        resume82.record(task['question'],'writing')
+        auto82.exclude(task['question'])
+        self.assertFalse(resume82.load())
+        self.assertNotIn(task,auto82.rank([],[],{},{},0))

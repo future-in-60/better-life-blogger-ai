@@ -12,6 +12,22 @@ PRIOR = [
     'How can beginners start seeds indoors and transplant seedlings outdoors?',
     'How can beginners plan the layout and planting schedule for their first vegetable garden?',
 ]
+# Metadata review of run 48951624496 identified an existing Blogger article.
+KNOWN_OVERLAP = ['What belongs in a household emergency supply kit and how should you store drinking water?']
+OVERLAPS = Path('checkpoint/overlap-questions.json')
+
+
+def excluded():
+    return KNOWN_OVERLAP + (json.loads(OVERLAPS.read_text()) if OVERLAPS.exists() else [])
+
+
+def exclude(question):
+    from budget82 import atomic
+    from resume82 import FILE
+    atomic(OVERLAPS,list(dict.fromkeys(excluded()+[question]))[-500:])
+    FILE.unlink(missing_ok=True)
+
+
 FAMILIES = {
     'compost': r'compost',
     'seed starting': r'start.*seed|seed.*indoors|transplant.*seedling',
@@ -40,7 +56,7 @@ def terms(text):
 def rank(items, existing, signals, state, now):
     catalogue = json.loads((ROOT/'tasks82.json').read_text())
     guides = json.loads((ROOT/'guides82.json').read_text())
-    prior = existing + [{'title':q} for q in PRIOR]
+    prior = existing + [{'title':q} for q in PRIOR+excluded()]
     categories = [p['category'] for p in existing if p.get('category')][-20:]
     counts = Counter(categories)
     queries = [terms(row['keys'][0]) for row in signals.get('queries',[]) if row.get('keys')]
