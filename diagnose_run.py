@@ -2,6 +2,7 @@
 import json
 import sys
 from collections import Counter
+from source_first import institution
 from pathlib import Path
 
 root = Path(sys.argv[1])
@@ -20,7 +21,7 @@ summary = dict(
     resumed=read('resumed', {}),
     selection=read('selection', {}),
     calls=read('model-calls', {}),
-    institutions=sorted({".".join(e["url"].split("/")[2].split(".")[-2:]) for e in read("write", {}).get("evidence_log", [])}),
+    institutions=sorted({institution(e["url"]) for e in read("write", {}).get("evidence_log", [])}),
     licenses=[p["license"] for p in read("photo-diagnostics", {}).get("photos", [])],
     reused=sum(d.get("reused",0) for d in details),
     hosts=len({e['url'].split('/')[2] for e in read('evidence-checked', [])}),
@@ -30,6 +31,7 @@ summary = dict(
     photo_rejections=read('photo-diagnostics', {}).get('rejection_counts', {}),
     visual_calls=read("photo-diagnostics", {}).get("visual_calls"),
     visual_checks=read('photo-diagnostics', {}).get('visual_checks'),
+    provider_status=Counter(str(x.get('provider'))+' '+str(x.get('http_status')) for x in read('photo-diagnostics', {}).get('searches', [])),
     search_status=Counter(str(x.get('http_status')) for x in read('photo-diagnostics', {}).get('searches', [])),
     photo_errors=read('photo-diagnostics', {}).get('errors', [])[:1],
     files=len(list(root.glob('*.json'))),

@@ -45,3 +45,12 @@ class Recovery(unittest.TestCase):
         with patch('feasibility85.collect',return_value={}),patch('feasibility85.pictures') as search,patch('feasibility85.atomic'):
             self.assertEqual(shortlist([dict(guide='x',question='topic',photos85=['people'],category='Relationships')],{},'Relationships'),[])
             search.assert_not_called()
+
+    def test_provider_backoff(self):
+        import photos,requests
+        error=requests.HTTPError(response=Mock(status_code=429))
+        with patch('photos.offline_providers',set()),patch('photos.get',side_effect=error) as get,patch('photos.commons',return_value=[]):
+            list(photos.candidates('conversation'))
+            list(photos.candidates('friendship'))
+            get.assert_called_once()
+            self.assertEqual(photos.offline_providers,{'openverse'})

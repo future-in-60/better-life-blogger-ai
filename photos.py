@@ -14,12 +14,27 @@ def get(url, **kw):
 def commons(params):
     return get(API,params={'action':'query','format':'json','formatversion':2,'prop':'imageinfo','iiprop':'url|extmetadata|mime|size','iiurlwidth':1200,**params}).json().get('query',{}).get('pages',[])
 staged=[]
+offline_providers=set()
+
+
+def limited(provider,error):
+    if getattr(getattr(error,'response',None),'status_code',None) in (401,429):
+        offline_providers.add(provider)
+
 
 
 def candidates(query, diagnostics=None):
     yield from (page for phrase,page in staged if phrase==query)
 
     diagnostics = diagnostics if diagnostics is not None else []
+    if 'commons' in offline_providers:
+        return
+    if 'openverse' not in offline_providers:
+        yield from openverse(query,diagnostics)
+    yield from commons_candidates(query,diagnostics)
+
+
+def openverse(query,diagnostics):
     try:
         r=get('https://api.openverse.org/v1/images/',params={'q':query,'license':'by,cc0','source':'wikimedia','category':'photograph','page_size':40})
         rows=r.json().get('results',[])
@@ -31,13 +46,18 @@ def candidates(query, diagnostics=None):
         diagnostics.append({'provider':'openverse','query':query,'http_status':r.status_code,'results':len(rows),'commons_titles':len(titles)})
         if titles: yield from commons({'titles':'|'.join(dict.fromkeys(titles))})
     except (requests.RequestException,ValueError,TypeError) as e:
+        limited('openverse',e)
         diagnostics.append({'provider':'openverse','query':query,'error':type(e).__name__,'http_status':getattr(getattr(e,'response',None),'status_code',None)})
+def commons_candidates(query,diagnostics):
     for strategy,params in [('licensed',{'generator':'search','gsrsearch':query+' filetype:bitmap haslicense:cc-by|cc-zero','gsrnamespace':6,'gsrlimit':40}),('search',{'generator':'search','gsrsearch':query+' filetype:bitmap','gsrnamespace':6,'gsrlimit':30}),('category',{'generator':'categorymembers','gcmtitle':'Category:'+query[0].upper()+query[1:],'gcmtype':'file','gcmlimit':30})]:
         try:
             pages=commons(params)
             diagnostics.append({'provider':'commons','strategy':strategy,'query':query,'http_status':200,'results':len(pages)})
             yield from pages
         except (requests.RequestException,ValueError,TypeError) as e:
+            limited('commons',e)
+            if 'commons' in offline_providers:
+                return
             diagnostics.append({'provider':'commons','strategy':strategy,'query':query,'error':type(e).__name__,'http_status':getattr(getattr(e,'response',None),'status_code',None)})
 def canonical_license(raw):
     """Allow only explicit CC BY / CC0 licenses, including localized deed URLs."""
@@ -141,6 +161,8 @@ def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(
         (r'hurricane|storm surge', ['hurricane shutters','storm surge','hurricane evacuation','hurricane damage','hurricane preparedness','hurricane shelter','evacuation route','tropical storm','storm clouds']),
         (r'water use|water saving|leaks|water waste', ['dripping faucet','kitchen tap','water meter','shower head','faucet aerator','kitchen sink','water tap','leaking tap','bathroom sink']),
         (r'lightning|thunderstorm', ['lightning','thunderstorm','lightning bolt','storm clouds','thundercloud','lightning strike']),
+        (r'friend|conversation|relationship|boundaries|disagreement', ['friends talking','conversation','people talking','friends laughing','couple talking','friends walking','friends together','couple sitting','people chatting','friends coffee','talking','friendship','couple walking','discussion','conversation park']),
+        (r'goal|habit|focused work|workday|priority|prioritiz', ['weekly planner','notebook','writing','journal writing','calendar','desk','handwriting','office desk','open notebook','writing notes','time management']),
         (r'flood', ['flooded road','flood warning','road closed flood','floodwaters','sandbags','flooded street','flash flood','river flooding','flood damage','flood barrier']),
         (r'walking|walking habit', ['walking path','walking group','walking trail','walking shoes','park walking','pedestrians','walking outdoors','walking exercise']),
         (r'stress|coping|mental health|friendship|support.*friend', ['friends talking','conversation','friends walking','counseling','people talking','listening','support group','talking together']),
@@ -265,7 +287,7 @@ def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(
                 if not batch or len(pending)>=6:
                     flush()
                     break
-                if len(pending)-before>=2:
+                if len(pending)-before>=(5 if any(phrase==query for phrase,_ in staged) else 2):
                     break
         except (requests.RequestException,ValueError,OSError,KeyError,TypeError) as e:
             errors.append(dict(query=query,stage='search',error=type(e).__name__))

@@ -33,16 +33,17 @@ def screen(item,pages):
 def pictures(queries):
     found={}
     for q in queries[:6]:
+        before=len(found)
         try:
             for p in photos.candidates(q):
                 m=photos.metadata(p)
                 if m and photos.relevant(q,m):
                     found.setdefault(m['source'],(q,p))
-                if len(found)>=12:
+                if len(found)-before>=5:
                     break
         except (ValueError,TypeError,KeyError):
             continue
-        if len(found)>=12:
+        if len(found)>=15:
             break
     return list(found.values())
 
