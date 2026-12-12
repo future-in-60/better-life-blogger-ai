@@ -1,5 +1,10 @@
 # Better Life Blogger AI V8.5.6
 
+[Ten-run V8.5 validation log](validation-85.csv)
+
+AUTO preview uses the current quota ledger. A fresh category selection archives pending work. The flood and lightning recovery choices are tied to their original Actions artifacts. They require a matching approved checkpoint and never count toward new successes. Both have now completed. Do not dispatch them again.
+
+The preflight report counts matching passages and candidate photos, not approved evidence or visual decisions. Only the independent inspect job confirms a completed preview. The last tested revision was 3b9eafb. The current hiking checkpoint remains on editorial HOLD.
 V8.4 restores the previous successful Lifestyle history into a separate cache namespace. Only the inspect job counts a success after downloading and verifying the uploaded preview. Its new, recovery and cached counts apply to one run. The previous Lifestyle recovery remains separate.
 
 Enable resume_review for an existing review checkpoint only. AUTO preview checks the stored draft and ledger and sends one primary probe before resuming. A failed probe stops without retries.
