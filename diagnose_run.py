@@ -45,6 +45,10 @@ summary = dict(
     status=read('delivery', {}).get('status') or read('write', {}).get('status'),
     error=read('execution-error', {}).get('type'),
 )
+# GitHub truncates large annotations. Full mappings remain in the artifact.
+summary['final_review'].pop('claims',None)
+if 'blockers' in summary['final_review']:
+    summary['final_review']['blockers']=[str(b)[:240] for b in summary['final_review']['blockers'][:5]]
 print('::notice::' + json.dumps(summary))
 
 if sys.argv[1]=='output' and __import__('os').getenv('EDITOR_MODE') in ('AUTO','WRITE'):

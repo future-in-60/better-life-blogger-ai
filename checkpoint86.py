@@ -103,6 +103,9 @@ def recover_run(run,generate):
     initial=check_resume(run,folder,progress,evidence)
     write('recovery-input',initial)
     print('::notice::'+json.dumps(initial))
+    from budget82 import read
+    budget=read()
+    print('::notice::'+json.dumps(dict(before_calls=sum(budget['stages'].values()),before_models=budget.get('models',{}))))
     def save(stage):
         progress['stage']=stage
         atomic(path,progress)
