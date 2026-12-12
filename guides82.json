@@ -235,5 +235,50 @@
     "https://www.ready.gov/coping-disaster",
     "https://www.cdc.gov/mental-health/living-with/coping-with-a-disaster-or-traumatic-event.html",
     "https://www.ptsd.va.gov/gethelp/coping_stress_reactions.asp"
+  ],
+  "focus": [
+    "https://learningcenter.unc.edu/tips-and-tools/using-planners/",
+    "https://learningcenter.unc.edu/tips-and-tools/enhancing-your-time-management-strategies/",
+    "https://lsc.cornell.edu/how-to-study/studying-for-and-taking-exams/the-five-day-study-plan/",
+    "https://lsc.cornell.edu/how-to-study/studying-for-and-taking-exams/",
+    "https://lsc.cornell.edu/how-to-study/study-skills/",
+    "https://academicsupport.uw.edu/study-skills/time-management/",
+    "https://mcgraw.princeton.edu/undergraduates/resources/resource-library/time-management",
+    "https://www.usu.edu/academic-support/time-management/",
+    "https://www.usu.edu/academic-support/time-management/create-a-weekly-schedule",
+    "https://learningcenter.unc.edu/tips-and-tools/tackling-procrastination/",
+    "https://learningcenter.unc.edu/tips-and-tools/reading-and-notetaking/",
+    "https://mcgraw.princeton.edu/undergraduates/resources/resource-library/understanding-and-overcoming-procrastination"
+  ],
+  "lightning": [
+    "https://www.weather.gov/safety/lightning",
+    "https://www.ready.gov/thunderstorms-lightning",
+    "https://www.cdc.gov/lightning/safety/index.html",
+    "https://www.mass.gov/info-details/thunderstorm-and-lightning-safety-tips",
+    "https://www.weather.gov/safety/lightning-tips",
+    "https://www.weather.gov/safety/lightning-indoors",
+    "https://www.weather.gov/safety/lightning-outdoors",
+    "https://www.nps.gov/articles/lightning-safety.htm",
+    "https://www.cdc.gov/lightning/about/index.html",
+    "https://www.weather.gov/safety/lightning-myths",
+    "https://www.osha.gov/sites/default/files/publications/OSHA3863.pdf"
+  ],
+  "homewater": [
+    "https://www.epa.gov/watersense/fix-leak-week",
+    "https://www.epa.gov/watersense/start-saving",
+    "https://www.epa.gov/watersense/how-we-use-water",
+    "https://www.epa.gov/watersense/watersense-kids",
+    "https://www.usgs.gov/special-topics/water-science-school/science/water-qa-how-much-water-do-i-use-home-each-day",
+    "https://www.energy.gov/energysaver/reduce-hot-water-use-energy-savings",
+    "https://www.nyc.gov/site/dep/water/water-saving-tips.page",
+    "https://www.portland.gov/water/water-efficiency/find-leaks",
+    "https://www.seattle.gov/utilities/your-services/water/wise-water-use",
+    "https://www.phoenix.gov/waterservices/resourcesconservation/yourhome/indoors",
+    "https://www.austintexas.gov/department/water-conservation",
+    "https://www.sandiego.gov/public-utilities/sustainability/water-conservation/saving-water-home",
+    "https://www.energystar.gov/products/clothes_washers",
+    "https://www.energystar.gov/products/dishwashers",
+    "https://www.epa.gov/watersense/watersense-bathrooms",
+    "https://www.epa.gov/watersense/showerheads"
   ]
 }

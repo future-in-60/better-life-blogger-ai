@@ -1,5 +1,23 @@
 [
   {
+    "guide": "homewater",
+    "category": "Lifestyle",
+    "question": "How can households spot leaks and cut unnecessary water use in the kitchen and bathroom?",
+    "intent": "Identify common leaks, prioritize practical repairs and compare everyday water-saving choices."
+  },
+  {
+    "guide": "lightning",
+    "category": "Lifestyle",
+    "question": "Where should you go during a thunderstorm and how can you avoid lightning indoors and outdoors?",
+    "intent": "Choose a shelter, avoid exposure at home or outdoors, and decide when to resume activities."
+  },
+  {
+    "guide": "focus",
+    "category": "Personal Growth",
+    "question": "How can students improve focus and stop putting off difficult assignments?",
+    "intent": "Break down complex projects, manage distractions and build a realistic work routine."
+  },
+  {
     "guide": "resilience",
     "category": "Personal Growth",
     "question": "How can adults manage stress after a traumatic event and decide when to seek professional help?",
