@@ -282,3 +282,13 @@ class Budget(unittest.TestCase):
              patch('httpx.HTTPTransport.handle_request',return_value=reply) as transport:
             main.probe_review()
             transport.assert_called_once()
+
+    @patch('photo_test.request_batch',return_value={0})
+    def test_skip_only_previously_rejected_files(self,api):
+        photo_test.review_batch([(b'yes','sky'),(b'no','sky')],'storm')
+        skip=photo_test.visual_verify.cached_rejection
+        self.assertTrue(skip(b'no','sky','storm'))
+        self.assertFalse(skip(b'yes','sky','storm'))
+        self.assertFalse(skip(b'new','sky','storm'))
+        self.assertFalse(skip(b'no','sky','another'))
+        api.assert_called_once()

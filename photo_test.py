@@ -37,25 +37,33 @@ def request_batch(items, title):
     return set(ids)
 
 
-def review_batch(items,title):
+def visual_cache(data,query,title):
     from pathlib import Path
     import time
+    key=hashlib.sha256(json.dumps(['visual-v82',os.getenv('GEMINI_MODEL'),title,query,
+                                   hashlib.sha256(data).hexdigest()]).encode()).hexdigest()
+    path=Path('checkpoint/visual')/(key+'.json')
+    try:
+        if -1<=time.time()-path.stat().st_mtime<7*86400:
+            decision=json.loads(path.read_text())
+            if type(decision) is bool:
+                return path,decision
+    except (OSError,ValueError):
+        pass
+    return path,None
+
+
+def review_batch(items,title):
     decisions=set()
     missing=[]
     keys=[]
     for i,(data,query) in enumerate(items):
-        key=hashlib.sha256(json.dumps(['visual-v82',os.getenv('GEMINI_MODEL'),title,query,
-                                       hashlib.sha256(data).hexdigest()]).encode()).hexdigest()
-        path=Path('checkpoint/visual')/(key+'.json')
+        path,decision=visual_cache(data,query,title)
         keys.append(path)
-        if path.exists() and time.time()-path.stat().st_mtime < 7*86400:
-            try:
-                decision=json.loads(path.read_text())
-                if type(decision) is bool:
-                    if decision: decisions.add(i)
-                    continue
-            except ValueError:
-                pass
+        if decision is not None:
+            if decision:
+                decisions.add(i)
+            continue
         missing.append(i)
     if missing:
         approved=request_batch([items[i] for i in missing],title)
@@ -67,3 +75,5 @@ def review_batch(items,title):
 
 review_batch.calls=0
 visual_verify.batch=review_batch
+
+visual_verify.cached_rejection=lambda data,query,title: visual_cache(data,query,title)[1] is False

@@ -237,6 +237,10 @@ def add_photos(body,title,mode,planner=None,verifier=None):
                     rejected.append(dict(query=query,title=name,reason='duplicate_content'))
                     continue
                 fingerprints.update((digest,m['source']))
+                check=getattr(verifier,'cached_rejection',None)
+                if check and check(data,query,title) is True:
+                    rejected.append(dict(query=query,title=name,reason='cached_visual_rejection'))
+                    continue
                 pending.append((data,query,section,m,digest,key))
                 if not batch or len(pending)>=6:
                     flush()
