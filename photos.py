@@ -58,6 +58,12 @@ def inspect_metadata(page):
     license=canonical_license(val('LicenseUrl'))
     if not license: return None, 'license_not_allowed_or_missing'
     if val('Restrictions').strip() or val('NonFree').lower()=='true': return None, 'rights_restriction'
+    label=val('LicenseShortName').upper().strip()
+    if label and (('publicdomain' in license and not label.startswith('CC0')) or
+                  ('/by/' in license and not re.fullmatch(r'CC BY(?: [0-9]\.[0-9])?', label))):
+        return None, 'conflicting_license'
+    if label.startswith('CC BY ') and not license.endswith('/'+label.split()[-1]+'/'):
+        return None, 'conflicting_version'
     author=BeautifulSoup(val('Artist'),'html.parser').get_text(' ',strip=True)
     source=trusted_https(info.get('descriptionurl',''),'commons.wikimedia.org')
     url=trusted_https(info.get('thumburl',''),'upload.wikimedia.org') or trusted_https(info.get('url',''),'upload.wikimedia.org')
@@ -148,7 +154,7 @@ def add_photos(body,title,mode,planner=None,verifier=None):
                     src=store(data,mode)
                 except (requests.RequestException,ValueError,OSError,KeyError) as e:
                     errors.append({'query':query,'title':name,'stage':'download_or_store','error':type(e).__name__,'http_status':getattr(getattr(e,'response',None),'status_code',None)}); continue
-                used.update((m['source'],digest,key)); m['src']=src; m['query']=query
+                used.update((m['source'],digest,key)); m['src']=src; m['query']=query; m['sha256']=digest; m['visual_approved']=bool(verifier)
                 slot=section if section not in occupied else next((i for i in range(len(targets)) if i not in occupied),0)
                 occupied.add(slot); target=targets[slot]; m['section']=target.get_text(' ',strip=True) if target else 'intro'; records.append(m)
                 fig=soup.new_tag('figure'); img=soup.new_tag('img',src=src,alt=m['title'].rsplit('.',1)[0],style='max-width:100%;height:auto',decoding='async'); img['loading']='lazy' if target else 'eager'; fig.append(img)

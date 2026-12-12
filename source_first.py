@@ -30,15 +30,22 @@ def feed_links(url, terms, log):
         return list(dict.fromkeys(out))[:8]
     except (requests.RequestException,ValueError) as e: log.append({'feed':url,'reason':type(e).__name__}); return []
 def collect(item, old, log):
+    from concurrent.futures import ThreadPoolExecutor
+    memo = item.get('_pages', {})
     terms=item.get('terms',[]); urls=list(item['urls'])+old.get('urls',[])
     for feed in item.get('feeds',[]): urls.extend(feed_links(feed,terms,log))
     pages={}
     def get(u):
         local=[]; page=r.fetch(u,local); return u,page,local
-    # Sequential fetch avoids concurrent writes to the URL cache.
-    for u in r.diverse(urls)[:16]:
-        u,page,local=get(u); log.extend(local)
-        if len(r.units(page))>=3: pages[u]=page
+    candidates = r.diverse(urls)[:16]
+    missing = [u for u in candidates if u not in memo]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for u,page,local in pool.map(get,missing):
+            log.extend(local)
+            memo[u] = page
+    for u in candidates:
+        if len(r.units(memo[u]))>=3:
+            pages[u]=memo[u]
     return pages
 
 def extract(question,pages,generate,log):

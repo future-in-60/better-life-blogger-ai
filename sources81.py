@@ -6,8 +6,8 @@ from itertools import zip_longest
 from hashlib import sha256
 import time
 
-REACHABLE = set(Path(__file__).with_name('official_sources.json').exists() and
-                json.loads(Path(__file__).with_name('official_sources.json').read_text())['reachable'] or [])
+INVENTORY = json.loads(Path(__file__).with_name('official_sources.json').read_text())
+REACHABLE = {url for probe in INVENTORY['probes'] for url in probe['reachable']}
 EXTRA = {
     'first vegetable garden': [
         'https://extension.uga.edu/publications/detail.html?number=C963',

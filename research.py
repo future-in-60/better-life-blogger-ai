@@ -2,6 +2,9 @@ import datetime, requests, re
 from bs4 import BeautifulSoup
 from urllib.parse import urlsplit, urljoin, parse_qs, urlunsplit
 import time
+from threading import Lock
+
+_cache_lock = Lock()
 from response_guard import InvalidResponse
 
 def allowed(url):
@@ -64,9 +67,11 @@ def fetch(url, diagnostics=None):
         log.append({'url':url,'reason':'cached failure'}); return ''
     start=len(log); page=_fetch(url,log)
     reason=log[-1].get('reason','') if len(log)>start else ''
-    cache[url]={'status':'ok' if page else 'failed','time':time.time(),'ttl':604800 if '404' in reason or '410' in reason else 21600 if '403' in reason else 900}
-    try: cache_save(cache)
-    except OSError: pass
+    with _cache_lock:
+        cache=cache_load()
+        cache[url]={'status':'ok' if page else 'failed','time':time.time(),'ttl':604800 if '404' in reason or '410' in reason else 3600 if '403' in reason else 300}
+        try: cache_save(cache)
+        except OSError: pass
     return page
 
 def web_links(html):

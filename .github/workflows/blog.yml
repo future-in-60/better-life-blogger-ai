@@ -20,16 +20,6 @@ concurrency:
   group: blogger-ai
   cancel-in-progress: false
 jobs:
-  availability:
-    if: inputs.editor_mode == 'WRITE' && inputs.brief == 'What can and cannot go into a home compost pile?'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-      - run: pip install -r requirements.txt
-      - run: python probe81.py
   article:
     runs-on: ubuntu-latest
     timeout-minutes: 55
@@ -54,7 +44,7 @@ jobs:
           python-version: '3.11'
       - run: pip install -r requirements.txt
       - run: python -m py_compile main.py insights.py research.py photos.py blogger_diagnostic.py evidence_gate.py source_first.py engine8.py
-      - run: python -m unittest -v test_response_guard test_research test_photos test_writer test_v57 test_v58 test_v59 test_v60 test_v61 test_v62 test_v63 test_v64 test_v65 test_v66 test_v67 test_v68 test_v69 test_v70 test_v80
+      - run: python -m unittest -v
       - run: rm -rf output
       - uses: actions/cache/restore@v4
         with:

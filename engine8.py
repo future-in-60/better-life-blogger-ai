@@ -45,12 +45,13 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
     items=r.catalog(); data=old.state(); attempts=[]; now=time.time(); deadline=time.monotonic()+1200
     items=db.balanced(items,existing,data)
     if brief: items=[dict(x,question=brief) for x in items if similar(brief,x['question'])][:1] or [{'question':brief,'urls':[],'category':'Lifestyle'}]
+    memo={}
     for item in items[:24]:
         if time.monotonic()>deadline: attempts.append({'reason':'research time budget'}); break
         q=item['question']; log=[]; prior=data.get(q,{})
         if not brief and (prior.get('retry_after',0)>now or any(similar(q,p.get('title','')) for p in existing)):
             attempts.append({'question':q,'reason':'duplicate or cooldown'}); continue
-        pages=old.collect(item,prior,log)
+        pages=old.collect(dict(item,_pages=memo),prior,log)
         if len({old.institution(u) for u in pages})<3 and (brief or item.get("curated")):
             for u in r.diverse(r.discover(q,log))[:6]:
                 if u not in pages:
