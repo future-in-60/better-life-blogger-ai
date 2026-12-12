@@ -31,7 +31,7 @@ class Repairs(unittest.TestCase):
             self.run_edit(Mock(side_effect=ServicePaused()),[3,5])
         self.draft,remaining,*_=self.saved.call_args.args
         self.assertEqual(remaining['rejected'],[5])
-        call=Mock(return_value=normalize('{"html":"<p>Edited.</p>"}','paragraph'))
+        call=Mock(return_value=normalize('{"parts":[{"text":"Edited.","source":0}]}','repair_parts'))
         result=self.run_edit(call,[5])
         self.assertIn('Edited.',result['body'])
         self.assertNotIn('42',result['body'])
@@ -39,8 +39,8 @@ class Repairs(unittest.TestCase):
         self.assertEqual(call.call_count,1)
 
     def test_unsafe(self):
-        for html in ['<p>42°F</p>','<p>x</p><p>y</p>','<p><script>x</script></p>','HOLD']:
-            self.assertIsNone(self.run_edit(Mock(return_value=dict(html=html)),[5]))
+        for html in ['<p>42°F</p>','<p>x</p><p>y</p>','<p><script>x</script></p>','']:
+            self.assertIsNone(self.run_edit(Mock(return_value=dict(parts=[dict(text=html,source=0)])),[5]))
         self.saved.assert_not_called()
 
     def test_duplicate(self):
@@ -51,3 +51,12 @@ class Repairs(unittest.TestCase):
         self.assertEqual(error_kind(RuntimeError()),'sdk')
         self.assertEqual(error_kind(httpx.ReadTimeout('test')),'network')
         self.assertEqual(error_kind(Mock(code=503)),'server')
+
+    def test_remove_and_keep_other_indices(self):
+        self.draft['body']=self.draft['body'].replace('<p>Replace me','<p>Keep.</p><p>Imagine 45°F.</p><p>Replace me')
+        review=dict(rejected=[6,7],blockers=['Block 6: Unverified quantity'])
+        call=Mock(return_value=dict(parts=[dict(text='Edited.',source=0)]))
+        result=repair(call,self.draft,review,self.log,self.saved)
+        self.assertNotIn('45°F',result['body'])
+        self.assertIn('Edited.',result['body'])
+        self.assertEqual(self.saved.call_args_list[0].args[1]['rejected'],[6])

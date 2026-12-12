@@ -63,7 +63,7 @@ def invoke_model(client,stage,**kwargs):
         MODEL_CALLS[stage]+=1
         save('model-calls.json',MODEL_CALLS)
         return client.models.generate_content(**kwargs)
-    return budget82.invoke(stage,send,model_id=kwargs['model'],estimate=len(kwargs['contents'].encode())+(2048 if stage=='paragraph' else 10240))
+    return budget82.invoke(stage,send,model_id=kwargs['model'],estimate=len(kwargs['contents'].encode())+(2048 if stage=='repair_parts' else 10240))
 
 def generate_uncached(prompt, stage):
     from google import genai
@@ -82,7 +82,7 @@ def generate_uncached(prompt, stage):
             def send(model):
                 return invoke_model(client,stage,model=model,contents=prompt,
                     config=types.GenerateContentConfig(response_mime_type='application/json',
-                        max_output_tokens=1024 if stage=="paragraph" else 8192,temperature=.4,
+                        max_output_tokens=1024 if stage=="repair_parts" else 8192,temperature=.4,
                         **({'response_json_schema':schema_for(stage)} if schema_for(stage) else {})))
             result=retry(lambda:send(budget82.PRIMARY), record,
                          fallback=lambda:standby83.fallback(stage,send))
@@ -98,7 +98,7 @@ def generate_uncached(prompt, stage):
                 raise
         except InvalidResponse as e:
             print(f"JSON validation: {stage}, attempt {i+1}: {e}", flush=True)
-            if i==3 or stage=='paragraph': raise
+            if i==3 or stage=='repair_parts': raise
             prompt += "\nReturn exactly one JSON object matching the requested fields and types. No markdown. Correct: " + str(e)
         except errors.APIError as e:
             raise
@@ -138,7 +138,7 @@ def probe_review():
 
 
 def main():
-    save('run-info.json', {'version':'8.3.5','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.3.5.1','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
@@ -353,7 +353,7 @@ def main():
         category=result.get('category'); category=category if category in CATS else 'Lifestyle'
         post=request('POST',BASE+'/posts',headers=headers,params={'isDraft':'true'},json={'kind':'blogger#post','blog':{'id':BLOG},'title':title,'content':body,'labels':[category]}).json()
         save('delivery.json',{'id':post.get('id'),'status':'draft requested','url':post.get('url')})
-    print('READY FOR REVIEW; never publicly published by V8.3.5')
+    print('READY FOR REVIEW; never publicly published by V8.3.5.1')
 
 if __name__=='__main__':
     try: main()
