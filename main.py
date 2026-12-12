@@ -69,6 +69,7 @@ def generate_uncached(prompt, stage):
     events=[]
     def record(event):
         events.append(event)
+        print('::notice::'+json.dumps(dict(stage=stage,**event)),flush=True)
         save(f"gemini-{stage}-errors.json",events)
     for i in range(4):
         try:

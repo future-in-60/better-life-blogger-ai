@@ -1,13 +1,28 @@
 import os,time,json,hashlib
 from pathlib import Path
 TRANSIENT={429,500,502,503,504}
+def quota_window(exc):
+    # Never log raw API messages or project identifiers.
+    if getattr(exc, 'code', None)!=429:
+        return None
+    message=str(exc).lower().replace(' ', '')
+    if any(k in message for k in ('perday','daily','per_day')):
+        return 'day'
+    if any(k in message for k in ('perminute','per_minute')):
+        return 'minute'
+    return 'unknown'
+
 def retry(call, record, sleep=time.sleep):
     for i in range(5):
         try: return call()
         except Exception as e:
             code=getattr(e,'code',None)
-            record({'attempt':i+1,'code':code,'type':type(e).__name__,'retry':code in TRANSIENT and i<4})
-            if code not in TRANSIENT or i==4: raise
+            window=quota_window(e)
+            repeat=code in TRANSIENT and i<4 and window!='day'
+            event={'attempt':i+1,'code':code,'type':type(e).__name__,'retry':repeat}
+            if window: event['quota_window']=window
+            record(event)
+            if not repeat: raise
             sleep((10,30,60,120)[i])
 def cached(stage,prompt,model,call):
     key=hashlib.sha256(json.dumps([stage,prompt,model,'6.2']).encode()).hexdigest()

@@ -44,3 +44,22 @@ class AutomaticSelection(unittest.TestCase):
         self.assertTrue(report['checks']['blogs']['target_found'])
         self.assertTrue(all(call.args[0]=='GET' for call in request.call_args_list))
         self.assertNotIn('private_token',json.dumps(report))
+
+    def test_quota_ceiling(self):
+        from resilience import retry
+        error=RuntimeError('RequestsPerDayPerProjectPerModel')
+        error.code=429
+        events=[]
+        with self.assertRaises(RuntimeError):
+            retry(Mock(side_effect=error),events.append,sleep=lambda *_:self.fail('daily retry'))
+        self.assertEqual(events[0]['quota_window'],'day')
+        self.assertFalse(events[0]['retry'])
+
+    def test_combined_source_check_requires_second_audit(self):
+        from engine8 import select
+        url='https://www.example.edu/article'
+        text='Prepare the study materials before starting your first review session.'
+        verdict=dict(status='READY FOR REVIEW',blockers=[],excerpts=['1','2'])
+        gen=Mock(side_effect=[verdict,dict(excerpts=['2'])])
+        self.assertEqual(select('study',{url:text},gen,[],combine=True),[])
+        self.assertEqual(gen.call_count,2)

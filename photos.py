@@ -151,9 +151,10 @@ def add_photos(body,title,mode,planner=None,verifier=None):
     batch=getattr(verifier,'batch',None)
     pending=[]
     fingerprints=set()
+    service_failed=False
 
     def flush():
-        nonlocal visual_checks
+        nonlocal visual_checks, service_failed
         if not pending:
             return
         visual_checks+=len(pending) if verifier else 0
@@ -164,6 +165,7 @@ def add_photos(body,title,mode,planner=None,verifier=None):
             else:
                 approved={i for i,(data,q) in enumerate(inputs) if not verifier or verifier(data,title,q) is True}
         except Exception as e:
+            service_failed=getattr(e,'code',None) in (401,403,429,500,502,503,504)
             errors.append({'stage':'visual_review','error':type(e).__name__,'code':getattr(e,'code',None)})
             approved=set()
         for i,(data,query,section,m,digest,key) in enumerate(pending):
@@ -187,7 +189,7 @@ def add_photos(body,title,mode,planner=None,verifier=None):
         pending.clear()
 
     for query,section in plans:
-        if len(records)>=3 or len(queried)>=20 or visual_checks>=24:
+        if service_failed or len(records)>=3 or len(queried)>=20 or visual_checks>=24:
             break
         if query in queried:
             continue
