@@ -259,6 +259,12 @@ class Offline(unittest.TestCase):
         self.assertFalse(queue87.approvals())
         queue87.approve(root,queue87.digest(root))
         self.assertEqual(queue87.approvals()[0]['question'],q)
+        from audit88 import snapshot, receipt
+        self.assertEqual(snapshot()['history'],['Relationships'])
+        self.assertEqual(receipt(root,Path('verdict/approval.json'))['kind'],'new')
+        (root/'article.html').write_text('tampered')
+        with self.assertRaises(ValueError):
+            receipt(root,Path('verdict/approval.json'))
         self.assertIn('old manuscript',queue87.blocked())
 
     def test_default_rejects_all_three_duplicate_sources(self):

@@ -98,6 +98,10 @@ jobs:
 
       - if: inputs.editor_mode == 'AUTO' && inputs.delivery == 'preview'
         run: python -c "from budget82 import LEDGER; from quality import history; from pipeline84 import LIFESTYLE; assert LEDGER.exists() and any(p.get('question')==LIFESTYLE for p in history()), 'Missing automatic preview history or budget'"
+      - if: inputs.editor_mode == 'AUTO' && inputs.delivery == 'preview'
+        env:
+          MATCHED_CACHE: ${{ steps.latest.outputs.cache-matched-key }}
+        run: python audit88.py start
       - if: inputs.editor_mode == 'DIAGNOSE' && inputs.delivery == 'preview'
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
@@ -133,6 +137,8 @@ jobs:
         run: python verify_preview.py output
       - if: failure() && inputs.editor_mode == 'AUTO'
         run: python pipeline84.py hold
+      - if: always() && inputs.editor_mode == 'AUTO' && steps.latest.outputs.cache-matched-key != ''
+        run: python audit88.py end
       - uses: actions/cache/save@v5
         if: always() && steps.latest.outputs.cache-matched-key != ''
         with:
@@ -190,6 +196,7 @@ jobs:
       - run: python queue87.py
         env:
           INSPECTED_DIGEST: ${{ needs.inspect.outputs.digest }}
+      - run: python audit88.py approved
       - uses: actions/cache/save@v5
         with:
           path: checkpoint
