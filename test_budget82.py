@@ -272,3 +272,13 @@ class Budget(unittest.TestCase):
             send.return_value.text='OK'
             main.probe_review()
             self.assertEqual(b.read()['stages']['recovery_probe'],2)
+
+    def test_probe_sdk_transport_open(self):
+        import main, httpx
+        b.save(b.read())
+        resume82.record('q','review',[],dict(body='saved'))
+        reply=httpx.Response(200,json={'candidates':[{'content':{'parts':[{'text':'OK'}]}}]})
+        with patch.dict(os.environ,GEMINI_API_KEY='fake'), patch('builtins.print'), \
+             patch('httpx.HTTPTransport.handle_request',return_value=reply) as transport:
+            main.probe_review()
+            transport.assert_called_once()
