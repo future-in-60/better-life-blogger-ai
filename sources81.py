@@ -6,7 +6,33 @@ from itertools import zip_longest
 from hashlib import sha256
 import time
 
+REACHABLE = set(Path(__file__).with_name('official_sources.json').exists() and
+                json.loads(Path(__file__).with_name('official_sources.json').read_text())['reachable'] or [])
 EXTRA = {
+    'first vegetable garden': [
+        'https://extension.uga.edu/publications/detail.html?number=C963',
+        'https://extension.uga.edu/publications/detail.html?number=C943',
+        'https://extension.missouri.edu/publications/g6201',
+        'https://extension.missouri.edu/publications/g6202',
+        'https://content.ces.ncsu.edu/vegetable-gardening-a-beginners-guide',
+        'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
+        'https://extension.umn.edu/planting-and-growing-guides/planting-vegetable-garden',
+        'https://extension.umd.edu/resource/how-start-vegetable-garden',
+        'https://extension.oregonstate.edu/catalog/pub/em-9027-growing-your-own',
+        'https://extension.psu.edu/vegetable-gardening-a-beginners-guide',
+        'https://extension.okstate.edu/fact-sheets/oklahoma-garden-planning-guide.html',
+        'https://extension.uga.edu/publications/detail.html?number=C787',
+    ],
+    'start seeds indoors': [
+        'https://extension.missouri.edu/publications/g6570',
+        'https://extension.umn.edu/planting-and-growing-guides/starting-seeds-indoors',
+        'https://extension.umd.edu/resource/starting-seeds-indoors',
+        'https://extension.uga.edu/publications/detail.html?number=B1432',
+        'https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation',
+        'https://extension.psu.edu/seed-starting-indoors',
+        'https://extension.unh.edu/resource/starting-plants-seed-fact-sheet',
+        'https://extension.colostate.edu/topic-areas/yard-garden/growing-plants-from-seed-7-409/',
+    ],
     'home compost pile': [
         'https://extension.oregonstate.edu/gardening/soil-compost/composting-home',
         'https://extension.illinois.edu/composting/compost-materials',
@@ -49,7 +75,7 @@ EXTRA = {
 
 def enrich(item):
     extra = next((v for k,v in EXTRA.items() if k in item['question'].lower()), [])
-    return dict(item, urls=list(dict.fromkeys(item['urls'] + extra)), curated=bool(extra))
+    return dict(item, urls=sorted(dict.fromkeys(item['urls'] + extra), key=lambda u: u not in REACHABLE), curated=bool(extra))
 
 def balanced(items, existing, state):
     groups = defaultdict(list)

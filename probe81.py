@@ -4,7 +4,7 @@ import json
 import research as r
 from sources81 import enrich
 
-urls = list(dict.fromkeys(u for x in r.catalog() for u in enrich(x)['urls']))
+urls = list(dict.fromkeys(u for x in r.catalog()[-2:] for u in enrich(x)['urls']))
 def probe(u):
     page = r._fetch(u)
     return len(r.units(page))
