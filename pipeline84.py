@@ -27,10 +27,14 @@ def archive_pending(run):
 
 def begin():
     import os
-    if os.getenv('NEW_CATEGORY') in ('Relationships','Personal Growth','Hobbies','Lifestyle'):
-        if os.getenv('RESUME_REVIEW')=='true' or os.getenv('DELIVERY')!='preview':
-            raise ValueError('Fresh runs require preview without recovery')
-        archive_pending(os.environ['GITHUB_RUN_ID'])
+    if os.getenv('RESUME_REVIEW')=='true' or os.getenv('DELIVERY','preview')!='preview':
+        raise ValueError('Fresh runs require preview without recovery')
+    from queue87 import enqueue
+    from resume82 import FILE
+    if FILE.exists():
+        run=os.getenv('GITHUB_RUN_ID','local')+'-'+os.getenv('GITHUB_RUN_ATTEMPT','1')
+        enqueue(json.loads(FILE.read_text()),run,'archived')
+        archive_pending(run)
     rows=history()
     pending=load()
     state=dict(archived=sorted(held()),pending=pending.get('question'),stage=pending.get('stage'),
@@ -66,6 +70,10 @@ def inspect_result(root):
     attempts=read('research-diagnostics')
     if not attempts or attempts[-1].get('question')!=selection['question'] or not attempts[-1].get('sufficient'):
         raise ValueError('Missing successful research record')
+    if kind=='new' and read('delivery').get('pending_inspect'):
+        last=attempts[-1]
+        if not last.get('preflight') or last.get('pictures',0)<6 or last.get('usable',0)<3:
+            raise ValueError('Missing photo preflight')
     return dict(report,category=selection['category'],kind=kind,
                 successes={key:int(key==kind) for key in ('new','recovery','cached')})
 
@@ -82,6 +90,8 @@ def hold(root):
     record=dict(run=info,stage=state.get('stage','selection'),question=state.get('question'),
                 review=read('review'),pause=read('pause'),delivery=read('delivery'),
                 blockers=read('write').get('blockers',[]),error=read('execution-error'))
+    from queue87 import enqueue
+    enqueue(state, info['run_id'], read('pause').get('reason','HOLD'))
     atomic(Path('checkpoint/last-hold84.json'),record)
     atomic(root/'hold84.json',record)
 
@@ -91,4 +101,9 @@ if __name__=='__main__':
     if sys.argv[1]=='hold':
         hold(Path('output'))
     else:
+        import os
+        from queue87 import digest
         print('::notice::'+json.dumps(inspect_result(Path('exported'))))
+        if os.getenv('GITHUB_OUTPUT'):
+            with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+                print('digest='+digest(Path('exported')),file=f)

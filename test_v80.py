@@ -15,5 +15,5 @@ class V80(unittest.TestCase):
   answers=iter([{'status':'READY FOR REVIEW','blockers':[]},{'excerpts':['1','99']},{'excerpts':['1','99']}])
   self.assertEqual(e.select('family photo storage',pages,lambda *a:next(answers),[])[0]['excerpt'],pages['https://a.edu/x'])
  def test_no_ai_without_sources(self):
-  with patch('engine8.r.catalog',return_value=[{'question':'Example','urls':[]}]),patch('engine8.old.state',return_value={}),patch('engine8.old.persist'),patch('engine8.old.collect',return_value={}),patch('engine8.r.discover',return_value=[]):
+  with patch('feasibility85.collect',return_value={}),patch('engine8.r.catalog',return_value=[{'question':'Example','urls':[]}]),patch('engine8.old.state',return_value={}),patch('engine8.old.persist'),patch('engine8.old.collect',return_value={}),patch('engine8.r.discover',return_value=[]):
    self.assertEqual(e.choose(lambda *a:self.fail('unexpected AI'),[],{})[:2],('',[]))

@@ -60,21 +60,32 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
         from auto82 import rank
         items=rank(items,existing,signals,data,now)
     memo={}
-    preferred=os.getenv('NEW_CATEGORY')
-    import resume82
-    if not brief and preferred=='Default' and not resume82.load():
-        preferred=next((i['category'] for i in items if i.get('photos85')),None)
-    if not brief and preferred in ('Relationships','Personal Growth','Lifestyle','Hobbies'):
+    import budget82
+    strict=os.getenv('EDITOR_MODE')=='AUTO' and not brief
+    if strict:
+        from auto82 import duplicate
+        from queue87 import blocked, order, approvals
         from feasibility85 import shortlist
-        ranked=items
-        items=shortlist(ranked,memo,preferred)
-        if not items:
-            items=shortlist([x for x in ranked if x['category']!=preferred],memo,None)
-    for item in items[:24]:
+        unavailable=existing+[dict(question=q) for q in blocked()]
+        ranked=[x for x in items if not duplicate(x['question'],unavailable)]
+        def candidates():
+            for category in order(approvals(),os.getenv('NEW_CATEGORY')):
+                yield from shortlist(ranked,memo,category)
+        items=candidates()
+    else:
+        items=items[:24]
+    for item in items:
         if time.monotonic()>deadline: attempts.append({'reason':'research time budget'}); break
         q=item['question']; log=[]; prior=data.get(q,{})
         if not brief and (prior.get('retry_after',0)>now or any(similar(q,p.get('title','')) for p in existing)):
             attempts.append({'question':q,'reason':'duplicate or cooldown'}); continue
+        if strict:
+            if duplicate(q,unavailable):
+                continue
+            unavailable.append(dict(question=q))
+            budget82.bind(q)
+            from queue87 import enqueue
+            enqueue(dict(question=q,stage='research'),os.getenv('GITHUB_RUN_ID','local'),'in progress')
         pages=item.get("live85") or old.collect(dict(item,_pages=memo),prior,log)
         if len({old.institution(u) for u in pages})<3 and (brief or item.get("curated")):
             for u in r.diverse(r.discover(q,log))[:6]:
@@ -87,7 +98,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 from resume82 import load, record
                 if load().get('question')!=q:
                     record(q,'research')
-            if not brief:
+            if not brief and not strict:
                 saved=load()
                 if saved.get('question')==q:
                     rows=(saved.get('draft') or {}).get('evidence_log',[])
@@ -108,7 +119,13 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 else:
                     evidence=select(q,pages,generate,log,combine=not brief)
         ready=r.sufficient(evidence)
-        attempts.append({'intent':item.get('intent'),'query_matches':item.get('query_matches',0),'guide':item.get('guide'),'question':q,'category' :item.get('category'),'reachable_institutions':len({old.institution(u) for u in pages}),'approved_excerpts':len(evidence),'sufficient':ready,'details':log})
+        if strict:
+            ready=ready and len({old.institution(e['url']) for e in evidence})>=3 and all(
+                r.allowed(e['url']) and e['excerpt'] in pages.get(e['url'],'') for e in evidence)
+            if not ready:
+                from queue87 import enqueue
+                enqueue(dict(question=q,stage='research'),os.getenv('GITHUB_RUN_ID','local'),'insufficient evidence')
+        attempts.append({'intent':item.get('intent'),'query_matches':item.get('query_matches',0),'guide':item.get('guide'),'question':q,'category' :item.get('category'),'reachable_institutions':len({old.institution(u) for u in pages}),'approved_excerpts':len(evidence),'sufficient':ready,'preflight':bool(strict and item.get('candidates85')),'pictures':len(item.get('candidates85',[])),'usable':item.get('usable',0),'details':log})
         data[q]={'urls':list(pages),'retry_after':0 if ready or not record_cooldown else now+21600}
         old.persist(data)
         if not brief and os.getenv('GITHUB_RUN_ID'):

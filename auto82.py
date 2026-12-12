@@ -1,4 +1,5 @@
 """Rank answerable reader tasks and retain an independent publication history."""
+import os
 import json
 import re
 from collections import Counter
@@ -86,10 +87,9 @@ def rank(items, existing, signals, state, now):
     ranked += [groups[c][i][1] for i in range(max(map(len,groups.values()),default=0))
                for c in order if i<len(groups[c]) and not groups[c][i][1].get('intent')]
     from resume82 import load
-    pending=load().get('question')
+    pending=load().get('question') if os.getenv('RESUME_REVIEW')=='true' else None
     if pending:
         ranked.sort(key=lambda x:x['question']!=pending)
-    import os
     preferred=os.getenv('NEW_CATEGORY')
     if preferred in ('Default','Relationships','Personal Growth','Hobbies','Lifestyle'):
         from pipeline84 import held

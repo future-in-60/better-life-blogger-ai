@@ -14,6 +14,7 @@ def get(url, **kw):
 def commons(params):
     return get(API,params={'action':'query','format':'json','formatversion':2,'prop':'imageinfo','iiprop':'url|extmetadata|mime|size','iiurlwidth':1200,**params}).json().get('query',{}).get('pages',[])
 staged=[]
+prechecked={}
 offline_providers=set()
 
 
@@ -106,6 +107,8 @@ def relevant(query,m):
     words=lambda s:set(re.findall(r'[a-z]{4,}',s.lower()))-{'with','from','that','this','your','photo','image','file','about','into','using','small','make','start','routine','guide','beginner'}
     q=words(query); found=words(m['title']+' '+m['description']); return bool(q) and len(q & found)>=min(2,len(q))
 def download(m):
+    if m['url'] in prechecked:
+        return prechecked[m['url']]
     with get(m['url'],stream=True,allow_redirects=False) as r:
         if r.status_code!=200: raise ValueError('unexpected redirect')
         buf=bytearray()

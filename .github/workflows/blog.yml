@@ -11,7 +11,7 @@ on:
         options: [preview, draft]
         default: preview
       resume_review:
-        description: Require saved review and one successful Gemini probe before AUTO preview
+        description: Deprecated. Use checkpoint_id for explicit recovery
         type: boolean
         default: false
       checkpoint_id:
@@ -60,11 +60,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m py_compile main.py insights.py research.py photos.py blogger_diagnostic.py evidence_gate.py source_first.py engine8.py
-      - run: |
-          mkdir -p "$RUNNER_TEMP/offline"
-          cd "$RUNNER_TEMP/offline"
-          cp "$GITHUB_WORKSPACE"/*.py "$GITHUB_WORKSPACE"/*.json "$GITHUB_WORKSPACE"/*.txt .
-          python -m unittest -v
+      - run: bash scripts/offline864.sh
       - run: rm -rf output
       - if: inputs.checkpoint_id != ''
         id: source
@@ -124,6 +120,7 @@ jobs:
           BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
           CHECKPOINT_RUN: ${{ steps.source.outputs.run }}
           STOP_ON_LIMIT: '1'
+          REQUIRE_ARTICLE_LEDGER: ${{ inputs.editor_mode == 'AUTO' && '1' || '0' }}
           PHOTO_RECOVERY: ${{ inputs.restore_photos }}
           NEW_CATEGORY: ${{ inputs.new_category }}
           RESUME_REVIEW: "${{ inputs.resume_review }}"
@@ -148,6 +145,8 @@ jobs:
           path: output/
           if-no-files-found: ignore
   inspect:
+    outputs:
+      digest: ${{ steps.verify.outputs.digest }}
     needs: article
     if: inputs.editor_mode == 'AUTO' && inputs.delivery == 'preview'
     permissions:
@@ -165,4 +164,38 @@ jobs:
           name: article-preview
           path: exported
       - run: pip install requests beautifulsoup4 Pillow
-      - run: python pipeline84.py inspect
+      - id: verify
+        run: python pipeline84.py inspect
+
+  approve:
+    needs: [article, inspect]
+    if: needs.article.result == 'success' && needs.inspect.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v5
+        id: state
+        with:
+          path: checkpoint
+          key: blogger-auto-v84-${{ github.run_id }}-${{ github.run_attempt }}
+          fail-on-cache-miss: true
+      - run: test "${{ steps.state.outputs.cache-hit }}" = true
+      - uses: actions/download-artifact@v6
+        with:
+          name: article-preview
+          path: exported
+      - run: pip install -r requirements.txt
+      - run: python queue87.py
+        env:
+          INSPECTED_DIGEST: ${{ needs.inspect.outputs.digest }}
+      - uses: actions/cache/save@v5
+        with:
+          path: checkpoint
+          key: blogger-auto-v84-${{ github.run_id }}-${{ github.run_attempt }}-approved
+      - uses: actions/upload-artifact@v6
+        with:
+          name: approval
+          path: verdict/approval.json
+          if-no-files-found: error

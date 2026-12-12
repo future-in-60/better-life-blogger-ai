@@ -6,7 +6,7 @@ from pathlib import Path
 from collections import Counter
 from evidence_gate import eligible
 from source_first import institution,collect
-from research import units
+from research import units, allowed
 from budget82 import atomic
 import photos
 
@@ -16,6 +16,8 @@ def screen(item,pages):
     seen=set()
     strength=Counter()
     for url,page in pages.items():
+        if not allowed(url):
+            continue
         lines=list(dict.fromkeys(x for x in units(page) if eligible(x)))
         if len(lines)<4 or sum(len(x.split()) for x in lines)<90:
             continue
@@ -37,7 +39,7 @@ def pictures(queries):
         try:
             for p in photos.candidates(q):
                 m=photos.metadata(p)
-                if m and photos.relevant(q,m):
+                if m and photos.relevant(q,m) and m["title"]:
                     found.setdefault(m['source'],(q,p))
                 if len(found)-before>=5:
                     break
@@ -48,8 +50,32 @@ def pictures(queries):
     return list(found.values())
 
 
+def usable(candidates):
+    import requests
+    verified={}
+    for query,page in candidates:
+        m=photos.metadata(page)
+        if not m or not photos.relevant(query,m):
+            continue
+        try:
+            data=photos.download(m)
+            with photos.Image.open(photos.io.BytesIO(data)) as image:
+                if image.format!='WEBP' or image.width<700:
+                    continue
+                image.load()
+        except (requests.RequestException,OSError,ValueError,photos.Image.DecompressionBombError):
+            continue
+        digest=hashlib.sha256(data).hexdigest()
+        if digest not in verified:
+            verified[digest]=(query,page)
+            photos.prechecked[m['url']]=data
+        if len(verified)==3:
+            break
+    return list(verified.values())
+
+
 def shortlist(items,memo,category):
-    reports=[] if category or not Path("output/preflight.json").exists() else json.loads(Path("output/preflight.json").read_text())
+    reports=[] if not Path("output/preflight.json").exists() else json.loads(Path("output/preflight.json").read_text())
     qualified=[]
     for item in items:
         if not item.get('photos85') or (category and item['category']!=category):
@@ -64,8 +90,14 @@ def shortlist(items,memo,category):
             report['pictures']=len(candidates)
             report['candidate_queries']=len({q for q,_ in candidates})
             if len(candidates)>=6 and report['candidate_queries']>=2:
+                checked=usable(candidates)
+                report['usable']=len(checked)
+                if len(checked)<3:
+                    atomic(Path('output/preflight.json'),reports)
+                    continue
+                candidates=checked+[c for c in candidates if c not in checked]
                 score=(min(item.get('query_matches',0),3),min(len(candidates),10),min(report['hosts'],5),report['potential'])
-                qualified.append((score,dict(item,live85=pages,candidates85=candidates)))
+                qualified.append((score,dict(item,live85=pages,candidates85=candidates,usable=len(checked))))
         atomic(Path('output/preflight.json'),reports)
         if len(qualified)>=3:
             break

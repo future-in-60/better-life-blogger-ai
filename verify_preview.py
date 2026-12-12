@@ -22,7 +22,16 @@ def verify(root):
             raise ValueError(message)
 
     delivery = read('delivery')
-    require(delivery['status'] == 'PREVIEW READY' and delivery['blogger_write_attempted'] is False, 'Preview only')
+    staged=delivery.get('pending_inspect') is True
+    require(delivery['status']==('HOLD' if staged else 'PREVIEW READY') and
+            delivery['blogger_write_attempted'] is False,'Preview only')
+    if staged:
+        require((root/'claim-audit.json').exists() and read('selection')['automatic'],
+                'Missing independent mapping')
+        require(read('write')['status']=='READY FOR REVIEW' and not read('write')['blockers'],
+                'Uncleared draft')
+        require(read('review')['status']=='READY FOR REVIEW' and not read('review').get('rejected'),
+                'Unapproved review')
     soup = BeautifulSoup((root / 'article.html').read_text(), 'html.parser')
     require(soup.html['lang']=='en' and soup.title.string == soup.h1.get_text() == delivery['title'], 'Title or language mismatch')
     require(soup.select_one('meta[name=description]')['content'] == delivery['description'], 'Missing description')
@@ -36,6 +45,9 @@ def verify(root):
         require(re.fullmatch('[a-f0-9]{24}\\.webp', name), 'Unsafe filename')
         path = root / name
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if staged:
+            require(photo.get('sha256')==digest and str(photo.get('author') or '').strip(),
+                    'Missing author or inconsistent file hash')
         require(digest[:24] == name[:24] and digest not in hashes, 'Photo checksum or duplicate')
         hashes.add(digest)
         with Image.open(path) as image:
@@ -51,7 +63,15 @@ def verify(root):
         tag.decompose()
     cited = read('write')['evidence_log']
     verified = read('evidence-checked')
-    require(sufficient(cited) and sufficient(verified), 'Insufficient evidence')
+    require(sufficient(cited) and sufficient(verified) and
+            len({institution(c['url']) for c in cited})>=3, 'Insufficient evidence')
+    if staged:
+        from editorial83 import blocks
+        letters=[c for c in article.get_text() if c.isalpha()]
+        require(letters and sum(c.isascii() for c in letters)>=0.9*len(letters),
+                'Unexpected script for English article')
+        require(list(map(str,blocks(article)))==list(map(str,blocks(BeautifulSoup(read('write')['body'],'html.parser')))),
+                'Rendered blocks differ from reviewed draft')
     for c in cited:
         require(allowed(c['url']) and article.find('a', href=c['url']), 'Missing institutional citation')
         require(any(c['url']==e['url'] and c['excerpt']==e['excerpt'] for e in verified), 'Unknown excerpt')

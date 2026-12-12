@@ -3,7 +3,9 @@ import hashlib,json,os,time
 from pathlib import Path
 import resume82
 from budget82 import atomic,PRIMARY
-from quality import audit,history,remember
+from quality import audit,history
+from integrity87 import protect
+import budget82
 from research import allowed,sufficient
 from resilience import ServicePaused
 from recovery85 import retained
@@ -22,7 +24,7 @@ def digest(value):
 
 def validate(run,state,read):
     source=read('run-info')
-    require(str(source['run_id'])==run and source['version'].startswith(('8.5','8.6')),'source run/version mismatch')
+    require(str(source['run_id'])==run and source['version'].startswith(('8.5','8.6','8.7')),'source run/version mismatch')
     selection=read('selection')
     article=read('write')
     evidence=read('evidence-checked')
@@ -118,6 +120,11 @@ def recover_run(run,generate):
     progress=json.loads(path.read_text()) if path.exists() else dict(key=key,stage=state['stage'],draft=article,review=review,pending=list(review.get('rejected',[])),round=0)
     require(progress['key']==key,'recovery fingerprint mismatch')
     initial=check_resume(run,folder,progress,evidence)
+    if os.getenv('CHECKPOINT_RUN'):
+        write('recovery-input',initial)
+        if run=='49012612942' and initial['words']<764:
+            raise ServicePaused('Damaged hiking revision quarantined; compare snapshot 49018778425')
+        budget82.bind(question,recovery=True)
     migrate(run,progress)
     write('recovery-input',initial)
     print('::notice::'+json.dumps(initial))
@@ -146,6 +153,9 @@ def recover_run(run,generate):
     start_round=progress['round']
     while progress['stage']!='photos':
         while progress['pending']:
+            if os.getenv('CHECKPOINT_RUN'):
+                budget82.revision('recovery-'+run+'-'+str(progress['round']))
+            before=progress['draft']
             i=progress['pending'][0]
             merged=merge_pending(progress['draft'],evidence,progress['pending'])
             if merged:
@@ -155,6 +165,7 @@ def recover_run(run,generate):
             else:
                 progress['draft']=revise(generate,progress['draft'],evidence,i,progress['review']['blockers'])
                 progress['pending'].pop(0)
+            protect(before,progress['draft'],evidence)
             progress.pop('mapping',None)
             save('editing')
         if progress['stage']=='final-review':
@@ -166,6 +177,7 @@ def recover_run(run,generate):
                 draft,mapping=editorial86.map_claims(generate,progress['draft'],evidence,allow_partial=True)
                 if mapping['status']!='READY FOR REVIEW' or mapping['blockers'] or mapping['rejected']:
                     break
+                protect(progress['draft'],draft,evidence)
                 log=draft['evidence_log']
                 words=audit(draft['body'],log)['words']
                 if sufficient(log) and words>=800:
@@ -175,8 +187,11 @@ def recover_run(run,generate):
                 count=len(dedupe(log))
                 require(words<1150 and (count<15 or words<800) and progress.get('extensions',0)<3,
                         f'Insufficient independently mapped citations: {count}, words: {words}')
-                progress['draft']=revise(generate,draft,evidence,None,
+                if os.getenv('CHECKPOINT_RUN'):
+                    budget82.revision('recovery-'+run+'-'+str(progress['round']))
+                proposed=revise(generate,draft,evidence,None,
                     ['Explain a missing practical decision using previously uncited evidence'],append=True)
+                progress['draft']=protect(draft,proposed,evidence)
                 progress['extensions']=progress.get('extensions',0)+1
                 progress.pop('mapping',None)
                 save('mapping')
@@ -198,6 +213,11 @@ def recover_run(run,generate):
         save('review')
         if not progress['pending'] or progress['round']-start_round>=2:
             raise ServicePaused('Independent review HOLD')
+    if 'mapping' not in progress:
+        require((Path('previous')/'claim-audit.json').exists(),'Missing previous claim audit')
+        mapping=read('claim-audit')
+        editorial86.verify_mapping(progress['draft'],mapping,evidence)
+        progress['mapping']=mapping
+        save('photos')
     excluded=[p['title'] for p in diag.get('rejected',[]) if p.get('reason')=='visual_review_rejected']
     photo86.finish(progress['draft'],selection,originals,excluded,folder)
-    remember(question,selection['category'],article['title'])

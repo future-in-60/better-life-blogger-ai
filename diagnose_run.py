@@ -61,5 +61,8 @@ if (root/'recovery-input.json').exists():
         verified=summary['evidence'],photos=summary['photos'])))
 
 if sys.argv[1]=='output' and __import__('os').getenv('EDITOR_MODE') in ('AUTO','WRITE'):
+    if (summary['status']=='HOLD' and read('delivery',{}).get('pending_inspect') is True
+            and __import__('os').getenv('EDITOR_MODE')=='AUTO'):
+        sys.exit(0)
     if summary['status'] not in ('PREVIEW READY','draft requested'):
         sys.exit('Article did not pass all gates')

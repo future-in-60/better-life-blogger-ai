@@ -1,6 +1,8 @@
 """One reservation per Gemini attempt, including retries and image decisions."""
 import json
 import fcntl
+import hashlib
+from contextvars import ContextVar
 from contextlib import contextmanager
 import os
 import time
@@ -46,12 +48,16 @@ def read():
         except (ValueError, KeyError, TypeError) as e:
             raise QuotaStop('Unreadable quota checkpoint') from e
     return dict(day=day, stages={}, recent=state.get('recent',[]), blocked=None,
+                manuscripts=state.get('manuscripts',{}),runs=state.get('runs',{}),
                 tokens=state.get('tokens',[]),cooldown=state.get('cooldown',0), outages=state.get('outages',{}))
 
 
 def save(state):
     atomic(LEDGER, state)
-    atomic(REPORT, {k:v for k,v in state.items() if k!='recent'})
+    report={k:v for k,v in state.items() if k not in ('recent','runs','manuscripts')}
+    if _article.get():
+        report['manuscript']=state.get('manuscripts',{}).get(_article.get()[0])
+    atomic(REPORT, report)
 
 
 def check():
@@ -68,11 +74,50 @@ def check():
     return state
 
 
+_article = ContextVar('article', default=None)
+
+
+def identity(question):
+    return hashlib.sha256(' '.join(question.casefold().split()).encode()).hexdigest()
+
+
+def bind(question, recovery=False):
+    if not question.strip():
+        raise QuotaStop('Missing manuscript identity')
+    key = identity(question)
+    with locked():
+        state = read()
+        records = state.setdefault('manuscripts', {})
+        if recovery and key not in records:
+            raise QuotaStop('Legacy request history unavailable for this manuscript')
+        records.setdefault(key, dict(total=0, recovery=0, rounds=[]))
+        _article.set((key, recovery))
+        run_check(state,'bind')
+        save(state)
+
+
+def revision(round_id):
+    if not _article.get():
+        raise QuotaStop('Missing manuscript for revision')
+    key, _ = _article.get()
+    with locked():
+        state = read()
+        rounds = state['manuscripts'][key]['rounds']
+        if round_id not in rounds:
+            if len(rounds) >= 2:
+                raise QuotaStop('Manuscript revision limit')
+            rounds.append(round_id)
+            save(state)
+
+
 def run_check(state, stage):
-    # Use the workflow attempt identity so a restore does not reset daily spend.
-    run = (os.getenv('GITHUB_RUN_ID','local'), os.getenv('GITHUB_RUN_ATTEMPT','1'))
-    if state.get('run') != list(run):
-        state.update(run=list(run),run_calls=0,research_calls=0,starts=[])
+    run = [os.getenv('GITHUB_RUN_ID','local'), os.getenv('GITHUB_RUN_ATTEMPT','1')]
+    runs = state.setdefault('runs', {})
+    if state.get('run'):
+        runs['/'.join(state['run'])] = [state['run_calls'], state['research_calls']]
+    if state.get('run') != run:
+        total, research = runs.get('/'.join(run), [0,0])
+        state.update(run=run,run_calls=total,research_calls=research,starts=[])
     if state['run_calls'] >= 22:
         save(state)
         raise QuotaStop('per-run request limit')
@@ -121,7 +166,7 @@ def _reserve(stage, estimate, model=PRIMARY):
         tokens=[row for row in state.get('tokens',[]) if row[0]>now-60]
         until=state.get('cooldown',0)
         if recent:
-            until=max(until,recent[-1]+6)
+            until=max(until,recent[-1]+6.01)
         if len(recent)>=rpm:
             until=max(until,recent[-rpm]+60)
         if sum(row[1] for row in tokens)+estimate>250000:
@@ -129,10 +174,20 @@ def _reserve(stage, estimate, model=PRIMARY):
         if until<=now:
             break
         time.sleep(until-now+0.01)
+    if os.getenv('REQUIRE_ARTICLE_LEDGER')=='1' and not _article.get():
+        raise QuotaStop('Missing manuscript context')
+    if _article.get():
+        key, recovery = _article.get()
+        row = state.get('manuscripts',{}).get(key)
+        if not row or row['total'] >= 32 or (recovery and row['recovery'] >= 12):
+            raise QuotaStop('Manuscript request limit or missing ledger')
+        row['total'] += 1
+        row['recovery'] += int(recovery)
     models[model]=models.get(model,0)+1
     state['run_calls']+=1
     if stage in RESEARCH:
         state['research_calls']+=1
+    state['runs']['/'.join(state['run'])]=[state['run_calls'],state['research_calls']]
     state.setdefault('starts',[]).append(now)
     state.update(recent=recent+[now],tokens=tokens+[[now,estimate]],rpm=rpm)
     state['stages'][stage]=state['stages'].get(stage,0)+1

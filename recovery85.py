@@ -37,6 +37,7 @@ def restore(topic):
     article=read('write')
     selection=read('selection')
     question=selection['question']
+    budget82.bind(question,recovery=True)
     rows=history()
     if str(read('run-info')['run_id'])!=RUNS[topic] or selection['guide']!=topic or any(p.get('question')==question for p in rows):
         raise ValueError('Unexpected or completed recovery')
@@ -52,7 +53,7 @@ def restore(topic):
     originals=list(retained(root,diag['photos']))
     if len(originals)!=2:
         raise ValueError('Expected two previous approvals')
-    for key in ['selection','evidence-checked','quality','review','research-diagnostics','write']:
+    for key in ['claim-audit','selection','evidence-checked','quality','review','research-diagnostics','write']:
         write(key,read(key))
     write('start',dict(pending=question,stage='photos',history=[p['question'] for p in rows if 'question' in p]))
     write('resumed',dict(stage='photos',run=RUNS[topic],preserved=[m['sha256'] for _,m in originals]))
@@ -66,7 +67,6 @@ def restore(topic):
         return
     (out/'article.html').write_text('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+html.escape(title)+'</title><meta name="description" content="'+html.escape(article['description'])+'"></head><body><article><h1>'+html.escape(title)+'</h1>'+body+'</article></body></html>')
     write('delivery',dict(status='PREVIEW READY',category=selection['category'],title=title,description=article['description'],photos=3,blogger_write_attempted=False,html='article.html',local_images=True))
+    from queue87 import stage
+    stage(out)
     verify(out)
-    remember(question,selection['category'],title)
-    if path==resume82.FILE:
-        path.rename(path.with_name('completed-'+topic+'.json'))

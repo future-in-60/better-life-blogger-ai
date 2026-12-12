@@ -34,4 +34,6 @@ def finish(draft,selection,originals,excluded,folder):
         raise ServicePaused('Missing approved photos: '+str(3-count))
     (out/'article.html').write_text('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+html.escape(title)+'</title><meta name="description" content="'+html.escape(draft['description'])+'"></head><body><article><h1>'+html.escape(title)+'</h1>'+body+'</article></body></html>')
     atomic(out/'delivery.json',dict(status='PREVIEW READY',category=selection['category'],title=title,description=draft['description'],photos=3,blogger_write_attempted=False,html='article.html',local_images=True))
+    from queue87 import stage
+    stage(out)
     verify(out)
