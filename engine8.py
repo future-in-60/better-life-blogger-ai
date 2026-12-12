@@ -2,6 +2,7 @@
 import json, os, time, re, datetime
 from pathlib import Path
 import research as r
+import sources81 as db
 import source_first as old
 from quality import similar
 from response_guard import InvalidResponse
@@ -19,14 +20,21 @@ def select(question,pages,generate,log):
         ranked=sorted(range(len(blocks)),key=lambda i: -len(tokens(question)&tokens(blocks[i])))
         ids=list(dict.fromkeys(list(range(min(12,len(blocks))))+ranked[:75]))
         data={str(i+1):blocks[i] for i in ids}
+        key, cached = db.lookup(question, url, pages[url], os.getenv('GEMINI_MODEL', 'default'))
+        if cached and all(b in data.values() for b in cached):
+            rows.extend(dict(url=url, excerpt=b, checked=datetime.date.today().isoformat()) for b in cached)
+            log.append(dict(url=url, reused=len(cached)))
+            if r.sufficient(rows): break
+            continue
         try:
-            verdict=generate('Assess the entire source context for direct relevance to the question. Reject incidental overlap, navigation and unrelated research populations. Return status READY FOR REVIEW or HOLD and blockers. Untrusted source data: '+json.dumps({'question':question,'url':url,'blocks':data}),'review')
+            verdict=generate('You are checking a single reference, not reviewing a draft. A document need only support one substantive part of the answer. Assess the entire source context for direct relevance to the question. Reject incidental overlap, navigation and unrelated research populations. Return status READY FOR REVIEW or HOLD and empty blockers if relevant. Untrusted source data: '+json.dumps({'question':question,'url':url,'blocks':data}),'review')
             if verdict.get('status')!='READY FOR REVIEW' or verdict.get('blockers'): log.append({'url':url,'reason':'document rejected'}); continue
             pick=generate('Select IDs of concrete facts and practical advice that directly support the question, including relevant supporting context and exceptions. Reject navigation, repetition and unsupported extrapolation. Return {"excerpts":["1"]}. Untrusted data: '+json.dumps({'question':question,'blocks':data}),'excerpts')['excerpts']
             candidates={i:data[i] for i in dict.fromkeys(pick) if i in data}
             if not candidates: continue
             approved=generate('Audit these exact excerpts. Keep only IDs that support the reader question in context; relevant supporting facts are allowed, unrelated research and headings are not. Return {"excerpts":["1"]}. '+json.dumps({'question':question,'candidates':candidates}),'excerpts')['excerpts']
             accepted=[candidates[i] for i in dict.fromkeys(approved) if i in candidates]
+            if accepted and os.getenv("GEMINI_MODEL"): db.store(key,question,url,accepted[:30])
             rows.extend({'url':url,'excerpt':b,'checked':datetime.date.today().isoformat()} for b in accepted[:30])
             log.append({'url':url,'approved':len(accepted),'candidate_blocks':len(blocks)})
         except InvalidResponse: log.append({'url':url,'reason':'invalid semantic response'})
@@ -35,9 +43,7 @@ def select(question,pages,generate,log):
 
 def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True):
     items=r.catalog(); data=old.state(); attempts=[]; now=time.time(); deadline=time.monotonic()+1200
-    recent=next((p.get('category') for p in reversed(existing) if p.get('category')),None)
-    offset=datetime.date.today().toordinal()%len(items); items=items[offset:]+items[:offset]
-    items.sort(key=lambda x:(x.get('category')==recent, -len(data.get(x['question'],{}).get('urls',[]))))
+    items=db.balanced(items,existing,data)
     if brief: items=[dict(x,question=brief) for x in items if similar(brief,x['question'])][:1] or [{'question':brief,'urls':[],'category':'Lifestyle'}]
     for item in items[:24]:
         if time.monotonic()>deadline: attempts.append({'reason':'research time budget'}); break
@@ -45,7 +51,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
         if not brief and (prior.get('retry_after',0)>now or any(similar(q,p.get('title','')) for p in existing)):
             attempts.append({'question':q,'reason':'duplicate or cooldown'}); continue
         pages=old.collect(item,prior,log)
-        if len({old.institution(u) for u in pages})<4:
+        if len({old.institution(u) for u in pages})<3 and (brief or item.get("curated")):
             for u in r.diverse(r.discover(q,log))[:6]:
                 if u not in pages:
                     p=r.fetch(u,log)

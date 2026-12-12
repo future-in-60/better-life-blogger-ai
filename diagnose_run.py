@@ -12,6 +12,11 @@ def read(name, default=None):
 attempts = read('research-diagnostics', [])
 details = [d for a in attempts for d in a.get('details', [])]
 summary = dict(
+    hosts=len({e['url'].split('/')[2] for e in read('evidence-checked', [])}),
+    title=read('delivery', {}).get('title'),
+    cited=len({e['excerpt'] for e in read('write', {}).get('evidence_log', [])}),
+    blockers=[str(x)[:150] for x in read('write', {}).get('blockers', [])[:2]],
+    photo_errors=read('photo-diagnostics', {}).get('errors', [])[:1],
     files=len(list(root.glob('*.json'))),
     attempts=len(attempts),
     reachable=max((a.get('reachable_institutions', 0) for a in attempts), default=0),
@@ -23,3 +28,7 @@ summary = dict(
     error=read('execution-error', {}).get('type'),
 )
 print('::notice::' + json.dumps(summary))
+
+if sys.argv[1]=='output' and __import__('os').getenv('EDITOR_MODE') in ('AUTO','WRITE'):
+    if summary['status'] not in ('PREVIEW READY','draft requested'):
+        sys.exit('Article did not pass all gates')

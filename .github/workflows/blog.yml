@@ -16,26 +16,20 @@ on:
         required: false
 permissions:
   contents: read
-  actions: read
 concurrency:
   group: blogger-ai
   cancel-in-progress: false
 jobs:
-  baseline:
-    if: inputs.editor_mode == 'RESEARCH_TEST'
+  availability:
+    if: inputs.editor_mode == 'WRITE'
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        prior: ['48897148488', '48889611449']
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v6
+      - uses: actions/setup-python@v6
         with:
-          github-token: ${{ github.token }}
-          run-id: ${{ matrix.prior }}
-          name: article-preview
-          path: prior
-      - run: python diagnose_run.py prior
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: python probe81.py
   article:
     runs-on: ubuntu-latest
     timeout-minutes: 55

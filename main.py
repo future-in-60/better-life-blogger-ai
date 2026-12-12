@@ -94,7 +94,7 @@ def clean(body,allowed):
     return str(soup)
 
 def main():
-    save('run-info.json', {'version':'8.0','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.1','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
@@ -188,6 +188,7 @@ def main():
     if not result.get('evidence_log'): issues.append('Missing evidence log')
     for claim in result.get('evidence_log',[]):
         if not any(claim.get('url')==e['url'] and claim.get('excerpt')==e['excerpt'] for e in verified): issues.append('Evidence not matched to checked excerpt')
+    if not sufficient(result.get('evidence_log',[])): issues.append('Insufficient distinct cited evidence')
     if not verified: issues.append('No verified source excerpts; editor evidence required')
     if not {e['url'] for e in result.get('evidence_log',[])} <= {a.get('href') for a in BeautifulSoup(body,'html.parser').find_all('a')}: issues.append('Evidence links missing from article')
     # Independent editorial review is advisory, not proof of factual accuracy.
@@ -204,9 +205,12 @@ def main():
     from photo_test import visual_verify
     body,photo_count=add_photos(body,title,delivery,planner=photo_plan,verifier=visual_verify)
     save('photo-status.json',{'status':'COMPLETE' if photo_count>=3 else 'NEEDS PHOTO REVIEW','photos':photo_count,'target':3,'manual_rights_review_required':True})
-    if photo_count<3: print('Photo review needed; editorially approved draft may proceed')
+    if photo_count<3:
+        save('delivery.json',dict(status='HOLD',photos=photo_count,blogger_write_attempted=False))
+        return
     save('article.html',body)
     if delivery=='preview':
+        save('article.html', '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+html.escape(title)+'</title><meta name="description" content="'+html.escape(desc)+'"></head><body><article><h1>'+html.escape(title)+'</h1>'+body+'</article></body></html>')
         remember(brief,result.get('category'))
         save('delivery.json',{'status':'PREVIEW READY','blogger_write_attempted':False,'title':title,'description':desc,'category':result.get('category'),'slug':result.get('slug'),'html':'article.html','photos':photo_count,'local_images':True})
     if delivery=='draft':

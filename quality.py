@@ -19,6 +19,7 @@ def remember(question,category):
 def audit(body,evidence_log):
     soup=BeautifulSoup(body,'html.parser'); words=len(re.findall(r"\b[\w'-]+\b",soup.get_text(' ',strip=True)))
     issues=[]
+    if words>1200: issues.append('Article above 1200 words')
     if words<800: issues.append('Article below 800 words; expand only with supported useful material')
     if len(soup.find_all('h2'))<3: issues.append('At least three useful sections required')
     from urllib.parse import urlsplit
