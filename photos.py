@@ -132,7 +132,7 @@ def add_photos(body,title,mode,planner=None,verifier=None):
         (r'pollinator|butterfl|\bbees?\b', ['bumblebee','butterfly flower','pollinator garden','honey bee','monarch butterfly','wildflowers','bee flower']),
         (r'backyard bird|bird feed|attract.*bird', ['bird feeder','bird feeding','bird bath','bird seed','backyard birds','birdfeeders']),
         (r'stud(y|ying)|exam\b', ['studying','students studying','library','notebook','flashcards','textbooks','student writing']),
-        (r'child|toddler|parent', ['mother child','father child','family playing','parent child','children playing','mother daughter','father daughter','reading together']),
+        (r'child|toddler|parent', ['mother reading','father reading','reading together','mother playing','father playing','family playing','mother child','father child','parent child','mother daughter','father daughter','reading children','family reading','parents children','father son','mother son']),
         (r'emergency|disaster', ['emergency kit','emergency supplies','bottled water','water bottles','first aid kit','flashlight','emergency radio'] if 'kit' in title.lower() or 'water' in title.lower() else ['family meeting','mobile phone','telephone','family talking','emergency phone','smartphone']),
         (r'smoke alarm|fire safety', ['smoke detector','smoke alarm','cooking','kitchen stove','stovetop']),
     ]:
@@ -187,7 +187,7 @@ def add_photos(body,title,mode,planner=None,verifier=None):
         pending.clear()
 
     for query,section in plans:
-        if len(records)>=3 or len(queried)>=16 or visual_checks>=12:
+        if len(records)>=3 or len(queried)>=20 or visual_checks>=24:
             break
         if query in queried:
             continue
