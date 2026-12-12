@@ -1,6 +1,7 @@
 """Candidate official guides. Only live, independently audited passages enter the registry."""
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
 from collections import Counter, defaultdict
 from itertools import zip_longest
 from hashlib import sha256
@@ -85,7 +86,12 @@ def balanced(items, existing, state):
         groups[item.get('category')].append(enrich(item))
     order = sorted(groups, key=lambda k: (bool(history and k == history[-1]), counts[k]))
     for group in groups.values():
-        group.sort(key=lambda x: (not x['curated'], -len(state.get(x['question'], {}).get('urls', []))))
+        def priority(item):
+            known = set(state.get(item['question'], {}).get('urls', []))
+            live = known | (set(item['urls']) & REACHABLE)
+            institutions = {'.'.join(urlsplit(u).hostname.split('.')[-2:]) for u in live}
+            return (len(institutions)<3, not item['curated'], -len(known))
+        group.sort(key=priority)
     return [x for row in zip_longest(*(groups[k] for k in order)) for x in row if x]
 
 REGISTRY = Path('checkpoint/approved-v81.json')
