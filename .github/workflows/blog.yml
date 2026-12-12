@@ -10,6 +10,10 @@ on:
         type: choice
         options: [preview, draft]
         default: preview
+      resume_review:
+        description: Require saved review and one successful Gemini probe before AUTO preview
+        type: boolean
+        default: false
       brief:
         description: Optional article question or review text
         type: string
@@ -24,6 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 55
     env:
+      RESUME_REVIEW: "${{ inputs.resume_review }}"
       EDITOR_MODE: ${{ inputs.editor_mode }}
       ALLOW_BLOGGER_WRITE: ${{ vars.ALLOW_BLOGGER_WRITE || 'false' }}
       DELIVERY: ${{ inputs.delivery }}

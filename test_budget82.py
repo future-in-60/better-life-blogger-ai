@@ -246,3 +246,29 @@ class Budget(unittest.TestCase):
         self.assertEqual(resume82.matching('q',[],'rules')['draft'],draft)
         with self.assertRaises(ServicePaused):
             b.check_service(b.read(),b.PRIMARY)
+
+    def test_recovery_probe(self):
+        import main
+        from resilience import ServicePaused
+        with patch('budget82.client') as client:
+            with self.assertRaises(ServicePaused):
+                main.probe_review()
+            client.assert_not_called()
+            b.save(b.read())
+            resume82.record('q','review',[],dict(body='saved'))
+            before=resume82.FILE.read_bytes()
+            send=client.return_value.models.generate_content
+            error=RuntimeError()
+            error.code=503
+            send.side_effect=error
+            with self.assertRaisesRegex(ServicePaused,'503'):
+                main.probe_review()
+            send.assert_called_once()
+            self.assertEqual(before,resume82.FILE.read_bytes())
+            with self.assertRaises(ServicePaused):
+                b.check_service(b.read(),b.PRIMARY)
+            self.clock+=901
+            send.side_effect=None
+            send.return_value.text='OK'
+            main.probe_review()
+            self.assertEqual(b.read()['stages']['recovery_probe'],2)

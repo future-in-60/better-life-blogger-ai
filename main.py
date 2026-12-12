@@ -114,14 +114,41 @@ def clean(body,allowed):
             else: t.unwrap()
     return str(soup)
 
+def probe_review():
+    pending=resume82.load()
+    draft=pending.get('draft') or {}
+    if pending.get('stage')!='review' or not draft.get('body') or not budget82.LEDGER.exists():
+        raise ServicePaused('Review checkpoint or ledger unavailable')
+    print('::notice::Restored review before probe, body length='+str(len(draft['body'])),flush=True)
+    try:
+        reply=budget82.invoke('recovery_probe',budget82.client().models.generate_content,
+            model=budget82.PRIMARY,contents='Reply with exactly OK',estimate=256,
+            config={'temperature':0,'max_output_tokens':128})
+        if (reply.text or '').strip()!='OK':
+            raise ValueError()
+    except budget82.QuotaStop:
+        raise
+    except Exception as exc:
+        code=getattr(exc,'code',None)
+        if str(code)=='503':
+            budget82.pause_model(budget82.PRIMARY)
+        raise ServicePaused('Single Gemini probe failed: '+str(code or type(exc).__name__)) from None
+    print('::notice::Gemini recovery probe OK',flush=True)
+
+
 def main():
-    save('run-info.json', {'version':'8.3.1','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.3.2','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
     if delivery not in ('preview','draft'): raise ValueError('Invalid delivery')
     if mode=='AUTO':
         budget82.check_service(budget82.check(),budget82.PRIMARY)
+    recover=os.getenv('RESUME_REVIEW')=='true'
+    if recover:
+        if mode!='AUTO' or delivery!='preview' or os.getenv('ARTICLE_BRIEF','').strip():
+            raise ServicePaused('Recovery requires automatic preview')
+        probe_review()
     resumed={}
     if mode=='RESEARCH_TEST':
         from engine8 import choose
@@ -191,6 +218,8 @@ def main():
                 existing=existing_for_selection+[dict(title=q,status='previous preview') for q in PRIOR]
                 rules=resume82.policy(selection)
                 resumed=resume82.matching(brief,verified,rules)
+                if recover and not resumed:
+                    raise ServicePaused('Review no longer matches evidence or policy')
                 if resumed:
                     save('resumed.json',dict(stage=resumed['stage'],matched_sources=len(verified)))
                 else:
@@ -308,7 +337,7 @@ def main():
         category=result.get('category'); category=category if category in CATS else 'Lifestyle'
         post=request('POST',BASE+'/posts',headers=headers,params={'isDraft':'true'},json={'kind':'blogger#post','blog':{'id':BLOG},'title':title,'content':body,'labels':[category]}).json()
         save('delivery.json',{'id':post.get('id'),'status':'draft requested','url':post.get('url')})
-    print('READY FOR REVIEW; never publicly published by V8.3.1')
+    print('READY FOR REVIEW; never publicly published by V8.3.2')
 
 if __name__=='__main__':
     try: main()
