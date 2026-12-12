@@ -23,12 +23,12 @@ def request_batch(items, title):
         parts.extend([json.dumps(dict(index=index,subject=query)), types.Part.from_bytes(data=data,mime_type='image/webp')])
     config=types.GenerateContentConfig(response_mime_type='application/json',temperature=0,max_output_tokens=1024,
         response_json_schema={'type':'object','properties':{'approved':{'type':'array','items':{'type':'integer'}}},'required':['approved']})
-    def call():
+    def send():
         review_batch.calls+=1
-        return budget82.invoke('visual',client.models.generate_content,model=os.getenv('GEMINI_MODEL','gemini-3.5-flash-lite'),contents=parts,config=config)
+        return client.models.generate_content(model=os.getenv('GEMINI_MODEL','gemini-3.5-flash-lite'),contents=parts,config=config)
     def report(event):
         print('::notice::visual '+json.dumps(event))
-    response=retry(call,report)
+    response=retry(lambda:budget82.invoke('visual',send),report)
     ids=json.loads(response.text or '{}').get('approved')
     if not isinstance(ids,list) or not all(type(i) is int and 0<=i<len(items) for i in ids):
         raise ValueError('Malformed visual review')

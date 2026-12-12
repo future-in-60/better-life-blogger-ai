@@ -78,3 +78,38 @@ class Budget(unittest.TestCase):
         auto82.exclude(task['question'])
         self.assertFalse(resume82.load())
         self.assertNotIn(task,auto82.rank([],[],{},{},0))
+
+    def test_ceiling_survives_candidate_changes(self):
+        with patch.dict(os.environ, GEMINI_DAILY_CAP='75', GEMINI_RPM_CAP='40', GITHUB_RUN_ID='a'):
+            for _ in range(6):
+                b.reserve('source_check')
+                b.reserve('excerpts')
+            with self.assertRaisesRegex(b.QuotaStop,'research'):
+                b.invoke('source_check',self.fail)
+            for _ in range(10):
+                b.reserve('body')
+            with self.assertRaisesRegex(b.QuotaStop,'per-run request'):
+                b.invoke('visual',self.fail)
+            os.environ['GITHUB_RUN_ID']='b'
+            b.reserve('source_check')
+            self.assertEqual(b.read()['run_calls'],1)
+            self.assertEqual(sum(b.read()['stages'].values()),23)
+
+    def test_daily_limit_blocks_before_client(self):
+        os.environ['GEMINI_DAILY_CAP']='1'
+        b.reserve('body')
+        with self.assertRaises(b.QuotaStop):
+            b.invoke('visual',self.fail)
+        self.assertEqual(b.read()['blocked'],'local daily budget')
+        self.assertEqual(b.read()['run_calls'],1)
+
+    def test_auto_blocked_before_network(self):
+        import main
+        os.environ['GEMINI_DAILY_CAP']='1'
+        b.reserve('source_check')
+        with patch.dict(os.environ, EDITOR_MODE='AUTO', DELIVERY='preview', ARTICLE_BRIEF=''), \
+             patch('main.request') as http, patch('main.generate') as model:
+            with self.assertRaises(b.QuotaStop):
+                main.main()
+            http.assert_not_called()
+            model.assert_not_called()

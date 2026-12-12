@@ -12,6 +12,7 @@ def read(name, default=None):
 attempts = read('research-diagnostics', [])
 details = [d for a in attempts for d in a.get('details', [])]
 summary = dict(
+    pause=read('pause', {}),
     budget=read('gemini-budget', {}),
     resumed=read('resumed', {}),
     selection=read('selection', {}),

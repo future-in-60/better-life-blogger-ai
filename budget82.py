@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 PACIFIC = ZoneInfo('America/Los_Angeles')
 LEDGER = Path('checkpoint/gemini-budget.json')
 REPORT = Path('output/gemini-budget.json')
+RESEARCH = {'source_check', 'excerpts', 'queries', 'urls'}
 
 
 class QuotaStop(RuntimeError):
@@ -55,17 +56,34 @@ def check():
     return state
 
 
+def run_check(state, stage):
+    # Use the workflow attempt identity so a restore does not reset daily spend.
+    run = (os.getenv('GITHUB_RUN_ID','local'), os.getenv('GITHUB_RUN_ATTEMPT','1'))
+    if state.get('run') != list(run):
+        state.update(run=list(run),run_calls=0,research_calls=0)
+    if state['run_calls'] >= 22:
+        save(state)
+        raise QuotaStop('per-run request limit')
+    if stage in RESEARCH and state['research_calls'] >= 12:
+        save(state)
+        raise QuotaStop('per-run research limit')
+
+
 def reserve(stage):
     rpm = int(os.getenv('GEMINI_RPM_CAP') or '8')
     if rpm < 1:
         raise QuotaStop('Requests disabled')
     while True:
         state = check()
+        run_check(state, stage)
         now = time.time()
         recent = [t for t in state['recent'] if t > now-60]
         if len(recent) < rpm:
             break
         time.sleep(max(1, 61-(now-recent[0])))
+    state['run_calls']+=1
+    if stage in RESEARCH:
+        state['research_calls']+=1
     state['recent'] = recent+[now]
     state['stages'][stage] = state['stages'].get(stage,0)+1
     save(state)

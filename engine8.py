@@ -72,7 +72,12 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                     p=r.fetch(u,log)
                     if p: pages[u]=p
         evidence=[]
-        if len({old.institution(u) for u in pages})>=3: evidence=select(q,pages,generate,log,combine=bool(item.get("guide")))
+        if len({old.institution(u) for u in pages})>=3:
+            if not brief:
+                from resume82 import load, record
+                if load().get('question')!=q:
+                    record(q,'research')
+            evidence=select(q,pages,generate,log,combine=not brief)
         ready=r.sufficient(evidence)
         attempts.append({'intent':item.get('intent'),'query_matches':item.get('query_matches',0),'guide':item.get('guide'),'question':q,'category' :item.get('category'),'reachable_institutions':len({old.institution(u) for u in pages}),'approved_excerpts':len(evidence),'sufficient':ready,'details':log})
         data[q]={'urls':list(pages),'retry_after':0 if ready or not record_cooldown else now+21600}

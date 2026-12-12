@@ -58,9 +58,11 @@ from collections import Counter
 MODEL_CALLS=Counter()
 
 def invoke_model(client,stage,**kwargs):
-    MODEL_CALLS[stage]+=1
-    save('model-calls.json',MODEL_CALLS)
-    return budget82.invoke(stage,client.models.generate_content,**kwargs)
+    def send():
+        MODEL_CALLS[stage]+=1
+        save('model-calls.json',MODEL_CALLS)
+        return client.models.generate_content(**kwargs)
+    return budget82.invoke(stage,send)
 
 def generate_uncached(prompt, stage):
     from google import genai
@@ -289,6 +291,8 @@ def main():
 if __name__=='__main__':
     try: main()
     except budget82.QuotaStop as exc:
+        pending=resume82.load()
+        save('pause.json',dict(reason=str(exc),next_stage=pending.get('stage')))
         save('delivery.json',dict(status='HOLD',reason=str(exc),blogger_write_attempted=False))
         raise SystemExit('Quota stop: '+str(exc)) from None
     except InvalidResponse as e:
