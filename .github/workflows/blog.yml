@@ -20,35 +20,7 @@ concurrency:
   group: blogger-ai
   cancel-in-progress: false
 jobs:
-  trace:
-    if: inputs.editor_mode == 'DIAGNOSE'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-    steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          python - <<'PYTHON'
-          import os,re,io,zipfile,requests
-          url='https://api.github.com/repos/${{ github.repository }}/actions/'
-          for path in ['jobs/150576522626/logs']:
-              r=requests.get(url+path,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN']},timeout=45)
-              print('::notice::status '+str(r.status_code)+' '+str(len(r.content)))
-              if not r.ok: continue
-              raw=r.content
-              if raw.startswith(b'PK'):
-                  z=zipfile.ZipFile(io.BytesIO(raw))
-                  raw=b' '.join(z.read(f) for f in z.namelist() if 'recovery' in f.lower() or '/' not in f)
-              tokens=re.findall(r'(?:[A-Za-z_]+Error|[A-Za-z_]+Exception|INVALID_ARGUMENT|NOT_FOUND|RESOURCE_EXHAUSTED|PERMISSION_DENIED|UNAVAILABLE|Unexpected recovery response|[45][0-9]{2} )',raw.decode(errors='replace'))
-              for line in raw.decode(errors='replace').splitlines():
-                  if 'RuntimeError:' in line or 'File "' in line:
-                      msg=re.sub(r'[^a-zA-Z0-9_ .,/:()-]','',line.split('Z ',1)[-1])[:160]
-                      if 'http' not in msg or 'httpx' in msg:
-                          print('::notice::'+msg)
-          PYTHON
   article:
-    if: inputs.editor_mode != 'DIAGNOSE'
     runs-on: ubuntu-latest
     timeout-minutes: 55
     env:
@@ -85,7 +57,7 @@ jobs:
             blogger-auto-v82-
 
       - if: inputs.editor_mode == 'DIAGNOSE' && inputs.delivery == 'preview'
-        run: python readonly82.py
+        run: python recovery82.py
       - if: inputs.editor_mode != 'DIAGNOSE' || inputs.delivery != 'preview'
         run: python main.py
       - if: always()
