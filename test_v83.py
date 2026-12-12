@@ -32,3 +32,13 @@ class Controls(unittest.TestCase):
         result=revise_blocks(Mock(return_value=patch),'',dict(brief='x',checked_source_excerpts=[],rejected=[1]),draft,['fix'])
         self.assertEqual(result['body'],draft['body'])
         self.assertEqual(result['status'],'HOLD')
+
+    def test_free_tariff(self):
+        from standby83 import free_standard
+        self.assertTrue(free_standard('free tier * paid tier --- * input price * free of charge * $1 --- * output price * free of charge'))
+        self.assertFalse(free_standard('free tier * paid tier --- * input price * unavailable * $1 --- * output price * free of charge'))
+
+    def test_fake_indices(self):
+        from response_guard import normalize,InvalidResponse
+        with self.assertRaises(InvalidResponse):
+            normalize('{"status":"HOLD","blockers":["x"],"rejected":[true]}','block_review')

@@ -20,12 +20,6 @@ concurrency:
   group: blogger-ai
   cancel-in-progress: false
 jobs:
-  pricing:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - run: pip install requests beautifulsoup4
-      - run: python pricing83.py
   article:
     runs-on: ubuntu-latest
     timeout-minutes: 55
@@ -43,6 +37,7 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       IMAGE_REPO_TOKEN: ${{ inputs.delivery == 'draft' && secrets.IMAGE_REPO_TOKEN || '' }}
       GEMINI_MODEL: gemini-3.5-flash-lite
+      VERIFY_BACKUP: 'true'
       SEARCH_CONSOLE_SITE: ${{ vars.SEARCH_CONSOLE_SITE }}
       GA4_PROPERTY_ID: ${{ vars.GA4_PROPERTY_ID }}
     steps:
