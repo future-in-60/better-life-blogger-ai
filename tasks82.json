@@ -1,5 +1,29 @@
 [
   {
+    "guide": "social",
+    "category": "Relationships",
+    "question": "How can adults build stronger friendships and stay connected when everyday life gets busy?",
+    "intent": "Choose low-pressure ways to reach out, offer support, and create regular opportunities for connection."
+  },
+  {
+    "guide": "heat",
+    "category": "Lifestyle",
+    "question": "How can households keep cool at home and plan for extreme heat?",
+    "intent": "Make a plan for a hot day, including when to move to a cooler place and check on neighbors."
+  },
+  {
+    "guide": "sleep",
+    "category": "Personal Growth",
+    "question": "How can adults change their evening routine to support more consistent sleep?",
+    "intent": "Compare practical choices for a wind-down routine and identify when to seek professional guidance."
+  },
+  {
+    "guide": "care",
+    "category": "Relationships",
+    "question": "How can siblings share the work of caring for an aging parent without leaving one caregiver overwhelmed?",
+    "intent": "Plan a family conversation, divide practical tasks with consent and arrange relief for the primary caregiver."
+  },
+  {
     "guide": "relationships",
     "category": "Relationships",
     "question": "How can parents build a stronger relationship with a young child through everyday conversation and play?",
@@ -54,21 +78,9 @@
     "intent": "Assess missing habitat features and choose a manageable first project for backyard wildlife."
   },
   {
-    "guide": "heat",
-    "category": "Lifestyle",
-    "question": "How can households keep cool at home and plan for extreme heat?",
-    "intent": "Make a plan for a hot day, including when to move to a cooler place and check on neighbors."
-  },
-  {
     "guide": "time",
     "category": "Personal Growth",
     "question": "How can college students turn a crowded calendar into a manageable weekly schedule?",
     "intent": "Help students allocate time for fixed commitments, recurring coursework and recovery, and decide what to move when a week changes. Focus on planning an ordinary week, excluding exam revision."
-  },
-  {
-    "guide": "sleep",
-    "category": "Personal Growth",
-    "question": "How can adults change their evening routine to support more consistent sleep?",
-    "intent": "Compare practical choices for a wind-down routine and identify when to seek professional guidance."
   }
 ]

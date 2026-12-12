@@ -94,5 +94,5 @@ def rank(items, existing, signals, state, now):
         from pipeline84 import held
         blocked=held()
         ranked=[x for x in ranked if x['question'] not in blocked]
-        ranked.sort(key=lambda x:x.get('category')!=preferred)
+        ranked.sort(key=lambda x:(not x.get('curated'),x.get('category')!=preferred))
     return ranked
