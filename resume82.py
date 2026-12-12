@@ -23,10 +23,12 @@ def signature(evidence):
     return hashlib.sha256(json.dumps(pairs).encode()).hexdigest()
 
 
-def record(question, stage, evidence=(), draft=None, review=None, rules=''):
+def record(question, stage, evidence=(), draft=None, review=None, rules='', findings=None):
     state = dict(question=question,stage=stage,saved=time.time(),model=os.getenv('GEMINI_MODEL'),
                  sources=signature(evidence),draft=draft,review=review,
                  policy=hashlib.sha256(rules.encode()).hexdigest())
+    if findings and findings.get('status')!='READY FOR REVIEW' and findings.get('blockers'):
+        state['findings']=findings
     atomic(FILE,state)
 
 

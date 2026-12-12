@@ -241,10 +241,12 @@ def main():
         if not verified: issues.append('No verified source excerpts; editor evidence required')
         if not {e['url'] for e in result.get('evidence_log',[])} <= {a.get('href') for a in BeautifulSoup(body,'html.parser').find_all('a')}: issues.append('Evidence links missing from article')
         # A separate review must clear every revised draft.
-        if automatic and not resumed.get('review'):
+        if automatic and not resumed.get('review') and (revision or not resumed.get('findings')):
             resume82.record(brief,'review',verified,result,rules=rules)
         review=((resumed.get('findings') or resumed.get('review')) if not revision else None) or generate(rules+'\nREVIEW this draft against the supplied checked excerpts. Return JSON with status and blockers. Audit EVERY paragraph, list item and table row against excerpts, not just evidence_log. HOLD for any unsupported factual instruction, number, causal claim, or overlap. Clearly distinguish hypothetical examples.\n'+json.dumps({'draft':result,'body':body,'evidence':verified,'existing':existing},ensure_ascii=False), 'review')
         save('review.json',review)
+        if automatic and review.get('status')!='READY FOR REVIEW':
+            resume82.record(brief,'review',verified,result,rules=rules,findings=review)
         if review.get('status')!='READY FOR REVIEW': issues.append('Second editorial review did not pass')
         issues.extend(review.get('blockers') or [])
         result['status']='HOLD' if issues else 'READY FOR REVIEW'; result['blockers']=issues; result['body']=body

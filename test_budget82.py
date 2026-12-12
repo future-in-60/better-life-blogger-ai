@@ -189,3 +189,11 @@ class Budget(unittest.TestCase):
         self.assertNotIn('Replace this.',result['body'])
         patch['body']='<p data-index="100">Invalid.</p>'
         self.assertEqual(revise_blocks(Mock(return_value=patch),'',context,original,['issue'])['status'],'HOLD')
+
+    def test_checkpoint_keeps_rejection_for_matching_draft(self):
+        findings=dict(status='HOLD',blockers=['Unverified example'])
+        resume82.record('q','review',[],dict(body='original'),rules='rules',findings=findings)
+        self.assertEqual(resume82.matching('q',[],'rules')['findings'],findings)
+        self.assertFalse(resume82.matching('q',[],'new policy'))
+        resume82.record('q','review',[],dict(body='edited'),rules='rules')
+        self.assertNotIn('findings',resume82.load())
