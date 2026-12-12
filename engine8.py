@@ -60,12 +60,16 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
         from auto82 import rank
         items=rank(items,existing,signals,data,now)
     memo={}
+    preferred=os.getenv('NEW_CATEGORY')
+    if not brief and preferred in ('Relationships','Personal Growth','Lifestyle','Hobbies'):
+        from feasibility85 import shortlist
+        items=shortlist(items,memo,preferred)
     for item in items[:24]:
         if time.monotonic()>deadline: attempts.append({'reason':'research time budget'}); break
         q=item['question']; log=[]; prior=data.get(q,{})
         if not brief and (prior.get('retry_after',0)>now or any(similar(q,p.get('title','')) for p in existing)):
             attempts.append({'question':q,'reason':'duplicate or cooldown'}); continue
-        pages=old.collect(dict(item,_pages=memo),prior,log)
+        pages=item.get("live85") or old.collect(dict(item,_pages=memo),prior,log)
         if len({old.institution(u) for u in pages})<3 and (brief or item.get("curated")):
             for u in r.diverse(r.discover(q,log))[:6]:
                 if u not in pages:
@@ -106,5 +110,9 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             atomic(Path('output/research-diagnostics.json'),attempts)
             atomic(Path('output/selection.json'),dict(question=q,category=item.get('category'),automatic=True))
         if ready:
+            if item.get('candidates85'):
+                from photos import staged
+                staged.clear()
+                staged.extend(item['candidates85'])
             return q,evidence,attempts
     return '',[],attempts

@@ -12,6 +12,7 @@ def read(name, default=None):
 attempts = read('research-diagnostics', [])
 details = [d for a in attempts for d in a.get('details', [])]
 summary = dict(
+    viability=[(r['guide'],r['coverage'],r['pictures']) for r in read('preflight',[])],
     candidates=[(a.get('guide'),a.get('reachable_institutions'),a.get('approved_excerpts')) for a in attempts],
     final_review=read('review',{}),
     pause=read('pause', {}),

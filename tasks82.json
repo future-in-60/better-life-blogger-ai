@@ -1,5 +1,236 @@
 [
   {
+    "guide": "kitchen",
+    "category": "Lifestyle",
+    "question": "How can you keep raw meats separate and clean kitchen surfaces safely during meal prep?",
+    "intent": "Organize boards, utensils and handwashing to avoid cross-contamination.",
+    "terms85": [
+      "raw",
+      "clean",
+      "wash",
+      "board",
+      "cutting",
+      "meat",
+      "surfaces",
+      "hands",
+      "food",
+      "contamination"
+    ],
+    "photos85": [
+      "cutting board",
+      "kitchen sink",
+      "washing hands",
+      "hand washing",
+      "kitchen counter",
+      "food preparation"
+    ]
+  },
+  {
+    "guide": "laundrycare",
+    "category": "Lifestyle",
+    "question": "How can households save energy when washing and drying clothes?",
+    "intent": "Match water settings and load sizes to laundry needs, reduce drying time and avoid waste.",
+    "terms85": [
+      "washer",
+      "laundry",
+      "clothes",
+      "dryer",
+      "drying",
+      "wash",
+      "energy",
+      "water"
+    ],
+    "photos85": [
+      "washing machine",
+      "laundry",
+      "clothesline",
+      "clothes dryer",
+      "laundry room",
+      "clothes drying"
+    ]
+  },
+  {
+    "guide": "dayhike",
+    "category": "Hobbies",
+    "question": "How can a beginner choose a day hike and pack for a first trip on the trail?",
+    "intent": "Choose a suitable trail, share a plan, pack essentials and recognize reasons to turn around.",
+    "terms85": [
+      "hike",
+      "hiking",
+      "trail",
+      "hikers",
+      "water",
+      "pack",
+      "route",
+      "gear",
+      "map",
+      "weather"
+    ],
+    "photos85": [
+      "hiking trail",
+      "hikers",
+      "hiking boots",
+      "backpack",
+      "trail sign",
+      "day hike"
+    ]
+  },
+  {
+    "guide": "stars",
+    "category": "Hobbies",
+    "question": "How can beginners plan a night of stargazing without buying a telescope?",
+    "intent": "Choose a dark location, protect night vision, orient yourself and choose targets.",
+    "terms85": [
+      "night",
+      "light",
+      "stars",
+      "stargaz",
+      "moon",
+      "sky",
+      "dark",
+      "binocular",
+      "astronomy"
+    ],
+    "photos85": [
+      "milky way",
+      "night sky",
+      "starry sky",
+      "stargazing",
+      "star trails",
+      "night landscape"
+    ]
+  },
+  {
+    "guide": "schedule",
+    "category": "Personal Growth",
+    "question": "How do you prioritize competing tasks and protect time for focused work?",
+    "intent": "Build a realistic daily plan, batch distractions and reschedule less important commitments.",
+    "terms85": [
+      "time",
+      "priority",
+      "priorities",
+      "prioritize",
+      "tasks",
+      "calendar",
+      "schedule",
+      "planning",
+      "distractions",
+      "focus",
+      "productivity"
+    ],
+    "photos85": [
+      "desk calendar",
+      "weekly planner",
+      "notebook",
+      "writing desk",
+      "office desk",
+      "calendar"
+    ]
+  },
+  {
+    "guide": "goals",
+    "category": "Personal Growth",
+    "question": "How do you turn a personal goal into a habit you can keep after a setback?",
+    "intent": "Choose one behavior, make a realistic plan, track actions and adjust after a lapse.",
+    "terms85": [
+      "habit",
+      "goal",
+      "change",
+      "goals",
+      "plan",
+      "motivation",
+      "progress",
+      "behavior",
+      "behaviour",
+      "action",
+      "setback"
+    ],
+    "photos85": [
+      "weekly planner",
+      "notebook",
+      "journal writing",
+      "calendar",
+      "walking group",
+      "checklist"
+    ]
+  },
+  {
+    "guide": "friendships",
+    "category": "Relationships",
+    "question": "How can adults make new friends and turn casual acquaintances into closer friendships?",
+    "intent": "Find recurring ways to meet people, start a conversation and follow up without pressure.",
+    "terms85": [
+      "friend",
+      "friendship",
+      "friends",
+      "conversation",
+      "social",
+      "connection",
+      "meet",
+      "relationships",
+      "loneliness"
+    ],
+    "photos85": [
+      "friends talking",
+      "friends walking",
+      "conversation",
+      "group hiking",
+      "book club",
+      "people talking"
+    ]
+  },
+  {
+    "guide": "boundaries",
+    "category": "Relationships",
+    "question": "How do you set and communicate healthy boundaries in a romantic relationship?",
+    "intent": "Notice discomfort, talk openly about limits, respect consent and decide how to respond if a limit is ignored.",
+    "terms85": [
+      "boundaries",
+      "boundary",
+      "relationship",
+      "consent",
+      "respect",
+      "partner",
+      "communication",
+      "dating",
+      "healthy"
+    ],
+    "photos85": [
+      "couple talking",
+      "couple walking",
+      "conversation",
+      "couple sitting",
+      "people talking",
+      "holding hands"
+    ]
+  },
+  {
+    "guide": "conflict",
+    "category": "Relationships",
+    "question": "How can couples talk through a disagreement without turning it into a fight?",
+    "intent": "Practice listening, expressing needs, pausing a heated exchange and returning to one solvable issue. Distinguish normal disagreement from abuse.",
+    "terms85": [
+      "conflict",
+      "disagree",
+      "argument",
+      "partner",
+      "couple",
+      "relationship",
+      "listen",
+      "criticism",
+      "communicate",
+      "communication"
+    ],
+    "photos85": [
+      "couple talking",
+      "conversation",
+      "couple sitting",
+      "people talking",
+      "discussion",
+      "couple walking"
+    ]
+  },
+  {
     "guide": "homewater",
     "category": "Lifestyle",
     "question": "How can households spot leaks and cut unnecessary water use in the kitchen and bathroom?",

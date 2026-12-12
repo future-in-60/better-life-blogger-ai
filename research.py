@@ -7,10 +7,15 @@ from threading import Lock
 _cache_lock = Lock()
 from response_guard import InvalidResponse
 
+PROFESSIONAL={'www.nhstateparks.org','skyandtelescope.org','darksky.org','www.nhs.uk','www.betterhealth.vic.gov.au','www.helpguide.org','www.loveisrespect.org',
+    'www.apa.org','www.gottman.com','health.clevelandclinic.org','www.thehotline.org',
+    'www.plannedparenthood.org','www.mayoclinic.org','www.mentalhealth.org.uk','www.heart.org','www.cancer.org'}
+
+
 def allowed(url):
     try:
         u=urlsplit(url); h=u.hostname or ''
-        return u.scheme=='https' and not u.username and not u.password and u.port in (None,443) and h.endswith(('.gov','.edu'))
+        return u.scheme=='https' and not u.username and not u.password and u.port in (None,443) and (h.endswith(('.gov','.edu')) or h in PROFESSIONAL) and u.port in (None,443)
     except ValueError: return False
 
 def _fetch(url, diagnostics=None):

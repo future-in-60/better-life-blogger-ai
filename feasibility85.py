@@ -1,0 +1,70 @@
+"""Use live content and Commons licensing signals before spending model calls."""
+import re
+import hashlib
+import json
+from pathlib import Path
+from collections import Counter
+from evidence_gate import eligible
+from source_first import institution,collect
+from research import units
+from budget82 import atomic
+import photos
+
+def screen(item,pages):
+    stems=item.get('terms85') or [w for w in re.findall('[a-z]{5,}',item['question'].lower()) if w not in ('should','their','beginners','adults','households','during','before','after','without','about')]
+    accepted={}
+    seen=set()
+    strength=Counter()
+    for url,page in pages.items():
+        lines=list(dict.fromkeys(x for x in units(page) if eligible(x)))
+        if len(lines)<4 or sum(len(x.split()) for x in lines)<90:
+            continue
+        matches=[x for x in lines if any(re.search(r'\b'+re.escape(term),x.lower()) for term in stems)]
+        fresh={re.sub(r'\W+',' ',x.lower()) for x in matches}-seen
+        if len(fresh)<2:
+            continue
+        seen.update(fresh)
+        accepted[url]=page
+        strength[institution(url)]+=len(fresh)
+    score=sum(min(14,n) for n in strength.values())
+    return accepted,dict(hosts=len(strength),potential=score,coverage=dict(strength))
+
+
+def pictures(queries):
+    found={}
+    for q in queries[:6]:
+        try:
+            for p in photos.candidates(q):
+                m=photos.metadata(p)
+                if m and photos.relevant(q,m):
+                    found.setdefault(m['source'],(q,p))
+                if len(found)>=12:
+                    break
+        except (ValueError,TypeError,KeyError):
+            continue
+        if len(found)>=12:
+            break
+    return list(found.values())
+
+
+def shortlist(items,memo,category):
+    reports=[]
+    qualified=[]
+    for item in items:
+        if not item.get('photos85') or (category and item['category']!=category):
+            continue
+        log=[]
+        pages=collect(dict(item,_pages=memo),{},log)
+        pages,report=screen(item,pages)
+        report.update(guide=item['guide'],reachable=list(pages),pictures=0)
+        reports.append(report)
+        if report['hosts']>=3 and report['potential']>=15:
+            candidates=pictures(item['photos85'])
+            report['pictures']=len(candidates)
+            if len(candidates)>=3:
+                score=(min(item.get('query_matches',0),3),min(len(candidates),10),min(report['hosts'],5),report['potential'])
+                qualified.append((score,dict(item,live85=pages,candidates85=candidates)))
+        atomic(Path('output/preflight.json'),reports)
+        if len(qualified)>=3:
+            break
+    return [x for _,x in sorted(qualified,key=lambda pair:pair[0],reverse=True)]

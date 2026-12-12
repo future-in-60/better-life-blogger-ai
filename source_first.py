@@ -8,7 +8,9 @@ import research as r
 from quality import similar
 
 STATE=Path('checkpoint/source-first-v80.json')
-def institution(url): return '.'.join((urlsplit(url).hostname or '').split('.')[-2:])
+def institution(url):
+    host=urlsplit(url).hostname or ''
+    return '.'.join(host.split('.')[-3 if host.endswith(('.org.uk','.gov.au')) else -2:])
 def state():
     try: return json.loads(STATE.read_text())
     except (OSError,ValueError): return {}

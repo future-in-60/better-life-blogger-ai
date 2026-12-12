@@ -13,7 +13,12 @@ def get(url, **kw):
 
 def commons(params):
     return get(API,params={'action':'query','format':'json','formatversion':2,'prop':'imageinfo','iiprop':'url|extmetadata|mime|size','iiurlwidth':1200,**params}).json().get('query',{}).get('pages',[])
+staged=[]
+
+
 def candidates(query, diagnostics=None):
+    yield from (page for phrase,page in staged if phrase==query)
+
     diagnostics = diagnostics if diagnostics is not None else []
     try:
         r=get('https://api.openverse.org/v1/images/',params={'q':query,'license':'by,cc0','source':'wikimedia','category':'photograph','page_size':40})
@@ -163,7 +168,7 @@ def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(
         plans += [(q,i) for q in search_queries(title,t.get_text(' ',strip=True))]
     plans = [(q,i) for q,i in plans if 1<=len(q.split())<=3 and not re.search(r"\b(lives|overhauling|optimizing|aligning|habits)\b",q)]
     plans += [(q.split()[-1],i) for q,i in plans if len(q.split())>1]
-    plans=[(q,i%len(targets)) for i,q in enumerate(extra)]+plans
+    plans=[(q,i%len(targets)) for i,q in enumerate(list(extra)+[q for q,_ in staged])]+plans
     occupied=set()
     visual_checks=0
     batch=getattr(verifier,'batch',None)
