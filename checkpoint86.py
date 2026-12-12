@@ -121,6 +121,14 @@ def recover_run(run,generate):
     start_round=progress['round']
     while progress['stage']!='photos':
         while progress['pending']:
+            ids=progress['pending']
+            if (len(ids)==3 and ids==list(range(ids[0],ids[0]+3))
+                    and any('repeat' in b.lower() or 'repetitive' in b.lower() for b in progress['review']['blockers'])
+                    and all(n.name=='p' for j,n in enumerate(editorial83.blocks(editorial86.BeautifulSoup(progress['draft']['body'],'html.parser'))) if j in ids)):
+                progress['draft']=editorial86.repair_repetitions(generate,progress['draft'],evidence,ids)
+                progress['pending']=[]
+                save('editing')
+                break
             i=progress['pending'][0]
             progress['draft']=editorial86.patch_one(generate,progress['draft'],evidence,i,progress['review']['blockers'])
             progress['pending'].pop(0)

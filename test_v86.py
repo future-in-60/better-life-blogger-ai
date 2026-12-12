@@ -170,3 +170,13 @@ class Recovery(unittest.TestCase):
         self.assertIn(0,ed.local_checks(body,rows,True))
         self.assertFalse(ed.local_checks(body.replace('3 km','3 miles'),rows,True))
         self.assertNotEqual(ed.quantities('2 liters'),ed.quantities('2 gallons'))
+
+    def test_repeated_section(self):
+        rows=[dict(url=f'https://a{i}.edu/t',excerpt=text) for i,text in enumerate(['Use curtains','Reduce noise','Ask the doctor'])]
+        draft=dict(body='<p>Keep</p>'+'<p>repeat</p>'*3,question='sleep',evidence_log=[])
+        parts=[dict(text=e['excerpt'],source=i) for i,e in enumerate(rows)]
+        updated=editorial86.repair_repetitions(Mock(return_value=dict(parts=parts)),draft,rows,[1,2,3])
+        self.assertTrue(updated['body'].startswith('<p>Keep</p>'))
+        self.assertNotIn('repeat',updated['body'])
+        with self.assertRaises(ServicePaused):
+            editorial86.repair_repetitions(Mock(return_value=dict(parts=parts[:1]*3)),draft,rows,[1,2,3])
