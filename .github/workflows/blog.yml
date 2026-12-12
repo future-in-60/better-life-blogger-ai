@@ -16,6 +16,7 @@ on:
         required: false
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: blogger-ai
   cancel-in-progress: false
@@ -28,14 +29,8 @@ jobs:
       ALLOW_BLOGGER_WRITE: ${{ vars.ALLOW_BLOGGER_WRITE || 'false' }}
       DELIVERY: ${{ inputs.delivery }}
       ARTICLE_BRIEF: ${{ inputs.brief }}
-      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-      GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
-      BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
       GEMINI_DAILY_CAP: '400'
       GEMINI_RPM_CAP: '10'
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      IMAGE_REPO_TOKEN: ${{ inputs.delivery == 'draft' && secrets.IMAGE_REPO_TOKEN || '' }}
       GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
       SEARCH_CONSOLE_SITE: ${{ vars.SEARCH_CONSOLE_SITE }}
       GA4_PROPERTY_ID: ${{ vars.GA4_PROPERTY_ID }}
@@ -52,45 +47,20 @@ jobs:
       - uses: actions/cache/restore@v5
         with:
           path: checkpoint
-          key: blogger-auto-v82-${{ github.run_id }}-${{ github.run_attempt }}
+          key: blogger-auto-v83-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            blogger-auto-v82-
+            blogger-auto-v83-
 
-      - if: inputs.editor_mode == 'DIAGNOSE' && inputs.delivery == 'preview'
-        run: python readonly82.py
-      - if: inputs.editor_mode != 'DIAGNOSE' || inputs.delivery != 'preview'
-        run: python main.py
-      - if: always()
-        run: python diagnose_run.py output
-      - if: inputs.delivery == 'preview' && (inputs.editor_mode == 'WRITE' || inputs.editor_mode == 'AUTO')
-        run: python verify_preview.py output
+      - uses: actions/download-artifact@v6
+        with:
+          github-token: ${{ github.token }}
+          run-id: '48958089134'
+          name: article-preview
+          path: prior
+      - run: python migrate83.py
+      - run: python survey83.py
       - uses: actions/cache/save@v5
         if: always()
         with:
           path: checkpoint
-          key: blogger-auto-v82-${{ github.run_id }}-${{ github.run_attempt }}
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with:
-          name: article-preview
-          path: output/
-          if-no-files-found: ignore
-  inspect:
-    needs: article
-    if: inputs.editor_mode == 'AUTO' && inputs.delivery == 'preview'
-    permissions:
-      contents: read
-      actions: read
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v6
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ github.run_id }}
-          name: article-preview
-          path: exported
-      - run: pip install requests beautifulsoup4 Pillow
-      - run: python verify_preview.py exported
+          key: blogger-auto-v83-${{ github.run_id }}-${{ github.run_attempt }}

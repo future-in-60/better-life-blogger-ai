@@ -1,0 +1,73 @@
+{
+ "sky": [
+ "https://science.nasa.gov/solar-system/skywatching/stargazing-tips/",
+ "https://science.nasa.gov/solar-system/skywatching/",
+ "https://science.nasa.gov/solar-system/skywatching/night-sky-network/",
+ "https://www.nps.gov/subjects/nightskies/stargaze.htm",
+ "https://www.nps.gov/subjects/nightskies/stargazing.htm",
+ "https://www.nps.gov/jotr/planyourvisit/stargazing.htm",
+ "https://www.nps.gov/grca/planyourvisit/grand-canyon-night-skies.htm",
+ "https://www.nps.gov/thingstodo/stargazing.htm",
+ "https://www.blm.gov/programs/recreation/camping/stargazing",
+ "https://www.fs.usda.gov/visit/know-before-you-go/stargazing",
+ "https://www.weather.gov/fsd/astro",
+ "https://www.mass.gov/info-details/stargazing-in-massachusetts-state-parks",
+ "https://tpwd.texas.gov/state-parks/parks/things-to-do/stargazing",
+ "https://www.michigan.gov/dnr/places/state-parks/dark-sky-events",
+ "https://www.dnr.state.mn.us/state_parks/stargazing.html",
+ "https://www.si.edu/spotlight/astronomy",
+ "https://www.pa.gov/agencies/dcnr/recreation/what-to-do/stargazing.html"
+ ],
+ "sleep": [
+ "https://www.cdc.gov/sleep/about/index.html",
+ "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits",
+ "https://www.nia.nih.gov/health/sleep/good-nights-sleep",
+ "https://newsinhealth.nih.gov/2021/04/good-sleep-good-health",
+ "https://www.ninds.nih.gov/health-information/public-education/brain-basics/brain-basics-understanding-sleep",
+ "https://www.health.harvard.edu/newsletter_article/8-secrets-to-a-good-nights-sleep",
+ "https://www.va.gov/WHOLEHEALTHLIBRARY/tools/hints-for-encouraging-healthy-sleep.asp",
+ "https://www.va.gov/wholehealth/veteran-handouts/healthy-sleep.asp",
+ "https://www.health.mil/Military-Health-Topics/Total-Force-Fitness/Preventive-Health/Sleep",
+ "https://www.uhs.wisc.edu/medical/sleep/",
+ "https://studenthealth.ucsc.edu/health-promotion/other-health-topics/sleep.html",
+ "https://health.cornell.edu/resources/health-topics/sleep",
+ "https://www.nhlbi.nih.gov/health/sleep-deprivation",
+ "https://www.nichd.nih.gov/health/topics/sleep/conditioninfo/treatment",
+ "https://www.columbiadoctors.org/news/how-improve-your-sleep"
+ ],
+ "time": [
+ "https://academicsupport.uw.edu/study-skills/time-management/",
+ "https://lsc.cornell.edu/how-to-study/studying-for-and-taking-exams/the-five-day-study-plan/",
+ "https://learningcenter.unc.edu/tips-and-tools/studying-101-study-smarter-not-harder/",
+ "https://learningcenter.unc.edu/tips-and-tools/procrastination/",
+ "https://learningcenter.unc.edu/tips-and-tools/using-the-weekly-planner/",
+ "https://learningcenter.unc.edu/tips-and-tools/the-study-cycle/",
+ "https://learningcenter.unc.edu/tips-and-tools/using-planners/",
+ "https://www.csusm.edu/academicadvising/academic-success/time-management.html",
+ "https://www.dartmouth.edu/academic-skills/learning_resources/time_management/index.php",
+ "https://success.oregonstate.edu/learning/time-management",
+ "https://www.brown.edu/academics/college/support/academic-coaching/time-management",
+ "https://www.usu.edu/academic-support/time-management/",
+ "https://www.usu.edu/academic-support/time-management/time-management-strategies",
+ "https://mcgraw.princeton.edu/undergraduates/resources/resource-library/understanding-and-overcoming-procrastination"
+ ],
+ "family": [
+ "https://www.mass.gov/info-details/make-a-family-emergency-plan",
+ "https://www.seattle.gov/emergency-management/prepare/prepare-yourself",
+ "https://www.ready.gov/plan",
+ "https://www.oregon.gov/oem/hazardsprep/Pages/Individual-Preparedness.aspx",
+ "https://www.ready.gov/kids/make-a-plan",
+ "https://www.fema.gov/press-release/20210318/how-make-disaster-plan",
+ "https://www.cdc.gov/prepare-your-health/take-action/index.html"
+ ],
+ "heat": [
+ "https://www.ready.gov/heat",
+ "https://www.cdc.gov/heat-health/about/index.html",
+ "https://www.mass.gov/info-details/extreme-heat-safety-tips",
+ "https://www.weather.gov/safety/heat-during",
+ "https://www.nyc.gov/site/em/ready/extreme-heat.page",
+ "https://www.epa.gov/heatislands/what-you-can-do-reduce-heat-islands",
+ "https://www.seattle.gov/emergency-management/hazards/extreme-heat",
+ "https://www.cdc.gov/heat-health/prevention/index.html"
+ ]
+}
