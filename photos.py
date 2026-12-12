@@ -136,7 +136,7 @@ def add_photos(body,title,mode,planner=None,verifier=None):
         (r'backyard bird|bird feed|attract.*bird', ['bird feeder','bird feeding','bird bath','bird seed','backyard birds','birdfeeders']),
         (r'stud(y|ying)|exam\b', ['studying','students studying','library','notebook','flashcards','textbooks','student writing']),
         (r'child|toddler|parent', ['mother reading','father reading','reading together','mother playing','father playing','family playing','mother child','father child','parent child','mother daughter','father daughter','reading children','family reading','parents children','father son','mother son']),
-        (r'emergency|disaster', ['emergency kit','emergency supplies','bottled water','water bottles','first aid kit','flashlight','emergency radio'] if 'kit' in title.lower() or 'water' in title.lower() else ['family meeting','mobile phone','telephone','family talking','emergency phone','smartphone']),
+        (r'emergency|disaster', ['first aid kit','bottled water','water bottles','flashlight','emergency kit','emergency supplies','water container','emergency radio','water storage','portable radio'] if 'kit' in title.lower() or 'water' in title.lower() else ['family meeting','mobile phone','text messaging','family talking','emergency phone','smartphone','cell phone','evacuation sign','meeting point','evacuation route','family phone','emergency planning','phone call']),
         (r'smoke alarm|fire safety', ['smoke detector','smoke alarm','cooking','kitchen stove','stovetop']),
     ]:
         if re.search(pattern,title,re.I):

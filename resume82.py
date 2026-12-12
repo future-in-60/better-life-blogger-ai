@@ -38,26 +38,5 @@ def matching(question, evidence, rules):
     return {}
 
 
-def import_previous(folder):
-    # One-time migration from the failed photo verification, never a new brief.
-    def read(name):
-        return json.loads((folder/(name+'.json')).read_text())
-    selection=read('selection')
-    draft=read('write')
-    review=read('review')
-    evidence=read('evidence-checked')
-    if (not selection.get('automatic') or selection['question']!=draft['question']
-            or any(row.get('status')!='READY FOR REVIEW' or row.get('blockers') for row in (review,draft))
-            or read('quality')['blockers'] or read('run-info')['run_id']!='48909398360'):
-        raise ValueError('Prior draft not eligible')
-    record(selection['question'],'photos',evidence,draft,review,policy(selection))
-    print('::notice::Recovered approved manuscript awaiting photos')
-
-
 def policy(selection):
     return Path('editorial_prompt.txt').read_text()+'\nEditorial category: '+selection['category']+'. Reader task: '+(selection.get('intent') or selection['question'])+'. Begin with a concise, standalone answer. Use descriptive heading questions, local citations and a labeled hypothetical example. Reject duplicate search intent in previous previews.'
-
-
-if __name__=='__main__':
-    if not FILE.exists():
-        import_previous(Path('prior'))

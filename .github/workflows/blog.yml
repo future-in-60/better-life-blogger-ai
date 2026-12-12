@@ -16,7 +16,6 @@ on:
         required: false
 permissions:
   contents: read
-  actions: read
 concurrency:
   group: blogger-ai-${{ github.ref }}
   cancel-in-progress: false
@@ -57,15 +56,6 @@ jobs:
           restore-keys: |
             blogger-auto-v82-
 
-      - uses: actions/download-artifact@v6
-        if: inputs.editor_mode == 'AUTO' && inputs.delivery == 'preview'
-        with:
-          github-token: ${{ github.token }}
-          run-id: '48909398360'
-          name: article-preview
-          path: prior
-      - if: inputs.editor_mode == 'AUTO' && inputs.delivery == 'preview'
-        run: python resume82.py
       - if: inputs.editor_mode == 'DIAGNOSE' && inputs.delivery == 'preview'
         run: python readonly82.py
       - if: inputs.editor_mode != 'DIAGNOSE' || inputs.delivery != 'preview'
