@@ -73,3 +73,10 @@ jobs:
           name: article-preview
           path: output/
           if-no-files-found: ignore
+      - uses: actions/download-artifact@v6
+        if: inputs.editor_mode == 'AUTO' && inputs.delivery == 'preview'
+        with:
+          name: article-preview
+          path: exported
+      - if: inputs.editor_mode == 'AUTO' && inputs.delivery == 'preview'
+        run: python verify_preview.py exported

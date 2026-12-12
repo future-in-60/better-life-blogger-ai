@@ -22,6 +22,7 @@ summary = dict(
     cited=len({e['excerpt'] for e in read('write', {}).get('evidence_log', [])}),
     blockers=[str(x)[:150] for x in read('write', {}).get('blockers', [])[:2]],
     photo_rejections=read('photo-diagnostics', {}).get('rejection_counts', {}),
+    visual_calls=read("photo-diagnostics", {}).get("visual_calls"),
     visual_checks=read('photo-diagnostics', {}).get('visual_checks'),
     search_status=Counter(str(x.get('http_status')) for x in read('photo-diagnostics', {}).get('searches', [])),
     photo_errors=read('photo-diagnostics', {}).get('errors', [])[:1],

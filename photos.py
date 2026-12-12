@@ -146,45 +146,85 @@ def add_photos(body,title,mode,planner=None,verifier=None):
         plans += [(q,i) for q in search_queries(title,t.get_text(' ',strip=True))]
     plans = [(q,i) for q,i in plans if 1<=len(q.split())<=3 and not re.search(r"\b(lives|overhauling|optimizing|aligning|habits)\b",q)]
     plans += [(q.split()[-1],i) for q,i in plans if len(q.split())>1]
-    occupied=set(); visual_checks=0
+    occupied=set()
+    visual_checks=0
+    batch=getattr(verifier,'batch',None)
+    pending=[]
+    fingerprints=set()
+
+    def flush():
+        nonlocal visual_checks
+        if not pending:
+            return
+        visual_checks+=len(pending) if verifier else 0
+        inputs=[(data,query) for data,query,*_ in pending]
+        try:
+            if batch:
+                approved=batch(inputs,title)
+            else:
+                approved={i for i,(data,q) in enumerate(inputs) if not verifier or verifier(data,title,q) is True}
+        except Exception as e:
+            errors.append({'stage':'visual_review','error':type(e).__name__,'code':getattr(e,'code',None)})
+            approved=set()
+        for i,(data,query,section,m,digest,key) in enumerate(pending):
+            if len(records)>=3:
+                break
+            if i not in approved:
+                rejected.append(dict(query=query,title=m['title'],reason='visual_review_rejected'))
+                continue
+            try:
+                src=store(data,mode)
+            except (requests.RequestException,ValueError,OSError,KeyError) as e:
+                errors.append(dict(stage='store',error=type(e).__name__))
+                continue
+            used.update((m['source'],digest,key)); m['src']=src; m['query']=query; m['sha256']=digest; m['visual_approved']=bool(verifier)
+            slot=section if section not in occupied else next((i for i in range(len(targets)) if i not in occupied),0)
+            occupied.add(slot); target=targets[slot]; m['section']=target.get_text(' ',strip=True) if target else 'intro'; records.append(m)
+            fig=soup.new_tag('figure'); img=soup.new_tag('img',src=src,alt=m['title'].rsplit('.',1)[0],style='max-width:100%;height:auto',decoding='async'); img['loading']='lazy' if target else 'eager'; fig.append(img)
+            cap=soup.new_tag('figcaption'); a=soup.new_tag('a',href=m['source']); a.string=m['title']; cap.append(a); cap.append(' — '+(m['attribution'] or m['author'])+' · '); a=soup.new_tag('a',href=m['license']); a.string='License'; cap.append(a); cap.append(' · Resized and converted to WebP.'); fig.append(cap)
+            if target: target.insert_after(fig)
+            else: soup.insert(0,fig)
+        pending.clear()
+
     for query,section in plans:
-        if len(records)>=3 or len(queried)>=16 or (verifier and visual_checks>=9): break
-        if query in queried: continue
+        if len(records)>=3 or len(queried)>=16 or visual_checks>=12:
+            break
+        if query in queried:
+            continue
         queried.add(query)
+        before=len(pending)
         try:
             for page in candidates(query,searches):
-                if verifier and visual_checks>=9: break
-                name=page.get('title',''); key=page.get('pageid') or name.casefold()
-                if (key,query) in seen or key in used: continue
+                name=page.get('title','')
+                key=page.get('pageid') or name.casefold()
+                if (key,query) in seen or key in used:
+                    continue
                 seen.add((key,query))
                 m,reason=inspect_metadata(page)
-                if not reason and not relevant(query,m): reason='keyword_relevance'
+                if not reason and not relevant(query,m):
+                    reason='keyword_relevance'
                 if reason:
-                    rejected.append({'query':query,'title':name,'reason':reason,'license_url':(page.get('imageinfo') or [{}])[0].get('extmetadata',{}).get('LicenseUrl',{}).get('value',''),'license_short_name':(page.get('imageinfo') or [{}])[0].get('extmetadata',{}).get('LicenseShortName',{}).get('value','')}); continue
+                    rejected.append(dict(query=query,title=name,reason=reason))
+                    continue
                 try:
-                    data=download(m); digest=hashlib.sha256(data).hexdigest()
-                    if digest in used or m['source'] in used:
-                        rejected.append({'query':query,'title':name,'reason':'duplicate_content'}); continue
-                    if verifier:
-                        if visual_checks>=9: continue
-                        visual_checks+=1
-                        try: approved=verifier(data,title,query)
-                        except Exception as e:
-                            errors.append({'stage':'visual_review','error':type(e).__name__}); continue
-                        if approved is not True:
-                            rejected.append({'query':query,'title':name,'reason':'visual_review_rejected'}); continue
-                    src=store(data,mode)
+                    data=download(m)
                 except (requests.RequestException,ValueError,OSError,KeyError) as e:
-                    errors.append({'query':query,'title':name,'stage':'download_or_store','error':type(e).__name__,'http_status':getattr(getattr(e,'response',None),'status_code',None)}); continue
-                used.update((m['source'],digest,key)); m['src']=src; m['query']=query; m['sha256']=digest; m['visual_approved']=bool(verifier)
-                slot=section if section not in occupied else next((i for i in range(len(targets)) if i not in occupied),0)
-                occupied.add(slot); target=targets[slot]; m['section']=target.get_text(' ',strip=True) if target else 'intro'; records.append(m)
-                fig=soup.new_tag('figure'); img=soup.new_tag('img',src=src,alt=m['title'].rsplit('.',1)[0],style='max-width:100%;height:auto',decoding='async'); img['loading']='lazy' if target else 'eager'; fig.append(img)
-                cap=soup.new_tag('figcaption'); a=soup.new_tag('a',href=m['source']); a.string=m['title']; cap.append(a); cap.append(' — '+(m['attribution'] or m['author'])+' · '); a=soup.new_tag('a',href=m['license']); a.string='License'; cap.append(a); cap.append(' · Resized and converted to WebP.'); fig.append(cap)
-                if target: target.insert_after(fig)
-                else: soup.insert(0,fig)
-                break
-        except (requests.RequestException,ValueError,OSError,KeyError,TypeError) as e: errors.append({'query':query,'stage':'search','error':type(e).__name__})
+                    errors.append(dict(query=query,stage='download',error=type(e).__name__))
+                    continue
+                digest=hashlib.sha256(data).hexdigest()
+                if digest in fingerprints or m['source'] in fingerprints:
+                    rejected.append(dict(query=query,title=name,reason='duplicate_content'))
+                    continue
+                fingerprints.update((digest,m['source']))
+                pending.append((data,query,section,m,digest,key))
+                if not batch or len(pending)>=6:
+                    flush()
+                    break
+                if len(pending)-before>=2:
+                    break
+        except (requests.RequestException,ValueError,OSError,KeyError,TypeError) as e:
+            errors.append(dict(query=query,stage='search',error=type(e).__name__))
+    flush()
     os.makedirs('output',exist_ok=True)
-    with open('output/photo-diagnostics.json','w') as f: json.dump({'photos':records,'errors':errors,'searches':searches,'rejected':rejected,'rejection_counts':dict(Counter(x['reason'] for x in rejected)),'visual_checks':visual_checks,'visual_review_enabled':bool(verifier),'unique_candidates':len({key for key,query in seen}),'unique_queries':len(queried),'manual_rights_review_required':True},f,indent=2,ensure_ascii=False)
+    with open('output/photo-diagnostics.json','w') as f: json.dump({'photos':records,'errors':errors,'searches':searches,'rejected':rejected,'rejection_counts':dict(Counter(x['reason'] for x in rejected)),'visual_calls':getattr(batch,'calls',visual_checks),'visual_checks':visual_checks,'visual_review_enabled':bool(verifier),'unique_candidates':len({key for key,query in seen}),'unique_queries':len(queried),'manual_rights_review_required':True},f,indent=2,ensure_ascii=False)
     return str(soup),len(records)
