@@ -107,5 +107,82 @@
     "https://www.va.gov/WHOLEHEALTH/ProfessionalResources/FamilyFriendsCoworkers.asp",
     "https://www.hhs.gov/sites/default/files/surgeon-general-social-connection-advisory.pdf",
     "https://www.nia.nih.gov/health/healthy-aging/participating-activities-you-enjoy-you-age"
+  ],
+  "flood": [
+    "https://www.ready.gov/floods",
+    "https://www.weather.gov/safety/flood",
+    "https://www.mass.gov/info-details/flood-safety-tips",
+    "https://www.cdc.gov/floods/safety/index.html",
+    "https://www.epa.gov/flooded-homes",
+    "https://www.weather.gov/safety/flood-during",
+    "https://www.weather.gov/safety/flood-before",
+    "https://www.weather.gov/safety/flood-after",
+    "https://www.fema.gov/floods",
+    "https://www.cdc.gov/floods/about/index.html",
+    "https://www.nyc.gov/site/em/ready/flooding.page",
+    "https://www.weather.gov/safety/flood-turn-around-dont-drown"
+  ],
+  "winter": [
+    "https://www.ready.gov/winter-weather",
+    "https://www.weather.gov/safety/winter-before",
+    "https://www.mass.gov/info-details/winter-storm-safety-tips",
+    "https://www.cdc.gov/winter-weather/safety/index.html",
+    "https://www.nhtsa.gov/winter-driving-tips",
+    "https://www.weather.gov/safety/winter-during",
+    "https://www.nyc.gov/site/em/ready/winter-weather.page",
+    "https://www.weather.gov/safety/winter",
+    "https://www.cdc.gov/winter-weather/about/index.html"
+  ],
+  "walking": [
+    "https://www.niddk.nih.gov/health-information/weight-management/walking-step-right-direction",
+    "https://www.cdc.gov/physical-activity/php/about/index.html",
+    "https://www.nhlbi.nih.gov/health/heart-healthy-living/physical-activity",
+    "https://www.nia.nih.gov/health/exercise-and-physical-activity/how-start-exercising-and-stick-it",
+    "https://www.health.harvard.edu/exercise-and-fitness/walking-your-steps-to-health",
+    "https://www.cdc.gov/physical-activity/php/strategies/increasing-physical-activity.html",
+    "https://www.niddk.nih.gov/health-information/weight-management/staying-active-any-size",
+    "https://www.cdc.gov/physical-activity-basics/adding-adults/index.html",
+    "https://www.cdc.gov/physical-activity-basics/overcoming-barriers/index.html",
+    "https://www.nhlbi.nih.gov/health/heart/physical-activity/getting-started",
+    "https://www.nhlbi.nih.gov/health/physical-activity/getting-started",
+    "https://www.nia.nih.gov/health/exercise-and-physical-activity/staying-motivated-exercise-tips-older-adults",
+    "https://health.gov/moveyourway/activity-planner"
+  ],
+  "stress": [
+    "https://www.nimh.nih.gov/health/topics/caring-for-your-mental-health",
+    "https://www.cdc.gov/mental-health/living-with/index.html",
+    "https://www.nccih.nih.gov/health/stress",
+    "https://www.samhsa.gov/mental-health/what-is-mental-health/how-to-cope",
+    "https://medlineplus.gov/howtoimprovementalhealth.html",
+    "https://www.nimh.nih.gov/health/publications/so-stressed-out-fact-sheet",
+    "https://www.cdc.gov/mental-health/living-with/coping-with-stress/index.html",
+    "https://www.nhlbi.nih.gov/health/heart-healthy-living/manage-stress",
+    "https://www.nih.gov/health-information/emotional-wellness-toolkit",
+    "https://www.nccih.nih.gov/health/relaxation-techniques-what-you-need-to-know",
+    "https://www.nimh.nih.gov/health/publications/my-mental-health-do-i-need-help"
+  ],
+  "support": [
+    "https://www.samhsa.gov/mental-health/what-is-mental-health/how-to-talk-to-someone",
+    "https://www.nimh.nih.gov/health/publications/5-action-steps-for-helping-someone-in-emotional-pain",
+    "https://www.cdc.gov/mental-health/living-with/index.html",
+    "https://www.va.gov/REACH/family-friends/",
+    "https://www.nimh.nih.gov/health/topics/caring-for-your-mental-health",
+    "https://www.samhsa.gov/find-support/helping-someone",
+    "https://www.cdc.gov/howrightnow/talk/index.html",
+    "https://www.nimh.nih.gov/health/find-help",
+    "https://www.samhsa.gov/find-support/helping-someone/how-to-talk-to-someone",
+    "https://www.nimh.nih.gov/health/publications/frequently-asked-questions-about-suicide"
+  ],
+  "children": [
+    "https://www.ready.gov/kids/helping-children-cope",
+    "https://www.cdc.gov/children-and-school-preparedness/emergency-preparedness/helping-children-cope.html",
+    "https://www.nimh.nih.gov/health/publications/helping-children-and-adolescents-cope-with-disasters-and-other-traumatic-events",
+    "https://www.samhsa.gov/mental-health/disaster-preparedness/helping-children-cope",
+    "https://www.ptsd.va.gov/understand/what/children_cope.asp",
+    "https://www.ready.gov/kids/make-a-plan",
+    "https://www.fema.gov/emergency-managers/individuals-communities/children",
+    "https://www.nimh.nih.gov/health/topics/coping-with-traumatic-events",
+    "https://www.cdc.gov/children-and-school-preparedness/about/index.html",
+    "https://www.samhsa.gov/sites/default/files/parent-guidelines-helping-children-after-disaster.pdf"
   ]
 }

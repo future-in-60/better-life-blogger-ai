@@ -1,5 +1,41 @@
 [
   {
+    "guide": "children",
+    "category": "Relationships",
+    "question": "How can parents help children feel supported before and after a natural disaster?",
+    "intent": "Talk about fears, prepare children together, restore routines and recognize when a child needs additional support."
+  },
+  {
+    "guide": "support",
+    "category": "Relationships",
+    "question": "How can you listen to a friend who is struggling and help them find mental health support?",
+    "intent": "Start a respectful conversation, offer practical help, follow up and recognize urgent situations."
+  },
+  {
+    "guide": "stress",
+    "category": "Personal Growth",
+    "question": "How can adults build everyday coping skills for stress and recognize when to ask for help?",
+    "intent": "Identify manageable habits and support options, distinguish ordinary coping strategies from professional care."
+  },
+  {
+    "guide": "walking",
+    "category": "Personal Growth",
+    "question": "How can a beginner make walking a regular habit and stay motivated through everyday setbacks?",
+    "intent": "Set a realistic goal, start gradually, track progress and connect walking to daily routines."
+  },
+  {
+    "guide": "winter",
+    "category": "Lifestyle",
+    "question": "How can you prepare your home and car for a winter storm and stay safe when snow arrives?",
+    "intent": "Choose preparations for snow, safe home heating and decisions about travel."
+  },
+  {
+    "guide": "flood",
+    "category": "Lifestyle",
+    "question": "What should you do before, during and after a flood to stay safe at home and on the road?",
+    "intent": "Recognize alerts, choose when to leave, avoid floodwater and return safely."
+  },
+  {
     "guide": "social",
     "category": "Relationships",
     "question": "How can adults build stronger friendships and stay connected when everyday life gets busy?",
