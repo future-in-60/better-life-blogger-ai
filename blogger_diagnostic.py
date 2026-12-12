@@ -27,7 +27,7 @@ def diagnose(token, blog, save, probe=False, client_id=None):
     if ok: checks['user']['identified']=bool(d.get('id'))
     ok,d=call('blogs','GET',API+'/users/self/blogs',headers=h,params={'fetchUserInfo':'true'})
     if ok:
-        items=d.get('items',[]); checks['blogs']['count']=len(items); checks['blogs']['target_found']=any(str(x.get('id'))==blog for x in items)
+        items=[x.get('blog',x) for x in d.get('blogUserInfos',d.get('items',[]))]; checks['blogs']['count']=len(items); checks['blogs']['target_found']=any(str(x.get('id'))==blog for x in items)
     ok,d=call('blog_admin','GET',base,headers=h,params={'view':'ADMIN'})
     ok,d=call('blog_user_info','GET',API+'/users/self/blogs/'+blog,headers=h)
     if ok: checks['blog_user_info']['role']=d.get('blog_user_info',d.get('blogUserInfo',{})).get('role')
