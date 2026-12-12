@@ -161,3 +161,16 @@ def client():
     from google.genai import types
     return genai.Client(api_key=os.environ['GEMINI_API_KEY'],
                          http_options=types.HttpOptions(retry_options=types.HttpRetryOptions(attempts=1)))
+
+
+def reconcile():
+    # Two legacy qualification requests ran before cache restore. Account for
+    # them once and only on the Pacific date of the corresponding Actions runs.
+    with locked():
+        state=read()
+        if state['day']=='2026-12-12' and 'pre_restore_qualifications' not in state:
+            state['pre_restore_qualifications']=['48959474443','48959566439']
+            state['stages']['pre_restore_qualifications']=2
+            models=state.setdefault('models',{})
+            models[BACKUP]=models.get(BACKUP,0)+2
+            save(state)

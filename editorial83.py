@@ -63,8 +63,12 @@ def review(generate, rules, result, evidence, existing, prior=None):
     nodes=blocks(BeautifulSoup(body,'html.parser'))
     sensitive=bool(SENSITIVE.search(result['title']+' '+result['question']))
     local=local_checks(body,result['evidence_log'],sensitive)
+    # Send each excerpt once. Keep the original claim-to-evidence mapping.
+    ids={(e['url'],e['excerpt']):i for i,e in enumerate(evidence)}
+    claims=[dict(claim=c['claim'],id=ids.get((c['url'],c['excerpt']))) for c in result['evidence_log']]
     data=dict(blocks=dict(enumerate(map(str,nodes))),title=result['title'],question=result['question'],
-              sources=evidence,claims=result['evidence_log'],existing=existing,
+              sources=dict(enumerate(evidence)),claims=claims,
+              existing=[{'title':x.get('title'),'excerpt':x.get('excerpt','')[:250]} for x in existing],
               earlier_concerns=(prior or {}).get('blockers',[]),local=local)
     instruction="""
 Independently audit EVERY numbered block against the supplied exact sources and claim log.

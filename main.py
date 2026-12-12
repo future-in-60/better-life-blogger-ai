@@ -120,7 +120,8 @@ def main():
     if delivery not in ('preview','draft'): raise ValueError('Invalid delivery')
     if mode=='AUTO':
         budget82.check()
-        if os.getenv('VERIFY_BACKUP')=='true':
+        if delivery=='preview' and os.getenv('VERIFY_BACKUP')=='true':
+            budget82.reconcile()
             standby83.qualify()
     resumed={}
     if mode=='RESEARCH_TEST':

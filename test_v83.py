@@ -42,3 +42,28 @@ class Controls(unittest.TestCase):
         from response_guard import normalize,InvalidResponse
         with self.assertRaises(InvalidResponse):
             normalize('{"status":"HOLD","blockers":["x"],"rejected":[true]}','block_review')
+
+    def test_review_cannot_switch_models(self):
+        import standby83
+        backup=Mock()
+        with self.assertRaises(ServicePaused):
+            standby83.fallback('block_review',backup)
+        backup.assert_not_called()
+
+    def test_trigger_after_third_503(self):
+        err=RuntimeError()
+        err.code=503
+        primary=Mock(side_effect=err)
+        backup=Mock(return_value='ok')
+        result=retry(primary,lambda _:None,lambda _:None,fallback=backup)
+        self.assertEqual(result,'ok')
+        self.assertEqual(primary.call_count,3)
+        backup.assert_called_once()
+
+    def test_quota_cannot_switch_models(self):
+        err=RuntimeError('RequestsPerDay')
+        err.code=429
+        backup=Mock()
+        with self.assertRaises(RuntimeError):
+            retry(Mock(side_effect=err),lambda _:None,lambda _:None,fallback=backup)
+        backup.assert_not_called()

@@ -28,16 +28,9 @@ jobs:
       ALLOW_BLOGGER_WRITE: ${{ vars.ALLOW_BLOGGER_WRITE || 'false' }}
       DELIVERY: ${{ inputs.delivery }}
       ARTICLE_BRIEF: ${{ inputs.brief }}
-      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-      GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
-      BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
       GEMINI_DAILY_CAP: '400'
       GEMINI_RPM_CAP: '10'
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      IMAGE_REPO_TOKEN: ${{ inputs.delivery == 'draft' && secrets.IMAGE_REPO_TOKEN || '' }}
       GEMINI_MODEL: gemini-3.5-flash-lite
-      VERIFY_BACKUP: 'true'
       SEARCH_CONSOLE_SITE: ${{ vars.SEARCH_CONSOLE_SITE }}
       GA4_PROPERTY_ID: ${{ vars.GA4_PROPERTY_ID }}
     steps:
@@ -48,7 +41,11 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m py_compile main.py insights.py research.py photos.py blogger_diagnostic.py evidence_gate.py source_first.py engine8.py
-      - run: python -m unittest -v
+      - run: |
+          mkdir -p "$RUNNER_TEMP/offline"
+          cd "$RUNNER_TEMP/offline"
+          cp "$GITHUB_WORKSPACE"/*.py "$GITHUB_WORKSPACE"/*.json "$GITHUB_WORKSPACE"/*.txt .
+          python -m unittest -v
       - run: rm -rf output
       - uses: actions/cache/restore@v5
         with:
@@ -58,8 +55,21 @@ jobs:
             blogger-auto-v83-
 
       - if: inputs.editor_mode == 'DIAGNOSE' && inputs.delivery == 'preview'
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
         run: python readonly82.py
       - if: inputs.editor_mode != 'DIAGNOSE' || inputs.delivery != 'preview'
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          IMAGE_REPO_TOKEN: ${{ inputs.delivery == 'draft' && secrets.IMAGE_REPO_TOKEN || '' }}
+          VERIFY_BACKUP: 'true'
         run: python main.py
       - if: always()
         run: python diagnose_run.py output

@@ -205,3 +205,18 @@ class Budget(unittest.TestCase):
         b.invoke('qualification',lambda:'ok',model_id=b.BACKUP)
         self.assertGreaterEqual(self.clock-t,6)
         self.assertEqual(b.read()['models'],{b.PRIMARY:1,b.BACKUP:1})
+
+    def test_backup_calls_limited_and_shared(self):
+        for _ in range(5):
+            b.invoke('body',lambda:1,model_id=b.BACKUP)
+        with self.assertRaises(b.QuotaStop):
+            b.invoke('body',self.fail,model_id=b.BACKUP)
+        b.invoke('review',lambda:1)
+        self.assertEqual(b.read()['run_calls'],6)
+        self.assertEqual(b.read()['models'],{b.PRIMARY:1,b.BACKUP:5})
+
+    def test_reconciliation_idempotent(self):
+        with patch('budget82.today',return_value='2026-12-12'):
+            b.reconcile()
+            b.reconcile()
+            self.assertEqual(b.read()['models'][b.BACKUP],2)
