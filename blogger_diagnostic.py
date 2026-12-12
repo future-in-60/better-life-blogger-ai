@@ -24,7 +24,7 @@ def diagnose(token, blog, save, probe=False, client_id=None):
         audience=d.get('aud') or d.get('issued_to') or d.get('azp')
         checks['token_scope']['client_matches']=audience==client_id if audience and client_id else None
     ok,d=call('user','GET',API+'/users/self',headers=h)
-    if ok: checks['user']['id']=d.get('id')
+    if ok: checks['user']['identified']=bool(d.get('id'))
     ok,d=call('blogs','GET',API+'/users/self/blogs',headers=h,params={'fetchUserInfo':'true'})
     if ok:
         items=d.get('items',[]); checks['blogs']['count']=len(items); checks['blogs']['target_found']=any(str(x.get('id'))==blog for x in items)

@@ -20,6 +20,13 @@ concurrency:
   group: blogger-ai
   cancel-in-progress: false
 jobs:
+  probe:
+    if: inputs.editor_mode == 'DIAGNOSE'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install requests beautifulsoup4 pypdf
+      - run: python probe82.py
   article:
     runs-on: ubuntu-latest
     timeout-minutes: 55
@@ -49,11 +56,14 @@ jobs:
       - uses: actions/cache/restore@v5
         with:
           path: checkpoint
-          key: blogger-test-v81-${{ github.run_id }}
+          key: blogger-auto-v82-${{ github.run_id }}
           restore-keys: |
-            blogger-test-v81-
+            blogger-auto-v82-
 
-      - run: python main.py
+      - if: inputs.editor_mode == 'DIAGNOSE' && inputs.delivery == 'preview'
+        run: python readonly82.py
+      - if: inputs.editor_mode != 'DIAGNOSE' || inputs.delivery != 'preview'
+        run: python main.py
       - if: always()
         run: python diagnose_run.py output
       - if: inputs.delivery == 'preview' && (inputs.editor_mode == 'WRITE' || inputs.editor_mode == 'AUTO')
@@ -62,7 +72,7 @@ jobs:
         if: always()
         with:
           path: checkpoint
-          key: blogger-test-v81-${{ github.run_id }}
+          key: blogger-auto-v82-${{ github.run_id }}
       - uses: actions/upload-artifact@v6
         if: always()
         with:
