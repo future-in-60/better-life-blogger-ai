@@ -12,7 +12,17 @@ def retry(call, record, sleep=time.sleep):
 def cached(stage,prompt,model,call):
     key=hashlib.sha256(json.dumps([stage,prompt,model,'6.2']).encode()).hexdigest()
     p=Path('checkpoint')/(key+'.json')
-    if p.exists(): return json.loads(p.read_text())
-    value=call(); p.parent.mkdir(exist_ok=True)
+    # Never replay a HOLD indefinitely. Bound the lifetime of successful model decisions too.
+    if p.exists() and time.time()-p.stat().st_mtime < 7*86400:
+        try:
+            value=json.loads(p.read_text())
+            if value.get('status','READY FOR REVIEW')=='READY FOR REVIEW' and not value.get('blockers'):
+                return value
+        except (OSError,ValueError,AttributeError):
+            pass
+    value=call()
+    if value.get('status','READY FOR REVIEW')!='READY FOR REVIEW' or value.get('blockers'):
+        return value
+    p.parent.mkdir(exist_ok=True)
     tmp=p.with_suffix('.tmp'); tmp.write_text(json.dumps(value,ensure_ascii=False)); tmp.replace(p)
     return value

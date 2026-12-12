@@ -1,0 +1,66 @@
+"""Validate the delivered artifact as a reader receives it, including local images."""
+import hashlib
+import json
+import re
+from pathlib import Path
+
+from bs4 import BeautifulSoup
+from PIL import Image
+
+from photos import canonical_license, trusted_https
+from quality import audit
+from research import allowed, sufficient
+from source_first import institution
+
+
+def verify(root):
+    def read(name):
+        return json.loads((root / (name + '.json')).read_text())
+
+    def require(condition, message):
+        if not condition:
+            raise ValueError(message)
+
+    delivery = read('delivery')
+    require(delivery['status'] == 'PREVIEW READY' and delivery['blogger_write_attempted'] is False, 'Preview only')
+    soup = BeautifulSoup((root / 'article.html').read_text(), 'html.parser')
+    require(soup.html['lang']=='en' and soup.title.string == soup.h1.get_text() == delivery['title'], 'Title or language mismatch')
+    require(soup.select_one('meta[name=description]')['content'] == delivery['description'], 'Missing description')
+    article = soup.article
+    images = article.select('figure img')
+    records = read('photo-diagnostics')
+    require(records['visual_review_enabled'] and len(images)==len(records['photos'])==3, 'Expected three reviewed photos')
+    hashes = set()
+    for photo in records['photos']:
+        name = photo['src']
+        require(re.fullmatch('[a-f0-9]{24}\\.webp', name), 'Unsafe filename')
+        path = root / name
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        require(digest[:24] == name[:24] and digest not in hashes, 'Photo checksum or duplicate')
+        hashes.add(digest)
+        with Image.open(path) as image:
+            require(image.format=='WEBP', 'Unexpected image format')
+            image.verify()
+        img = article.find('img', src=name)
+        require(img and img.get('alt'), 'Missing accessible image')
+        links = {a.get('href') for a in img.parent.select('figcaption a')}
+        require(photo['license'] in links and canonical_license(photo['license']) == photo['license'], 'Invalid license')
+        require(photo['source'] in links and trusted_https(photo['source'],'commons.wikimedia.org'), 'Invalid attribution link')
+        require((photo['attribution'] or photo['author']) in img.parent.get_text(), 'Missing author')
+    for tag in article.select('figure, h1'):
+        tag.decompose()
+    cited = read('write')['evidence_log']
+    verified = read('evidence-checked')
+    require(sufficient(cited) and sufficient(verified), 'Insufficient evidence')
+    for c in cited:
+        require(allowed(c['url']) and article.find('a', href=c['url']), 'Missing institutional citation')
+        require(any(c['url']==e['url'] and c['excerpt']==e['excerpt'] for e in verified), 'Unknown excerpt')
+    result = audit(str(article), cited)
+    require(not result['blockers'] and read('review')['status']=='READY FOR REVIEW', 'Editorial checks failed')
+    return dict(words=result['words'], photos=len(hashes), institutions=sorted({institution(e['url']) for e in cited}),
+                title=delivery['title'], evidence=len(verified), cited=len({c['excerpt'] for c in cited}))
+
+
+if __name__ == '__main__':
+    import sys
+    print('::notice::'+json.dumps(verify(Path(sys.argv[1]))))

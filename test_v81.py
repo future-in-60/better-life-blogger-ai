@@ -42,3 +42,11 @@ class Reliability(unittest.TestCase):
 
     def test_upper_limit(self):
         self.assertIn('Article above 1200 words', quality.audit('word '*1201, [])['blockers'])
+
+    def test_hold_not_replayed(self):
+        from resilience import cached
+        with tempfile.TemporaryDirectory() as folder, patch('resilience.Path', return_value=Path(folder)):
+            self.assertEqual(cached('review','p','m',lambda: {'status':'HOLD'})['status'], 'HOLD')
+            ready = {'status':'READY FOR REVIEW'}
+            self.assertEqual(cached('review','p','m',lambda: ready), ready)
+            self.assertEqual(cached('review','p','m',lambda: self.fail('cache miss')), ready)

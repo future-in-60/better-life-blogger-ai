@@ -1,3 +1,15 @@
+# Better Life Blogger AI V8.1 — test branch
+
+Use **AUTO** with **preview** for automatic topic selection or **WRITE** with **preview** and an English question. The artifact is named `article-preview`. Extract the whole archive before opening `article.html` so the local WebP files resolve. No public publishing is supported.
+
+* `official_sources.json` records runner reachability, with probe run IDs. Reachability alone never counts as evidence. The approved registry in `checkpoint/approved-v81.json` is keyed by question, URL, extracted document, audit version and model. Live fetch and exact block checks still apply on cache hits.
+* Automatic selection interleaves categories and considers the last 20 categorized entries. A category without adequate sources can be skipped. Explicit questions do not switch topics.
+* The writer divides the draft into complementary parts, tracks distinct evidence IDs and submits the combined text for review. Publication remains a human decision. HOLD fails the article workflow. Inspect research-diagnostics, write, quality, review and photo-diagnostics in the artifact.
+* The body target excludes title and photo credits. Verify exported previews with `python verify_preview.py path/to/extracted/artifact`. Rights checks cover explicit Commons CC BY or CC0 metadata and visible credit. Check attribution, depicted people and third-party rights manually before use.
+* Run `python -m pip install -r requirements.txt` followed by `python -m unittest -v` for offline regression tests. Never commit credentials, artifacts or checkpoints.
+
+## Historical release notes
+
 # Better Life Blogger AI V5.1
 Replace repository files including .github/workflows/blog.yml. Keep existing secrets. Run AUTO + draft for automatic question selection, public source discovery, literal excerpt checks, writing, editorial review and draft delivery. PLAN, WRITE and REVIEW remain available. WRITE accepts a question. HOLD means no draft was created; inspect write.json and evidence-checked.json. No public publishing or schedule is enabled. Crossref discovery and institutional HTML retrieval require no new key; availability and coverage vary. AI source suggestions are unverified leads until fetched. Exact excerpt matching and AI review are not proof of entailment. Original title graphics only, not stock photos. Search Console and GA4 variables are optional; no search volume estimates. Preview does not upload images. Blogger slug and search description are suggestions in write.json, not set through the API. Human review required. Never commit secrets.
 

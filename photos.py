@@ -118,6 +118,17 @@ def add_photos(body,title,mode,planner=None,verifier=None):
                 q=item.get('query',''); section=item.get('section',0)
                 if isinstance(q,str) and re.fullmatch(r'[A-Za-z][A-Za-z -]{2,50}',q) and 1<=len(q.split())<=3 and type(section) is int and 0<=section<len(targets): plans.append((q.lower(),section))
         except Exception as e: errors.append({'stage':'query_plan','error':type(e).__name__})
+    # Broad Commons collection terms complement specific model phrases.
+    subjects = []
+    if re.search(r'\b(seedlings?|seeds?|sowing|germination)\b',title,re.I):
+        subjects = ['seedlings','tomato seedlings','seedling','germination','seed trays','sprouting','seedling tray','seed starting']
+    elif re.search(r'\b(garden|gardening|vegetables?)\b',title,re.I):
+        subjects = ['vegetable garden','raised beds','vegetable gardening','vegetable patch','kitchen garden','garden beds']
+        if 'container' in title.lower():
+            subjects = ['container garden','potted tomatoes','balcony garden','tomato plant','flower pots'] + subjects
+    elif re.search(r'compost',title,re.I):
+        subjects = ['compost','compost bin','compost pile','composting','compost heap']
+    plans = [(q, i%len(targets)) for i,q in enumerate(subjects)] + plans
     plans += [(q,0) for q in search_queries(title)]
     if re.search(r'sleep|bedtime',title,re.I): plans = [(q,0) for q in ['alarm clock','bedroom','bedside lamp','bedroom curtains','sleeping']]+plans
     for i,t in enumerate(targets[1:],1):
@@ -126,7 +137,7 @@ def add_photos(body,title,mode,planner=None,verifier=None):
     plans += [(q.split()[-1],i) for q,i in plans if len(q.split())>1]
     occupied=set(); visual_checks=0
     for query,section in plans:
-        if len(records)>=3 or len(queried)>=12 or (verifier and visual_checks>=9): break
+        if len(records)>=3 or len(queried)>=16 or (verifier and visual_checks>=9): break
         if query in queried: continue
         queried.add(query)
         try:
