@@ -78,6 +78,10 @@ Check direct answer, duplicate intent, English clarity, useful original example 
         instruction+="""
 High-risk editorial review. Check each safety or health recommendation against cited primary institutional guidance. Reject any extrapolated time, temperature, threshold, unit conversion, individualized medical advice, omitted contraindication, conflicting guidance, unstated exception or change in population. Reject unlinked safety instructions. If uncertain, HOLD.
 """
+    if 'power outage' in result['question'].lower():
+        instruction+="""
+Recheck previous rejection history against the CURRENT text even if the block numbers changed. Check CDC duration claims against the actual linked excerpt, community ice supply speculation, exceptions about ice crystals, and claims about continuous backup power. Verify every claim-to-excerpt pairing and descriptive link. Reject unsupported claims, incorrect source attribution and stale evidence entries. Do not require previously removed examples to be restored.
+"""
     response=generate(rules+instruction+json.dumps(data),'block_review')
     ids=set(response['rejected'])
     if any(i<0 or i>=len(nodes) for i in ids):

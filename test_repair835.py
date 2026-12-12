@@ -70,3 +70,12 @@ class Repairs(unittest.TestCase):
         self.assertEqual(result['body'].count(anchor),1)
         self.assertIn(f'<a href="{url}">CDC power outage guidance</a>',result['body'])
         self.assertEqual(self.saved.call_args.args[-1],'python')
+
+    def test_locked_url_and_log(self):
+        self.draft['body']=self.draft['body'].replace('Replace me','<a href="https://agency0.gov">agency0.gov</a>')
+        result=repair(self.fail,self.draft,dict(rejected=[5],blockers=['link']),self.log,self.saved,locked=True)
+        self.assertEqual(result['evidence_log'],self.log)
+        def urls(article):
+            return [a['href'] for a in BeautifulSoup(article['body'],'html.parser').select('a')]
+        self.assertEqual(urls(result),urls(self.draft))
+        self.assertNotEqual(result['body'],self.draft['body'])

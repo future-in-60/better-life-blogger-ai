@@ -138,7 +138,7 @@ def probe_review():
 
 
 def main():
-    save('run-info.json', {'version':'8.3.5.2','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.3.6','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
@@ -275,6 +275,12 @@ def main():
         if not resumed and not revision:
             body=editorial83.deduplicate(body)
         result['body']=body; title=str(result.get('title','')).strip(); desc=str(result.get('description','')).strip()
+        if recover:
+            baseline=resumed['draft']
+            urls=lambda html:[a.get('href') for a in BeautifulSoup(html,'html.parser').find_all('a')]
+            if urls(body)!=urls(baseline['body']) or result['evidence_log']!=baseline['evidence_log']:
+                raise ServicePaused('Citation integrity mismatch')
+            print('::notice::Original URL sequence and evidence log unchanged',flush=True)
         issues=list(result.get('blockers') or [])
         from quality import audit
         quality=audit(body,result.get('evidence_log',[])); save('quality.json',quality); issues.extend(quality['blockers'])
@@ -299,6 +305,7 @@ def main():
         else:
             review=editorial83.review(generate,rules,result,verified,existing,prior)
         save('review.json',review)
+        print('::notice::Editorial '+json.dumps(review)[:2600],flush=True)
         if automatic and review.get('status')!='READY FOR REVIEW':
             resume82.record(brief,'review',verified,result,rules=rules,findings=review)
         if review.get('status')!='READY FOR REVIEW': issues.append('Second editorial review did not pass')
@@ -319,7 +326,7 @@ def main():
         save('edit-scope.json',dict(rejected=review.get('rejected',[])))
         print('::notice::Rejected IDs '+str(review.get('rejected',[])),flush=True)
         print('::notice::Review reasons '+json.dumps([str(x)[:220] for x in review.get('blockers',[])][:8]),flush=True)
-        revised=repair(generate,result,review,verified,persist)
+        revised=repair(generate,result,review,verified,persist,locked=recover)
         if not revised:
             print("::notice::No safe block replacement. Retaining review HOLD.")
             return
@@ -353,7 +360,7 @@ def main():
         category=result.get('category'); category=category if category in CATS else 'Lifestyle'
         post=request('POST',BASE+'/posts',headers=headers,params={'isDraft':'true'},json={'kind':'blogger#post','blog':{'id':BLOG},'title':title,'content':body,'labels':[category]}).json()
         save('delivery.json',{'id':post.get('id'),'status':'draft requested','url':post.get('url')})
-    print('READY FOR REVIEW; never publicly published by V8.3.5.2')
+    print('READY FOR REVIEW; never publicly published by V8.3.6')
 
 if __name__=='__main__':
     try: main()

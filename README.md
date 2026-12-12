@@ -1,4 +1,4 @@
-# Better Life Blogger AI V8.3.5.2
+# Better Life Blogger AI V8.3.6
 
 Enable resume_review for an existing review checkpoint only. AUTO preview checks the stored draft and ledger and sends one primary probe before resuming. A failed probe stops without retries.
 Gemini 3.5 Flash Lite remains primary. After three HTTP 503 responses with randomized exponential backoff, the primary enters a 15-minute cooldown. Preserve the Actions cache and resume with AUTO preview on the same branch. Review and photo approval require the primary. A missing list of rejected blocks leaves the draft on HOLD.
