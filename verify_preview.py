@@ -59,6 +59,9 @@ def verify(root):
     require(not result['blockers'] and read('review')['status']=='READY FOR REVIEW', 'Editorial checks failed')
     selection = read('selection') if (root/'selection.json').exists() else {}
     if selection.get('automatic'):
+        require(all(p.get('visual_approved') is True for p in records['photos']), 'Missing photo review')
+        require(read('write')['question']==selection['question'], 'Topic changed during writing')
+        require(not read('review').get('blockers'), 'Outstanding review blockers')
         require(delivery['category']==selection['category'], 'Unexpected category')
         require(article.find('p') and len(article.p.get_text(strip=True))>=40, 'Missing opening answer')
         require(re.search(r'hypothetical',article.get_text(' ',strip=True),re.I), 'Missing labeled hypothetical example')

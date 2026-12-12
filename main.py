@@ -242,6 +242,7 @@ def main():
         save('article.html', '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+html.escape(title)+'</title><meta name="description" content="'+html.escape(desc)+'"></head><body><article><h1>'+html.escape(title)+'</h1>'+body+'</article></body></html>')
         if automatic:
             result['category']=selected['category']
+            save('write.json',result)
         save('delivery.json',{'status':'PREVIEW READY','blogger_write_attempted':False,'title':title,'description':desc,'category':result.get('category'),'slug':result.get('slug'),'html':'article.html','photos':photo_count,'local_images':True})
         from verify_preview import verify
         from pathlib import Path
