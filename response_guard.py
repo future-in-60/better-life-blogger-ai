@@ -14,6 +14,7 @@ def normalize(raw, stage):
         if not isinstance(v,dict): return False
         def s(k): return isinstance(v.get(k),str) and bool(v[k].strip())
         def arr(k,typ): return isinstance(v.get(k),list) and all(isinstance(x,typ) for x in v[k])
+        if stage=='paragraph': return s('html')
         if stage=='block_review':
             return v.get('status') in ('READY FOR REVIEW','HOLD','NEEDS REVISION') and arr('blockers',str) and arr('rejected',int) and all(type(i) is int for i in v['rejected'])
         if stage=='source_check':

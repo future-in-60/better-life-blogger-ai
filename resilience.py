@@ -47,7 +47,7 @@ def retry(call, record, sleep=time.sleep, *, fallback=None):
             repeat=code in TRANSIENT and i<4 and window not in ('day','unknown')
             if code==503 and i>=2:
                 repeat=False
-            event={'attempt':i+1,'code':code,'type':type(e).__name__,'retry':repeat}
+            event={'attempt':i+1,'code':code,'kind':error_kind(e),'type':type(e).__name__,'retry':repeat}
             if window: event.update(quota_window=window,quota_kind=quota_kind(e))
             if repeat:
                 event['delay']=round(random.uniform(8,12)*2**i,2) if code==503 else (61 if window=='minute' else (10,30,60,120)[i])
@@ -77,3 +77,16 @@ def cached(stage,prompt,model,call):
     p.parent.mkdir(exist_ok=True)
     tmp=p.with_suffix('.tmp'); tmp.write_text(json.dumps(value,ensure_ascii=False)); tmp.replace(p)
     return value
+
+
+def error_kind(exc):
+    import httpx
+    import requests
+    code=getattr(exc,'code',None)
+    if str(code).isdigit() and 500<=int(code)<600:
+        return 'server'
+    if isinstance(exc,(httpx.TransportError,requests.ConnectionError,requests.Timeout,TimeoutError,ConnectionError)):
+        return 'network'
+    if code:
+        return 'api'
+    return 'sdk'

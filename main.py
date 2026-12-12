@@ -4,7 +4,7 @@ import requests
 from bs4 import BeautifulSoup
 from photos import add_photos
 import budget82, resume82, editorial83, standby83
-from resilience import ServicePaused
+from resilience import ServicePaused, error_kind
 from research import research, fetch, dedupe, sufficient
 from insights import collect, references
 from difflib import SequenceMatcher
@@ -63,7 +63,7 @@ def invoke_model(client,stage,**kwargs):
         MODEL_CALLS[stage]+=1
         save('model-calls.json',MODEL_CALLS)
         return client.models.generate_content(**kwargs)
-    return budget82.invoke(stage,send,model_id=kwargs['model'],estimate=len(kwargs['contents'].encode())+10240)
+    return budget82.invoke(stage,send,model_id=kwargs['model'],estimate=len(kwargs['contents'].encode())+(2048 if stage=='paragraph' else 10240))
 
 def generate_uncached(prompt, stage):
     from google import genai
@@ -82,7 +82,7 @@ def generate_uncached(prompt, stage):
             def send(model):
                 return invoke_model(client,stage,model=model,contents=prompt,
                     config=types.GenerateContentConfig(response_mime_type='application/json',
-                        max_output_tokens=8192,temperature=.4,
+                        max_output_tokens=1024 if stage=="paragraph" else 8192,temperature=.4,
                         **({'response_json_schema':schema_for(stage)} if schema_for(stage) else {})))
             result=retry(lambda:send(budget82.PRIMARY), record,
                          fallback=lambda:standby83.fallback(stage,send))
@@ -98,7 +98,7 @@ def generate_uncached(prompt, stage):
                 raise
         except InvalidResponse as e:
             print(f"JSON validation: {stage}, attempt {i+1}: {e}", flush=True)
-            if i==3: raise
+            if i==3 or stage=='paragraph': raise
             prompt += "\nReturn exactly one JSON object matching the requested fields and types. No markdown. Correct: " + str(e)
         except errors.APIError as e:
             raise
@@ -117,7 +117,7 @@ def clean(body,allowed):
 def probe_review():
     pending=resume82.load()
     draft=pending.get('draft') or {}
-    if pending.get('stage')!='review' or not draft.get('body') or not budget82.LEDGER.exists():
+    if pending.get('stage') not in ('review','photos') or not draft.get('body') or not budget82.LEDGER.exists():
         raise ServicePaused('Review checkpoint or ledger unavailable')
     print('::notice::Restored review before probe, body length='+str(len(draft['body'])),flush=True)
     try:
@@ -133,12 +133,12 @@ def probe_review():
         code=getattr(exc,'code',None)
         if str(code)=='503':
             budget82.pause_model(budget82.PRIMARY)
-        raise ServicePaused('Single Gemini probe failed: '+str(code or type(exc).__name__)) from None
+        raise ServicePaused('Single Gemini probe failed: '+error_kind(exc)+' '+str(code or type(exc).__name__)) from None
     print('::notice::Gemini recovery probe OK',flush=True)
 
 
 def main():
-    save('run-info.json', {'version':'8.3.4','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.3.5','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
@@ -150,6 +150,10 @@ def main():
         if mode!='AUTO' or delivery!='preview' or os.getenv('ARTICLE_BRIEF','').strip():
             raise ServicePaused('Recovery requires automatic preview')
         probe_review()
+        from pathlib import Path
+        backup=Path('checkpoint/original-835.json')
+        if not backup.exists():
+            budget82.atomic(backup,resume82.load())
     resumed={}
     if mode=='RESEARCH_TEST':
         from engine8 import choose
@@ -267,7 +271,10 @@ def main():
     allowed={p['url'] for p in existing if p.get('status')=='live' and p.get('url')}|{e['url'] for e in verified}
     from quality import remember
     for revision in range(3):
-        body=editorial83.deduplicate(clean(str(result.get('body','')),allowed)); result['body']=body; title=str(result.get('title','')).strip(); desc=str(result.get('description','')).strip()
+        body=clean(str(result.get('body','')),allowed)
+        if not resumed and not revision:
+            body=editorial83.deduplicate(body)
+        result['body']=body; title=str(result.get('title','')).strip(); desc=str(result.get('description','')).strip()
         issues=list(result.get('blockers') or [])
         from quality import audit
         quality=audit(body,result.get('evidence_log',[])); save('quality.json',quality); issues.extend(quality['blockers'])
@@ -302,13 +309,21 @@ def main():
             break
         save('initial-review.json',dict(issues=issues,quality=quality))
         context['revision'] = issues
-        from writer import revise_blocks
-        context['rejected']=review.get('rejected',[])
-        save('edit-scope.json',dict(rejected=context['rejected']))
-        result=revise_blocks(generate,rules,context,result,issues)
-        if result.get('status')!='READY FOR REVIEW':
-            save('write.json',result)
+        from repair835 import repair
+        def persist(updated,remaining,index,method):
+            if automatic:
+                resume82.record(brief,'review',verified,updated,rules=rules,findings=remaining)
+            save('write.json',updated)
+            save('article.html',updated['body'])
+            print(f'::notice::Saved provisional {method} edit block {index}, pending final review',flush=True)
+        save('edit-scope.json',dict(rejected=review.get('rejected',[])))
+        print('::notice::Rejected IDs '+str(review.get('rejected',[])),flush=True)
+        print('::notice::Review reasons '+json.dumps([str(x)[:220] for x in review.get('blockers',[])][:8]),flush=True)
+        revised=repair(generate,result,review,verified,persist)
+        if not revised:
+            print("::notice::No safe block replacement. Retaining review HOLD.")
             return
+        result=revised
     if issues: print('HOLD: '+str(len(issues))+' editorial blockers; no draft created'); return
     if automatic:
         resume82.record(brief,'photos',verified,result,review,rules)
@@ -338,7 +353,7 @@ def main():
         category=result.get('category'); category=category if category in CATS else 'Lifestyle'
         post=request('POST',BASE+'/posts',headers=headers,params={'isDraft':'true'},json={'kind':'blogger#post','blog':{'id':BLOG},'title':title,'content':body,'labels':[category]}).json()
         save('delivery.json',{'id':post.get('id'),'status':'draft requested','url':post.get('url')})
-    print('READY FOR REVIEW; never publicly published by V8.3.4')
+    print('READY FOR REVIEW; never publicly published by V8.3.5')
 
 if __name__=='__main__':
     try: main()
@@ -352,5 +367,5 @@ if __name__=='__main__':
         print('HOLD: invalid AI response; no draft created')
 
     except Exception as e:
-        save("execution-error.json", {"status":"FAILED","type":type(e).__name__,"code":getattr(e,"code",None)})
+        save("execution-error.json", {"status":"FAILED","type":type(e).__name__,"kind":error_kind(e),"code":getattr(e,"code",None)})
         raise

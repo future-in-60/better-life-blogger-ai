@@ -3,6 +3,7 @@ def schema_for(stage):
     def array(item): return {'type':'array','items':item}
     def obj(fields,required=None): return {'type':'object','properties':fields,'required':list(fields) if required is None else required}
     common={'status':{'type':'string','enum':['READY FOR REVIEW','HOLD','NEEDS REVISION']},'blockers':array(string)}
+    if stage=='paragraph': return obj(dict(html=string))
     if stage=='block_review': return obj(dict(common,rejected=array({'type':'integer'})))
     if stage=='source_check': return obj(dict(common,excerpts=array(string)))
     if stage=='metadata': return obj(dict(common,title=string,description=string,category={'type':'string','enum':['Relationships','Personal Growth','Hobbies','Lifestyle']},overlap_url=string))
