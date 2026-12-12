@@ -30,3 +30,15 @@ class Pipeline(unittest.TestCase):
             self.assertEqual(rank([],[],{}, {},1)[0]['category'],'Relationships')
         with self.assertRaises(ValueError):
             classify(dict(archived=['old'],history=[]),dict(question='old',automatic=True),{},False)
+
+    def test_audited_batch(self):
+        from batch841 import collect
+        from unittest.mock import Mock,patch
+        pages={f'https://campus{x}.edu/study':'\n'.join(f'Prepare your own examples before reading these study materials {x} {i} '+chr(65+x*5+i)*25 for i in range(5)) for x in range(3)}
+        keys=list(map(str,range(1,16)))
+        gen=Mock(side_effect=[dict(status='READY FOR REVIEW',blockers=[],excerpts=keys+['999']),dict(excerpts=['1','2','999'])])
+        with patch('sources81.store'):
+            result=collect('study',pages,gen,[])
+        self.assertEqual(gen.call_count,2)
+        self.assertEqual(len(result),2)
+        self.assertTrue(all(e['excerpt'] in pages[e['url']] for e in result))

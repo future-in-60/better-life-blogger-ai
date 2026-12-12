@@ -89,11 +89,22 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                         evidence=clean
                         log.append(dict(reused=len(evidence)))
             if not evidence:
-                evidence=select(q,pages,generate,log,combine=not brief)
+                if not brief and item.get('curated') and os.getenv('NEW_CATEGORY') in ('Relationships','Personal Growth','Lifestyle','Hobbies'):
+                    from batch841 import collect
+                    try:
+                        evidence=collect(q,pages,generate,log)
+                    except InvalidResponse:
+                        log.append(dict(reason='invalid batch response'))
+                else:
+                    evidence=select(q,pages,generate,log,combine=not brief)
         ready=r.sufficient(evidence)
         attempts.append({'intent':item.get('intent'),'query_matches':item.get('query_matches',0),'guide':item.get('guide'),'question':q,'category' :item.get('category'),'reachable_institutions':len({old.institution(u) for u in pages}),'approved_excerpts':len(evidence),'sufficient':ready,'details':log})
         data[q]={'urls':list(pages),'retry_after':0 if ready or not record_cooldown else now+21600}
         old.persist(data)
+        if not brief and os.getenv('GITHUB_RUN_ID'):
+            from budget82 import atomic
+            atomic(Path('output/research-diagnostics.json'),attempts)
+            atomic(Path('output/selection.json'),dict(question=q,category=item.get('category'),automatic=True))
         if ready:
             return q,evidence,attempts
     return '',[],attempts
