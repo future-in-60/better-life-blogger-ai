@@ -109,6 +109,8 @@ def recover_run(run,generate):
         atomic(folder/(os.environ['GITHUB_RUN_ID']+'-'+stage+'-'+str(len(list(folder.glob('*.json'))))+'.json'),progress)
         write('resumed',dict(run=run,question=question,stage=stage,preserved=[m['sha256'] for _,m in originals]))
         write('write',progress['draft'])
+        if progress['pending']:
+            print('::notice::'+json.dumps(dict(pending=progress['pending'],stage=stage,round=progress['round'])))
         write('review',progress['review'])
         write('recovery-progress',dict(stage=stage,round=progress['round'],pending=progress['pending'],original=run))
         write('quality',audit(progress['draft']['body'],progress['draft']['evidence_log']))
