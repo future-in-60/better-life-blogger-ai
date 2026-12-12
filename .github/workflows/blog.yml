@@ -29,14 +29,19 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api repos/${{ github.repository }}/actions/jobs/150576522626/logs > "$RUNNER_TEMP/previous.log"
           python - <<'PYTHON'
-          from pathlib import Path
-          import re,os
-          lines=(Path(os.environ['RUNNER_TEMP'])/'previous.log').read_text(errors='replace').splitlines()
-          for line in lines:
-              for token in re.findall(r'(?:[A-Za-z_]+Error|[A-Za-z_]+Exception|INVALID_ARGUMENT|NOT_FOUND|RESOURCE_EXHAUSTED|PERMISSION_DENIED|UNAVAILABLE|Unexpected recovery response|[45][0-9]{2} )',line):
-                  print('::notice::'+token)
+          import os,re,io,zipfile,requests
+          url='https://api.github.com/repos/${{ github.repository }}/actions/'
+          for path in ['runs/48956778688/logs','jobs/150576522626/logs']:
+              r=requests.get(url+path,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN']},timeout=45)
+              print('::notice::status '+str(r.status_code)+' '+str(len(r.content)))
+              if not r.ok: continue
+              raw=r.content
+              if raw.startswith(b'PK'):
+                  z=zipfile.ZipFile(io.BytesIO(raw))
+                  raw=b' '.join(z.read(f) for f in z.namelist() if 'recovery' in f.lower() or '/' not in f)
+              tokens=re.findall(r'(?:[A-Za-z_]+Error|[A-Za-z_]+Exception|INVALID_ARGUMENT|NOT_FOUND|RESOURCE_EXHAUSTED|PERMISSION_DENIED|UNAVAILABLE|Unexpected recovery response|[45][0-9]{2} )',raw.decode(errors='replace'))
+              print('::notice::'+str(tokens[-20:]))
           PYTHON
   article:
     if: inputs.editor_mode != 'DIAGNOSE'
