@@ -133,6 +133,7 @@ def add_photos(body,title,mode,planner=None,verifier=None):
     elif re.search(r'compost',title,re.I):
         subjects = ['compost','compost bin','compost pile','composting','compost heap']
     for pattern, terms in [
+        (r'hurricane|storm surge', ['hurricane shutters','storm surge','hurricane evacuation','hurricane damage','hurricane preparedness','hurricane shelter','evacuation route','tropical storm','storm clouds']),
         (r'flood', ['flooded road','flood warning','road closed flood','floodwaters','sandbags','flooded street','flash flood','river flooding','flood damage','flood barrier']),
         (r'walking|walking habit', ['walking path','walking group','walking trail','walking shoes','park walking','pedestrians','walking outdoors','walking exercise']),
         (r'stress|coping|mental health|friendship|support.*friend', ['friends talking','conversation','friends walking','counseling','people talking','listening','support group','talking together']),

@@ -1,5 +1,23 @@
 [
   {
+    "guide": "resilience",
+    "category": "Personal Growth",
+    "question": "How can adults manage stress after a traumatic event and decide when to seek professional help?",
+    "intent": "Recognize common stress reactions and choose healthy coping practices, supportive connections and professional resources."
+  },
+  {
+    "guide": "stormfamily",
+    "category": "Relationships",
+    "question": "How can parents involve children in storm planning and help them cope during and after a disaster?",
+    "intent": "Give children age-appropriate roles, explain changes, listen to fears and restore a sense of security as a family."
+  },
+  {
+    "guide": "wind",
+    "category": "Lifestyle",
+    "question": "How should households prepare for a hurricane and decide when to evacuate or shelter?",
+    "intent": "Prepare for storm surge and wind, follow evacuation instructions and avoid hazards on returning home."
+  },
+  {
     "guide": "children",
     "category": "Relationships",
     "question": "How can parents help children feel supported before and after a natural disaster?",
