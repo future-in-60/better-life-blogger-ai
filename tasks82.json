@@ -5,5 +5,8 @@
   {"guide":"birds","category":"Hobbies","question":"How can a beginner attract and feed backyard birds responsibly?","intent":"Decide whether to use a feeder or improve habitat and understand the maintenance involved."},
   {"guide":"pollinators","category":"Hobbies","question":"How can beginners create a pollinator garden that supports bees and butterflies across the seasons?","intent":"Choose flowers and habitat features for a small space and identify seasonal gaps."},
   {"guide":"family","category":"Relationships","question":"How can family members agree on roles and stay in touch if separated during an emergency?","intent":"Help relatives agree on contact methods, meeting places and support for different family needs."},
-  {"guide":"fire","category":"Lifestyle","question":"How can a household combine smoke alarm maintenance with safer cooking habits?","intent":"Link a kitchen routine to a practical home fire prevention checklist."}
+  {"guide":"fire","category":"Lifestyle","question":"How can a household combine smoke alarm maintenance with safer cooking habits?","intent":"Link a kitchen routine to a practical home fire prevention checklist."},
+  {"guide":"outage","category":"Lifestyle","question":"How can households keep refrigerated food safe before, during and after a power outage?","intent":"Make a practical keep-or-discard decision when a refrigerator stops cooling."},
+  {"guide":"habitat","category":"Hobbies","question":"How can beginners turn a small backyard into wildlife habitat with food, water and shelter?","intent":"Assess missing habitat features and choose a manageable first project for backyard wildlife."},
+  {"guide":"heat","category":"Lifestyle","question":"How can households keep cool at home and plan for extreme heat?","intent":"Make a plan for a hot day, including when to move to a cooler place and check on neighbors."}
 ]

@@ -37,5 +37,35 @@
     "https://www.seattle.gov/emergency-management/prepare/prepare-yourself",
     "https://www.ready.gov/plan",
     "https://www.oregon.gov/oem/hazardsprep/Pages/Individual-Preparedness.aspx"
+  ],
+  "habitat": [
+    "https://content.ces.ncsu.edu/extension-gardener-handbook/20-wildlife",
+    "https://extension.uga.edu/publications/detail.html?number=C976",
+    "https://extension.umd.edu/resource/pollinator-gardens/",
+    "https://www.fws.gov/story/feed-or-not-feed-wild-birds",
+    "https://www.fs.usda.gov/wildflowers/pollinators/gardening.shtml",
+    "https://content.ces.ncsu.edu/managing-backyards-and-other-urban-habitats-for-birds"
+  ],
+  "outage": [
+    "https://www.ready.gov/power-outages",
+    "https://www.mass.gov/info-details/power-outage-safety-tips",
+    "https://www.cdc.gov/food-safety/foods/keep-food-safe-after-emergency.html",
+    "https://www.fda.gov/food/buy-store-serve-safe-food/food-and-water-safety-during-power-outages-and-floods",
+    "https://www.foodsafety.gov/food-safety-charts/food-safety-during-power-outage",
+    "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/emergencies/keeping-food-safe-during-emergency",
+    "https://www.seattle.gov/city-light/outages/outage-safety",
+    "https://www.weather.gov/safety/winter-before",
+    "https://www.cdc.gov/natural-disasters/safety/power-outages.html",
+    "https://www.nyc.gov/site/em/ready/utility-disruptions.page"
+  ],
+  "heat": [
+    "https://www.ready.gov/heat",
+    "https://www.cdc.gov/heat-health/about/index.html",
+    "https://www.mass.gov/info-details/extreme-heat-safety-tips",
+    "https://www.weather.gov/safety/heat-during",
+    "https://www.nyc.gov/site/em/ready/extreme-heat.page",
+    "https://www.epa.gov/heatislands/what-you-can-do-reduce-heat-islands",
+    "https://www.seattle.gov/emergency-management/hazards/extreme-heat",
+    "https://www.cdc.gov/heat-health/prevention/index.html"
   ]
 }

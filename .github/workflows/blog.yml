@@ -57,7 +57,7 @@ jobs:
             blogger-auto-v82-
 
       - if: inputs.editor_mode == 'DIAGNOSE' && inputs.delivery == 'preview'
-        run: python recovery82.py
+        run: python readonly82.py
       - if: inputs.editor_mode != 'DIAGNOSE' || inputs.delivery != 'preview'
         run: python main.py
       - if: always()
