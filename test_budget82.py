@@ -161,3 +161,17 @@ class Budget(unittest.TestCase):
             b.invoke('visual',Mock(side_effect=err))
         self.assertIsNone(b.read()['blocked'])
         self.assertGreater(b.read()['cooldown'],self.clock)
+
+    def test_revisions_keep_source_context(self):
+        from writer import compose
+        indexed=[dict(id=i,excerpt='Evidence '+str(i),url='https://'+str(i%3)+'.edu/page') for i in range(15)]
+        prompts=[]
+        def generate(prompt,stage):
+            prompts.append(prompt)
+            ids=range(9) if len(prompts)==1 else range(7,15)
+            return dict(body='<p>'+('word '*455)+'</p>',status='READY FOR REVIEW',blockers=[],
+                        evidence_log=[dict(source_id=i,claim='fact') for i in ids])
+        draft=compose(generate,'',dict(brief='question'),indexed,{})
+        self.assertEqual(len(prompts),2)
+        self.assertTrue(all('Evidence 14' in p and 'Evidence 0' in p for p in prompts))
+        self.assertEqual(len({c['source_id'] for c in draft['evidence_log']}),15)
