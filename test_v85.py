@@ -66,3 +66,15 @@ class Recovery(unittest.TestCase):
             self.assertEqual(len({v[0] for v in candidates.values()}),1)
             return dict(excerpts=['1'] if '1' not in candidates else [])
         self.assertEqual(batch841.collect('assignment',pages,generate,[]),[])
+
+    def test_supplement(self):
+        from writer import compose
+        evidence=[dict(id=i,url='https://example.edu/source',excerpt=str(i)) for i in range(18)]
+        def gen(prompt,stage):
+            extra='supplementary practical' in prompt
+            ids=[17] if extra else range(16)
+            body='<h2>Decision</h2><p>'+('word '*145)+'<a href="https://example.edu/source">reference</a></p>' if extra else '<p>'+('original '*375)+'</p>'
+            return dict(status='READY FOR REVIEW',body=body,evidence_log=[dict(source_id=i,claim='test') for i in ids],blockers=[])
+        result=compose(gen,'',dict(brief='topic'),evidence,{})
+        self.assertEqual(result['body'].count('original'),750)
+        self.assertIn('Decision',result['body'])
