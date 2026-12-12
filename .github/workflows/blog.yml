@@ -28,7 +28,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 55
     env:
-      RESUME_REVIEW: "${{ inputs.resume_review }}"
       EDITOR_MODE: ${{ inputs.editor_mode }}
       ALLOW_BLOGGER_WRITE: ${{ vars.ALLOW_BLOGGER_WRITE || 'false' }}
       DELIVERY: ${{ inputs.delivery }}
@@ -72,6 +71,7 @@ jobs:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          RESUME_REVIEW: "${{ inputs.resume_review }}"
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           IMAGE_REPO_TOKEN: ${{ inputs.delivery == 'draft' && secrets.IMAGE_REPO_TOKEN || '' }}
         run: python main.py

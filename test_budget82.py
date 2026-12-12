@@ -250,7 +250,7 @@ class Budget(unittest.TestCase):
     def test_recovery_probe(self):
         import main
         from resilience import ServicePaused
-        with patch('budget82.client') as client:
+        with patch('budget82.client') as client, patch('builtins.print'):
             with self.assertRaises(ServicePaused):
                 main.probe_review()
             client.assert_not_called()
