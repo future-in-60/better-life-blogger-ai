@@ -37,6 +37,10 @@ def read():
     if LEDGER.exists():
         try:
             state = json.loads(LEDGER.read_text())
+            if 'recent' not in state:
+                # The portable artifact omits the rolling window. Recover it from
+                # dispatch timestamps and token reservations before changing runs.
+                state['recent']=sorted(set(state.get('starts',[])) | {r[0] for r in state.get('tokens',[])})
             if state['day'] == day:
                 return state
         except (ValueError, KeyError, TypeError) as e:

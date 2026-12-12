@@ -133,6 +133,7 @@ def add_photos(body,title,mode,planner=None,verifier=None):
     elif re.search(r'compost',title,re.I):
         subjects = ['compost','compost bin','compost pile','composting','compost heap']
     for pattern, terms in [
+        (r"calendar|weekly schedule|time management|student", ["weekly planner","calendar","notebook","student writing","planner","student desk","study desk","university library"]),
         (r'wildlife|backyard habitat', ['bird bath','birdhouse','nest box','garden pond','butterfly flower','backyard birds','wildflower meadow']),
         (r'refrigerat|power outage|freezer', ['refrigerator','freezer','fridge','frozen food','ice cubes','ice chest','food storage']),
         (r'extreme heat|keep cool|heat wave', ['air conditioner','electric fan','drinking water','window blinds','sunshade','cooling center']),

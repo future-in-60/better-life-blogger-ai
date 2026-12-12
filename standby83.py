@@ -38,8 +38,10 @@ def passed():
 
 def qualify():
     """Test selection, rejection of unsafe extrapolation and exact text preservation."""
-    if TRIAL.exists() and json.loads(TRIAL.read_text()).get('day')==budget.today():
-        return passed()
+    if TRIAL.exists():
+        previous=json.loads(TRIAL.read_text())
+        if previous.get('day')==budget.today() and previous.get('error')!='KeyError':
+            return passed()
     try:
         page=requests.get('https://ai.google.dev/gemini-api/docs/pricing?hl=en',timeout=15)
         page.raise_for_status()

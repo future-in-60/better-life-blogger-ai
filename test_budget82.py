@@ -197,3 +197,11 @@ class Budget(unittest.TestCase):
         self.assertFalse(resume82.matching('q',[],'new policy'))
         resume82.record('q','review',[],dict(body='edited'),rules='rules')
         self.assertNotIn('findings',resume82.load())
+
+    def test_portable_budget_keeps_limits(self):
+        b.reserve('body')
+        b.LEDGER.write_bytes(b.REPORT.read_bytes())
+        t=self.clock
+        b.invoke('qualification',lambda:'ok',model_id=b.BACKUP)
+        self.assertGreaterEqual(self.clock-t,6)
+        self.assertEqual(b.read()['models'],{b.PRIMARY:1,b.BACKUP:1})

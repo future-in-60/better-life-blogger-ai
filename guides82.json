@@ -36,7 +36,9 @@
     "https://www.mass.gov/info-details/make-a-family-emergency-plan",
     "https://www.seattle.gov/emergency-management/prepare/prepare-yourself",
     "https://www.ready.gov/plan",
-    "https://www.oregon.gov/oem/hazardsprep/Pages/Individual-Preparedness.aspx"
+    "https://www.oregon.gov/oem/hazardsprep/Pages/Individual-Preparedness.aspx",
+    "https://www.ready.gov/kids/make-a-plan",
+    "https://www.cdc.gov/prepare-your-health/take-action/index.html"
   ],
   "habitat": [
     "https://content.ces.ncsu.edu/extension-gardener-handbook/20-wildlife",
@@ -63,9 +65,19 @@
     "https://www.cdc.gov/heat-health/about/index.html",
     "https://www.mass.gov/info-details/extreme-heat-safety-tips",
     "https://www.weather.gov/safety/heat-during",
-    "https://www.nyc.gov/site/em/ready/extreme-heat.page",
-    "https://www.epa.gov/heatislands/what-you-can-do-reduce-heat-islands",
-    "https://www.seattle.gov/emergency-management/hazards/extreme-heat",
-    "https://www.cdc.gov/heat-health/prevention/index.html"
+    "https://www.epa.gov/heatislands/what-you-can-do-reduce-heat-islands"
+  ],
+  "time": [
+    "https://academicsupport.uw.edu/study-skills/time-management/",
+    "https://learningcenter.unc.edu/tips-and-tools/using-planners/",
+    "https://lsc.cornell.edu/how-to-study/studying-for-and-taking-exams/the-five-day-study-plan/",
+    "https://learningcenter.unc.edu/tips-and-tools/the-study-cycle/",
+    "https://learningcenter.unc.edu/tips-and-tools/studying-101-study-smarter-not-harder/"
+  ],
+  "sleep": [
+    "https://www.cdc.gov/sleep/about/index.html",
+    "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits",
+    "https://health.cornell.edu/resources/health-topics/sleep",
+    "https://www.nhlbi.nih.gov/health/sleep-deprivation"
   ]
 }
