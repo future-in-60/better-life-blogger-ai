@@ -7,7 +7,7 @@ from threading import Lock
 _cache_lock = Lock()
 from response_guard import InvalidResponse
 
-PROFESSIONAL={'www.nhstateparks.org','skyandtelescope.org','darksky.org','www.nhs.uk','www.betterhealth.vic.gov.au','www.helpguide.org','www.loveisrespect.org',
+PROFESSIONAL={'www.nhstateparks.org','www.samaritans.org','www.mind.org.uk','www.cci.health.wa.gov.au','www.eatright.org','www.allaboutbirds.org','www.audubon.org','www.rspb.org.uk','skyandtelescope.org','darksky.org','www.nhs.uk','www.betterhealth.vic.gov.au','www.helpguide.org','www.loveisrespect.org',
     'www.apa.org','www.gottman.com','health.clevelandclinic.org','www.thehotline.org',
     'www.plannedparenthood.org','www.mayoclinic.org','www.mentalhealth.org.uk','www.heart.org','www.cancer.org'}
 

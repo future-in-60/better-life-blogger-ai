@@ -49,7 +49,7 @@ def pictures(queries):
 
 
 def shortlist(items,memo,category):
-    reports=[]
+    reports=[] if category or not Path("output/preflight.json").exists() else json.loads(Path("output/preflight.json").read_text())
     qualified=[]
     for item in items:
         if not item.get('photos85') or (category and item['category']!=category):

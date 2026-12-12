@@ -1,5 +1,197 @@
 [
   {
+    "guide": "birdwatch",
+    "category": "Hobbies",
+    "question": "How can you identify birds on your first birdwatching walk?",
+    "intent": "Use shape, color patterns, behavior and habitat, select binoculars and record observations.",
+    "terms85": [
+      "bird",
+      "birds",
+      "binocular",
+      "birding",
+      "identify",
+      "habitat",
+      "shape",
+      "feathers",
+      "observation",
+      "species",
+      "watching"
+    ],
+    "photos85": [
+      "birdwatching",
+      "binoculars",
+      "bird watching",
+      "birders",
+      "songbird",
+      "robin",
+      "birds"
+    ]
+  },
+  {
+    "guide": "sleepenvironment",
+    "category": "Lifestyle",
+    "question": "How can you make your bedroom and bedtime routine more sleep-friendly?",
+    "intent": "Reduce light and noise, choose an evening transition and recognize when self care is not enough.",
+    "terms85": [
+      "bedroom",
+      "sleep",
+      "bed",
+      "light",
+      "routine",
+      "noise",
+      "night",
+      "evening",
+      "nap",
+      "caffeine",
+      "relax"
+    ],
+    "photos85": [
+      "bedroom",
+      "bedside lamp",
+      "bedroom curtains",
+      "alarm clock",
+      "pillows",
+      "reading bed"
+    ]
+  },
+  {
+    "guide": "budgetmeals",
+    "category": "Lifestyle",
+    "question": "How can you plan healthy meals on a tight grocery budget without wasting ingredients?",
+    "intent": "Check pantry supplies, compare prices, plan flexible meals and use leftovers.",
+    "terms85": [
+      "budget",
+      "food",
+      "meals",
+      "meal",
+      "healthy",
+      "ingredients",
+      "plan",
+      "grocery",
+      "buy",
+      "shopping",
+      "waste"
+    ],
+    "photos85": [
+      "grocery shopping",
+      "vegetables",
+      "fruit market",
+      "vegetable market",
+      "supermarket",
+      "food preparation",
+      "shopping cart"
+    ]
+  },
+  {
+    "guide": "routine",
+    "category": "Personal Growth",
+    "question": "How can you build a regular exercise habit when time and motivation are limited?",
+    "intent": "Choose enjoyable activities, schedule manageable sessions, track progress and overcome barriers.",
+    "terms85": [
+      "activity",
+      "exercise",
+      "physical",
+      "motivation",
+      "time",
+      "goal",
+      "routine",
+      "active",
+      "habit",
+      "plan",
+      "fitness"
+    ],
+    "photos85": [
+      "walking group",
+      "running park",
+      "cycling",
+      "exercise class",
+      "walking trail",
+      "runners",
+      "yoga class"
+    ]
+  },
+  {
+    "guide": "procrastination",
+    "category": "Personal Growth",
+    "question": "How can you get started on a task you keep putting off and follow through on it?",
+    "intent": "Recognize avoidance, break a project into manageable actions, choose time and place, and plan a reward.",
+    "terms85": [
+      "task",
+      "avoid",
+      "delay",
+      "start",
+      "procrastinat",
+      "motivation",
+      "time",
+      "activities",
+      "plan",
+      "reward"
+    ],
+    "photos85": [
+      "notebook",
+      "office desk",
+      "working laptop",
+      "writing",
+      "desk calendar",
+      "checklist",
+      "student writing"
+    ]
+  },
+  {
+    "guide": "listen",
+    "category": "Relationships",
+    "question": "How can you listen and respond when a loved one opens up about a difficult day?",
+    "intent": "Offer a supportive conversation, ask open questions and avoid rushing to fix a problem.",
+    "terms85": [
+      "listen",
+      "support",
+      "talk",
+      "conversation",
+      "feeling",
+      "help",
+      "question",
+      "advice",
+      "respond",
+      "someone"
+    ],
+    "photos85": [
+      "friends talking",
+      "people talking",
+      "conversation",
+      "people sitting",
+      "friends walking",
+      "women talking",
+      "men talking"
+    ]
+  },
+  {
+    "guide": "healthy",
+    "category": "Relationships",
+    "question": "What does a healthy relationship look like in everyday life and how can partners build one?",
+    "intent": "Recognize respect and independence, discuss needs, spend time together, and respond to controlling behavior safely.",
+    "terms85": [
+      "relationship",
+      "partner",
+      "communication",
+      "respect",
+      "boundaries",
+      "healthy",
+      "trust",
+      "listen",
+      "support",
+      "control"
+    ],
+    "photos85": [
+      "couple walking",
+      "couple talking",
+      "holding hands",
+      "couple sitting",
+      "young couple",
+      "couple beach",
+      "older couple"
+    ]
+  },
+  {
     "guide": "kitchen",
     "category": "Lifestyle",
     "question": "How can you keep raw meats separate and clean kitchen surfaces safely during meal prep?",

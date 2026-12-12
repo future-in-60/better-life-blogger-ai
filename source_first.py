@@ -10,6 +10,7 @@ from quality import similar
 STATE=Path('checkpoint/source-first-v80.json')
 def institution(url):
     host=urlsplit(url).hostname or ''
+    if host=="www.allaboutbirds.org": return "cornell.edu"
     return '.'.join(host.split('.')[-3 if host.endswith(('.org.uk','.gov.au')) else -2:])
 def state():
     try: return json.loads(STATE.read_text())

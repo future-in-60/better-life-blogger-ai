@@ -63,7 +63,10 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
     preferred=os.getenv('NEW_CATEGORY')
     if not brief and preferred in ('Relationships','Personal Growth','Lifestyle','Hobbies'):
         from feasibility85 import shortlist
-        items=shortlist(items,memo,preferred)
+        ranked=items
+        items=shortlist(ranked,memo,preferred)
+        if not items:
+            items=shortlist([x for x in ranked if x['category']!=preferred],memo,None)
     for item in items[:24]:
         if time.monotonic()>deadline: attempts.append({'reason':'research time budget'}); break
         q=item['question']; log=[]; prior=data.get(q,{})
