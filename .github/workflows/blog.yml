@@ -14,6 +14,11 @@ on:
         description: Require saved review and one successful Gemini probe before AUTO preview
         type: boolean
         default: false
+      restore_photos:
+        description: Restore approved preview at the photo stage
+        type: choice
+        options: [none, flood, lightning]
+        default: none
       new_category:
         description: Prioritize a category for a fresh AUTO preview, preserving pending work
         type: choice
@@ -25,6 +30,7 @@ on:
         required: false
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: blogger-ai
   cancel-in-progress: false
@@ -73,12 +79,20 @@ jobs:
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
         run: python readonly82.py
+      - if: inputs.restore_photos == 'flood' || inputs.restore_photos == 'lightning'
+        uses: actions/download-artifact@v6
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.restore_photos == 'flood' && '48989777550' || '48990696959' }}
+          name: article-preview
+          path: previous
       - if: inputs.editor_mode != 'DIAGNOSE' || inputs.delivery != 'preview'
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          PHOTO_RECOVERY: ${{ inputs.restore_photos }}
           NEW_CATEGORY: ${{ inputs.new_category }}
           RESUME_REVIEW: "${{ inputs.resume_review }}"
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

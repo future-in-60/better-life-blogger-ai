@@ -58,6 +58,11 @@ def inspect_result(root):
     selection=read('selection')
     kind=classify(read('start'),selection,read('model-calls') if (root/'model-calls.json').exists() else {},
                   (root/'resumed.json').exists())
+    if (root/'resumed.json').exists() and read('resumed').get('preserved'):
+        before=read('resumed')['preserved']
+        if len(set(before))!=2 or not set(before)<={m['sha256'] for m in read('photo-diagnostics')['photos']}:
+            raise ValueError('Lost original approved photos')
+        report['preserved']=len(before)
     attempts=read('research-diagnostics')
     if not attempts or attempts[-1].get('question')!=selection['question'] or not attempts[-1].get('sufficient'):
         raise ValueError('Missing successful research record')

@@ -16,7 +16,7 @@ def commons(params):
 def candidates(query, diagnostics=None):
     diagnostics = diagnostics if diagnostics is not None else []
     try:
-        r=get('https://api.openverse.org/v1/images/',params={'q':query,'license':'by,cc0','page_size':20})
+        r=get('https://api.openverse.org/v1/images/',params={'q':query,'license':'by,cc0','source':'wikimedia','category':'photograph','page_size':40})
         rows=r.json().get('results',[])
         titles=[]
         for row in rows:
@@ -27,7 +27,7 @@ def candidates(query, diagnostics=None):
         if titles: yield from commons({'titles':'|'.join(dict.fromkeys(titles))})
     except (requests.RequestException,ValueError,TypeError) as e:
         diagnostics.append({'provider':'openverse','query':query,'error':type(e).__name__,'http_status':getattr(getattr(e,'response',None),'status_code',None)})
-    for strategy,params in [('search',{'generator':'search','gsrsearch':query+' filetype:bitmap','gsrnamespace':6,'gsrlimit':30}),('category',{'generator':'categorymembers','gcmtitle':'Category:'+query[0].upper()+query[1:],'gcmtype':'file','gcmlimit':30})]:
+    for strategy,params in [('licensed',{'generator':'search','gsrsearch':query+' filetype:bitmap haslicense:cc-by|cc-zero','gsrnamespace':6,'gsrlimit':40}),('search',{'generator':'search','gsrsearch':query+' filetype:bitmap','gsrnamespace':6,'gsrlimit':30}),('category',{'generator':'categorymembers','gcmtitle':'Category:'+query[0].upper()+query[1:],'gcmtype':'file','gcmlimit':30})]:
         try:
             pages=commons(params)
             diagnostics.append({'provider':'commons','strategy':strategy,'query':query,'http_status':200,'results':len(pages)})
@@ -109,7 +109,7 @@ def search_queries(title, heading=''):
     if re.search(r'photograph|photo album',title,re.I): options=['family photographs','photograph album','archival photograph storage']+options 
     return list(dict.fromkeys(q for q in options if q and 2<=len(q.split())<=7))[:6]
 
-def add_photos(body,title,mode,planner=None,verifier=None):
+def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(),extra=()):
     soup=BeautifulSoup(body,'html.parser'); targets=[None]+soup.find_all('h2')[:5]
     used=set(); seen=set(); records=[]; errors=[]; searches=[]; rejected=[]; queried=set()
     plans=[]
@@ -163,6 +163,7 @@ def add_photos(body,title,mode,planner=None,verifier=None):
         plans += [(q,i) for q in search_queries(title,t.get_text(' ',strip=True))]
     plans = [(q,i) for q,i in plans if 1<=len(q.split())<=3 and not re.search(r"\b(lives|overhauling|optimizing|aligning|habits)\b",q)]
     plans += [(q.split()[-1],i) for q,i in plans if len(q.split())>1]
+    plans=[(q,i%len(targets)) for i,q in enumerate(extra)]+plans
     occupied=set()
     visual_checks=0
     batch=getattr(verifier,'batch',None)
@@ -170,14 +171,16 @@ def add_photos(body,title,mode,planner=None,verifier=None):
     fingerprints=set()
     service_failed=False
 
-    def flush():
+    def flush(restoring=False):
         nonlocal visual_checks, service_failed
         if not pending:
             return
-        visual_checks+=len(pending) if verifier else 0
+        visual_checks+=len(pending) if verifier and not restoring else 0
         inputs=[(data,query) for data,query,*_ in pending]
         try:
-            if batch:
+            if restoring:
+                approved=set(range(len(pending)))
+            elif batch:
                 approved=batch(inputs,title)
             else:
                 approved={i for i,(data,q) in enumerate(inputs) if not verifier or verifier(data,title,q) is True}
@@ -207,6 +210,18 @@ def add_photos(body,title,mode,planner=None,verifier=None):
             else: soup.insert(0,fig)
         pending.clear()
 
+    if retained:
+        if mode!='preview' or len(retained)>3 or not verifier:
+            raise ValueError('Invalid photo restore')
+        for data,m in retained:
+            digest=hashlib.sha256(data).hexdigest()
+            if m.get('visual_approved') is not True or m['sha256']!=digest or digest in fingerprints or m['source'] in fingerprints:
+                raise ValueError('Invalid retained file')
+            fingerprints.update((digest,m['source']))
+            slot=next((i for i,h in enumerate(targets) if h and h.get_text(' ',strip=True)==m['section']),0)
+            pending.append((data,m['query'],slot,dict(m),digest,m['source']))
+        flush(True)
+    excluded=set(excluded)
     for query,section in plans:
         if service_failed or len(records)>=3 or len(queried)>=20 or visual_checks>=24:
             break
@@ -218,7 +233,7 @@ def add_photos(body,title,mode,planner=None,verifier=None):
             for page in candidates(query,searches):
                 name=page.get('title','')
                 key=page.get('pageid') or name.casefold()
-                if (key,query) in seen or key in used:
+                if name in excluded or (key,query) in seen or key in used:
                     continue
                 seen.add((key,query))
                 m,reason=inspect_metadata(page)

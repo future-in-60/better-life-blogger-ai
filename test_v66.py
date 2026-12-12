@@ -5,7 +5,7 @@ from test_photos import Photos
 class V66(unittest.TestCase):
  def test_category(self):
   with patch('photos.get',side_effect=ValueError),patch('photos.commons',return_value=[]) as c:
-   list(candidates('alarm clock',[])); self.assertEqual(c.call_count,2); self.assertEqual(c.call_args_list[1].args[0]['generator'],'categorymembers')
+   list(candidates('alarm clock',[])); self.assertEqual(c.call_count,3); self.assertIn('haslicense:',c.call_args_list[0].args[0]['gsrsearch']); self.assertEqual(c.call_args_list[2].args[0]['generator'],'categorymembers')
  def test_visual_reject(self):
   old=os.getcwd()
   with tempfile.TemporaryDirectory() as d:

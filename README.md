@@ -1,4 +1,4 @@
-# Better Life Blogger AI V8.4.8
+# Better Life Blogger AI V8.5
 
 V8.4 restores the previous successful Lifestyle history into a separate cache namespace. Only the inspect job counts a success after downloading and verifying the uploaded preview. Its new, recovery and cached counts apply to one run. The previous Lifestyle recovery remains separate.
 
