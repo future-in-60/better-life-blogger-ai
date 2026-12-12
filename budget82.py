@@ -93,7 +93,7 @@ def check_service(state,model):
     from resilience import ServicePaused
     deadline=state.get('outages',{}).get(model,0)
     if deadline>time.time():
-        raise ServicePaused('HTTP 503 cooldown until '+datetime.fromtimestamp(deadline,PACIFIC).isoformat())
+        raise ServicePaused('HTTP 503 cooldown until '+datetime.fromtimestamp(deadline,PACIFIC).isoformat(),code=503)
 
 
 def pause_model(model):

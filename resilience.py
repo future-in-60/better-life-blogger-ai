@@ -35,19 +35,24 @@ def quota_window(exc):
     return 'minute' if kind in ('rpm','tpm') else kind
 
 class ServicePaused(RuntimeError):
-    code=503
+    def __init__(self,message='',*,code=None):
+        super().__init__(message)
+        self.code=code
 
 
 def retry(call, record, sleep=time.sleep, *, fallback=None):
+    strict=os.getenv('STOP_ON_LIMIT')=='1' or bool(os.getenv('CHECKPOINT_RUN'))
     for i in range(5):
         try: return call()
+        except ServicePaused:
+            raise
         except Exception as e:
             code=getattr(e,'code',None)
             window=quota_window(e)
             repeat=code in TRANSIENT and i<4 and window not in ('day','unknown')
-            if os.getenv('STOP_ON_LIMIT')=='1' and str(code) in ('503','429'):
+            if strict and str(code) in ('503','429'):
                 record(dict(attempt=i+1,code=int(code),kind=error_kind(e),type=type(e).__name__,retry=False))
-                raise ServicePaused('HTTP '+str(code)+' paused without retry') from None
+                raise ServicePaused('HTTP '+str(code)+' paused without retry',code=int(code)) from None
             if code==503 and i>=2:
                 repeat=False
             event={'attempt':i+1,'code':code,'kind':error_kind(e),'type':type(e).__name__,'retry':repeat}
@@ -59,7 +64,7 @@ def retry(call, record, sleep=time.sleep, *, fallback=None):
                 if code==503:
                     if fallback:
                         return fallback()
-                    raise ServicePaused('Persistent HTTP 503') from None
+                    raise ServicePaused('Persistent HTTP 503',code=503) from None
                 raise
             sleep(event['delay'])
 

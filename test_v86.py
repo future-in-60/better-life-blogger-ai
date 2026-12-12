@@ -18,7 +18,8 @@ class Recovery(unittest.TestCase):
                 error=RuntimeError()
                 error.code=code
                 call=Mock(side_effect=error)
-                with self.assertRaises(ServicePaused):retry(call,lambda event:None,self.fail,fallback=self.fail)
+                with self.assertRaises(ServicePaused) as raised:retry(call,lambda event:None,self.fail,fallback=self.fail)
+                self.assertEqual(raised.exception.code,code)
                 call.assert_called_once()
 
     def test_block_scope(self):
@@ -56,12 +57,14 @@ class Recovery(unittest.TestCase):
         from budget82 import atomic
         from contextlib import ExitStack
         run='124'
-        article=dict(body='<p>Preserved</p>',evidence_log=[],question='question',title='Title')
+        evidence=[dict(url=f'https://a{i}.edu/p',excerpt=(chr(97+i)+' ')*15) for i in range(15)]
+        article=dict(body=''.join(f'<p>Preserved <a href="{e["url"]}">source</a></p>' for e in evidence),
+                     evidence_log=[dict(e,block=i,claim='Preserved') for i,e in enumerate(evidence)],question='question',title='Title')
         state=dict(stage='review',policy='p',sources='s')
         selection=dict(question='question',category='Lifestyle')
         key=checkpoint86.digest('ps'+article['body'])
         passed=dict(status='READY FOR REVIEW',rejected=[],blockers=[])
-        progress=dict(key=key,stage='final-review',draft=article,review=passed,mapping=passed,pending=[],round=1)
+        progress=dict(key=key,stage='final-review',draft=article,review=passed,mapping=dict(passed,claims=[dict(block=i,source=i,claim='Preserved') for i in range(15)]),pending=[],round=1)
         with tempfile.TemporaryDirectory() as directory,ExitStack() as stack:
             cwd=os.getcwd()
             os.chdir(directory)
@@ -70,7 +73,7 @@ class Recovery(unittest.TestCase):
             atomic(Path('source86/pending-auto.json'),state)
             atomic(Path('previous/research-diagnostics.json'),[dict(question='question',sufficient=True)])
             atomic(Path('checkpoint/recovery86/124/progress.json'),progress)
-            stack.enter_context(patch('checkpoint86.validate',return_value=(selection,article,[],passed)))
+            stack.enter_context(patch('checkpoint86.validate',return_value=(selection,article,evidence,passed)))
             stack.enter_context(patch('checkpoint86.resume82.policy',return_value='rules'))
             stack.enter_context(patch('checkpoint86.supplement86.expand',side_effect=AssertionError))
             stack.enter_context(patch('checkpoint86.editorial86.map_claims',side_effect=AssertionError))
@@ -88,3 +91,82 @@ class Recovery(unittest.TestCase):
         state=dict(model=checkpoint86.PRIMARY,stage='review',question='why',saved=time.time(),policy='wrong')
         with self.assertRaisesRegex(ServicePaused,'policy'):
             checkpoint86.validate('1',state,source.__getitem__)
+
+    def test_rollback_protection(self):
+        import tempfile,json
+        from pathlib import Path
+        for run,(origin,stage,words,n) in checkpoint86.BASELINES.items():
+            with tempfile.TemporaryDirectory() as d:
+                folder=Path(d)
+                draft=dict(body='<p>'+'word '*words+'</p>',evidence_log=[])
+                state=dict(key='k',draft=draft,stage=stage,pending=[],round=1)
+                def check():
+                    return checkpoint86.check_resume(run,folder,state,[{}]*n)
+                with self.assertRaises(ServicePaused):
+                    check()
+                (folder/f'{origin}-{stage}-10.json').write_text(json.dumps(state))
+                self.assertEqual(check()['words'],words)
+                draft['body']='<p>'+'word '*783+'</p>'
+                with self.assertRaises(ServicePaused):
+                    check()
+                (folder/'99999999999-review-11.json').write_text(json.dumps(state))
+                with self.assertRaises(ServicePaused):
+                    check()
+
+    def test_block_four_wrong_source_and_altered_quote(self):
+        evidence=[dict(url=f'https://a{i}.edu/p',excerpt=f'Excerpt {i}') for i in range(12)]
+        draft=dict(body='<p>x</p>'*4+'<p><a href="https://a10.edu/p">Citation</a></p>',
+                   evidence_log=[dict(evidence[10],block=4,claim='Citation')])
+        item=dict(block=4,source=11,claim='Citation')
+        with self.assertRaisesRegex(ServicePaused,'block 4 source 11'):
+            editorial86.verify_mapping(draft,dict(claims=[item]),evidence)
+        item['source']=10
+        with patch('editorial86.sufficient',return_value=True):
+            editorial86.verify_mapping(draft,dict(claims=[item]),evidence)
+            evidence[10]['excerpt']='different'
+            with self.assertRaises(ServicePaused):
+                editorial86.verify_mapping(draft,dict(claims=[item]),evidence)
+
+    def test_recovery_stops_even_without_workflow_flag(self):
+        with patch.dict(os.environ,CHECKPOINT_RUN='49012316787',STOP_ON_LIMIT=''):
+            err=RuntimeError('outage')
+            err.code=503
+            call=Mock(side_effect=err)
+            events=[]
+            with self.assertRaises(ServicePaused) as paused:
+                retry(call,events.append,self.fail,fallback=self.fail)
+            self.assertEqual(paused.exception.code,503)
+            self.assertEqual(len(events),1)
+            self.assertFalse(events[0]['retry'])
+            call.assert_called_once()
+            self.assertIsNone(ServicePaused('Independent review HOLD').code)
+
+    def test_save_first_photo_before_next_batch_outage(self):
+        from photos import add_photos
+        from test_photos import Photos
+        def pages(query,searches):
+            page=Photos().page()
+            page['title']='File:'+query+'.jpg'
+            page['imageinfo'][0]['descriptionurl']+=query
+            return [page]
+        saved=[]
+        with patch('photos.candidates',side_effect=pages),patch('photos.relevant',return_value=True), \
+             patch('photos.download',side_effect=lambda m:m['title'].encode()),patch('photos.store',return_value='test.webp'):
+            def verify(*args):
+                if saved:
+                    raise ServicePaused('HTTP 503',code=503)
+                return True
+            with self.assertRaises(ServicePaused):
+                add_photos('<p>Text</p>','Garden plants','preview',verifier=verify,
+                           extra=['garden','plants'],on_approved=lambda rows:saved.extend(rows))
+        self.assertEqual(len(saved),1)
+        self.assertTrue(saved[0]['visual_approved'])
+
+    def test_trail_units_and_same_page_different_block(self):
+        import editorial83 as ed
+        rows=[dict(url='https://nps.gov/t',excerpt='Trail distance 3 miles',block=0),
+              dict(url='https://nps.gov/t',excerpt='Trail distance 3 km',block=1)]
+        body='<p>Trail distance 3 km <a href="https://nps.gov/t">Trail</a></p>'
+        self.assertIn(0,ed.local_checks(body,rows,True))
+        self.assertFalse(ed.local_checks(body.replace('3 km','3 miles'),rows,True))
+        self.assertNotEqual(ed.quantities('2 liters'),ed.quantities('2 gallons'))

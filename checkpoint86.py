@@ -45,6 +45,35 @@ def validate(run,state,read):
     return selection,article,evidence,review
 
 
+# Mandatory migration points for manuscripts with an already repaired draft.
+BASELINES={
+    '49012316787': ('49016373206','final-review',849,24),
+    '49011903493': ('49016205589','mapping',824,18),
+}
+
+
+def check_resume(run,folder,progress,evidence):
+    draft=progress['draft']
+    words=audit(draft['body'],draft['evidence_log'])['words']
+    if run in BASELINES:
+        origin,stage,expected,count=BASELINES[run]
+        snapshots=list(folder.glob('[0-9]*-*.json'))
+        sequence=lambda path:int(path.stem.rsplit('-',1)[1])
+        baseline=[p for p in snapshots if p.name.startswith(origin+'-')]
+        require(baseline and len(evidence)==count,'missing partial draft or evidence')
+        base=json.loads(max(baseline,key=sequence).read_text())
+        old=base['draft']
+        require(base['key']==progress['key'] and base['stage']==stage and not base['pending']
+                and audit(old['body'],old['evidence_log'])['words']==expected,'unexpected partial draft')
+        require(progress==json.loads(max(snapshots,key=sequence).read_text())
+                and progress['round']>=base['round'],'stale recovery pointer')
+        if progress['round']==base['round']:
+            require(draft['body']==old['body'] and progress['stage'] in (stage,'final-review'),
+                    'partial draft rollback')
+    return dict(original=run,stage=progress['stage'],words=words,evidence=len(evidence),
+                body_sha256=digest(draft['body']))
+
+
 def recover_run(run,generate):
     out=Path('output')
     def read(name):
@@ -71,11 +100,14 @@ def recover_run(run,generate):
     path=folder/'progress.json'
     progress=json.loads(path.read_text()) if path.exists() else dict(key=key,stage=state['stage'],draft=article,review=review,pending=list(review.get('rejected',[])),round=0)
     require(progress['key']==key,'recovery fingerprint mismatch')
+    initial=check_resume(run,folder,progress,evidence)
+    write('recovery-input',initial)
+    print('::notice::'+json.dumps(initial))
     def save(stage):
         progress['stage']=stage
         atomic(path,progress)
         atomic(folder/(os.environ['GITHUB_RUN_ID']+'-'+stage+'-'+str(len(list(folder.glob('*.json'))))+'.json'),progress)
-        write('resumed',dict(run=run,stage=stage,preserved=[m['sha256'] for _,m in originals]))
+        write('resumed',dict(run=run,question=question,stage=stage,preserved=[m['sha256'] for _,m in originals]))
         write('write',progress['draft'])
         write('review',progress['review'])
         write('recovery-progress',dict(stage=stage,round=progress['round'],pending=progress['pending'],original=run))
@@ -102,6 +134,7 @@ def recover_run(run,generate):
             progress.update(draft=draft,mapping=mapping)
             save('final-review')
         if mapping['status']=='READY FOR REVIEW' and not mapping['blockers'] and not mapping['rejected']:
+            editorial86.verify_mapping(draft,mapping,evidence)
             review=editorial83.review(generate,resume82.policy(selection),draft,evidence,history(),progress['review'])
         else:
             review=mapping

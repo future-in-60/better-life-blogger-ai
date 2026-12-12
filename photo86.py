@@ -19,14 +19,16 @@ def finish(draft,selection,originals,excluded,folder):
         saved=json.loads((previous/'records.json').read_text())
         if len(saved)>len(originals):
             originals=list(retained(previous,saved))
-    body,count=add_photos(draft['body'],title,'preview',verifier=visual_verify,retained=originals,excluded=excluded,extra=extra)
-    diag=json.loads((out/'photo-diagnostics.json').read_text())
-    previous.mkdir(parents=True,exist_ok=True)
-    for m in diag['photos']:
-        dest=previous/m['src']
-        if not dest.exists():
-            dest.write_bytes((out/m['src']).read_bytes())
-    atomic(previous/'records.json',diag['photos'])
+    def persist(records):
+        previous.mkdir(parents=True,exist_ok=True)
+        for m in records:
+            dest=previous/m['src']
+            if not dest.exists():
+                with dest.open('xb') as f:
+                    f.write((out/m['src']).read_bytes())
+        atomic(previous/'records.json',records)
+    body,count=add_photos(draft['body'],title,'preview',verifier=visual_verify,retained=originals,
+                          excluded=excluded,extra=extra,on_approved=persist)
     atomic(out/'photo-status.json',dict(photos=count,retained=len(originals)))
     if count!=3:
         raise ServicePaused('Missing approved photos: '+str(3-count))

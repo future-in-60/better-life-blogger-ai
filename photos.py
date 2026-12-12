@@ -134,7 +134,7 @@ def search_queries(title, heading=''):
     if re.search(r'photograph|photo album',title,re.I): options=['family photographs','photograph album','archival photograph storage']+options 
     return list(dict.fromkeys(q for q in options if q and 2<=len(q.split())<=7))[:6]
 
-def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(),extra=()):
+def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(),extra=(),on_approved=None):
     soup=BeautifulSoup(body,'html.parser'); targets=[None]+soup.find_all('h2')[:5]
     used=set(); seen=set(); records=[]; errors=[]; searches=[]; rejected=[]; queried=set()
     plans=[]
@@ -235,6 +235,8 @@ def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(
             cap=soup.new_tag('figcaption'); a=soup.new_tag('a',href=m['source']); a.string=m['title']; cap.append(a); cap.append(' — '+(m['attribution'] or m['author'])+' · '); a=soup.new_tag('a',href=m['license']); a.string='License'; cap.append(a); cap.append(' · Resized and converted to WebP.'); fig.append(cap)
             if target: target.insert_after(fig)
             else: soup.insert(0,fig)
+        if on_approved and records and not restoring:
+            on_approved(records)
         pending.clear()
 
     if retained:
