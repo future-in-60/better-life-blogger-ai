@@ -1,4 +1,4 @@
-# Better Life Blogger AI V8.6
+# Better Life Blogger AI V8.6.1
 
 [Ten-run V8.5 validation log](validation-85.csv)
 

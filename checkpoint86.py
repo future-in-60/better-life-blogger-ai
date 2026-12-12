@@ -67,7 +67,7 @@ def recover_run(run,generate):
     folder=Path('checkpoint/recovery86')/run
     key=digest(state['policy']+state['sources']+article['body'])
     path=folder/'progress.json'
-    progress=json.loads(path.read_text()) if path.exists() else dict(key=key,stage=state['stage'],draft=article,review=review,pending=review.get('rejected',[]),round=0)
+    progress=json.loads(path.read_text()) if path.exists() else dict(key=key,stage=state['stage'],draft=article,review=review,pending=list(review.get('rejected',[])),round=0)
     require(progress['key']==key,'recovery fingerprint mismatch')
     def save(stage):
         progress['stage']=stage
@@ -96,7 +96,7 @@ def recover_run(run,generate):
             review=editorial83.review(generate,resume82.policy(selection),draft,evidence,history(),progress['review'])
         else:
             review=mapping
-        progress.update(review=review,pending=review['rejected'],round=progress['round']+1)
+        progress.update(review=review,pending=list(review['rejected']),round=progress['round']+1)
         if review['status']=='READY FOR REVIEW' and not review['rejected'] and not review['blockers']:
             require(not audit(draft['body'],draft['evidence_log'])['blockers'] and sufficient(draft['evidence_log']),'draft quality')
             progress['draft']=dict(draft,status='READY FOR REVIEW',blockers=[])

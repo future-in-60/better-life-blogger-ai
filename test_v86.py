@@ -41,3 +41,11 @@ class Recovery(unittest.TestCase):
         with patch('checkpoint86.Path.read_text',side_effect=FileNotFoundError):
             with self.assertRaises(ServicePaused):
                 checkpoint86.recover_run('1',self.fail)
+
+    def test_only_local_links_in_prompt(self):
+        import json
+        def generate(prompt,stage):
+            data=json.loads(prompt[prompt.index('{"blocks"'):])
+            self.assertEqual(data['blocks']['0']['allowed_sources'],[1])
+            return dict(status='HOLD',claims=[],blockers=['unmatched'],rejected=[0])
+        editorial86.map_claims(generate,dict(body='<p>Text <a href="b">source</a></p>'),[dict(url=u,excerpt='source') for u in 'ab'])
