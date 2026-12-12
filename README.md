@@ -1,4 +1,10 @@
-# Better Life Blogger AI V8.2
+# Better Life Blogger AI V8.3.1
+
+Gemini 3.5 Flash Lite remains primary. After three HTTP 503 responses with randomized exponential backoff, the primary enters a 15-minute cooldown. Preserve the Actions cache and resume with AUTO preview on the same branch. Review and photo approval require the primary. A missing list of rejected blocks leaves the draft on HOLD.
+
+For eligible intermediate stages only, Gemini 3.1 Flash Lite must pass a free Standard pricing check and a daily evidence test before use. The local backup ceiling of five requests per day is a precaution, not a verified provider quota. Shared limits include retries and qualification requests (400/day, 10/minute, minimum gap 6 seconds). Pricing documentation cannot establish account billing status.
+
+[Last live AUTO preview](https://github.com/future-in-60/better-life-blogger-ai/actions/runs/48959791748) stopped during review. The backup missed one supported claim. The V8.3.1 cooldown was tested offline.
 
 Use the **Better Life Blogger AI** workflow with **AUTO**, **preview** and an empty **brief**. An empty AUTO dispatch ignores brief.txt. Explicit questions remain available for WRITE. The test branch uses a separate cache prefix. Do not schedule parallel runs sharing the same checkpoint.
 

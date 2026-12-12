@@ -107,7 +107,7 @@ def revise_blocks(generate, rules, context, original, issues):
     evidence = context['checked_source_excerpts']
     soup = BeautifulSoup(original['body'], 'html.parser')
     nodes = [n for n in soup.find_all(['h2','h3','p','li','tr']) if not n.find_parent(['li','tr'])]
-    editable=set(context.get('rejected',range(len(nodes))))
+    editable=set(context.get('rejected',[]))
     if not editable:
         return dict(original,status='HOLD',blockers=issues)
     data = dict(question=context['brief'],issues=issues, editable_indices=sorted(editable), blocks=[str(n) for n in nodes],

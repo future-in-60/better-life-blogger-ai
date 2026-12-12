@@ -179,8 +179,10 @@ class Budget(unittest.TestCase):
     def test_limited_revision(self):
         from writer import revise_blocks
         evidence=[dict(url='https://'+str(i%3)+'.edu/a',excerpt='Evidence '+str(i)) for i in range(15)]
-        context=dict(brief='question',checked_source_excerpts=evidence)
+        context=dict(brief='question',checked_source_excerpts=evidence,rejected=[1])
         original=dict(body='<p>Keep this opening.</p><p>Replace this.</p>')
+        self.assertEqual(revise_blocks(self.fail,"",dict(context,rejected=[]),original,["issue"])["status"],"HOLD")
+        self.assertEqual(revise_blocks(self.fail,"",dict(checked_source_excerpts=evidence),original,["issue"])["body"],original["body"])
         patch=dict(status='READY FOR REVIEW',blockers=[],evidence_log=[dict(claim='fact',source_id=i) for i in range(15)],
                    body='<p data-index="1">'+('word '*875)+'</p>')
         result=revise_blocks(Mock(return_value=patch),'',context,original,['unsupported'])
@@ -215,8 +217,32 @@ class Budget(unittest.TestCase):
         self.assertEqual(b.read()['run_calls'],6)
         self.assertEqual(b.read()['models'],{b.PRIMARY:1,b.BACKUP:5})
 
-    def test_reconciliation_idempotent(self):
-        with patch('budget82.today',return_value='2026-12-12'):
-            b.reconcile()
-            b.reconcile()
-            self.assertEqual(b.read()['models'][b.BACKUP],2)
+    def test_503_cooldown(self):
+        from resilience import ServicePaused
+        b.pause_model(b.PRIMARY)
+        with self.assertRaises(ServicePaused):
+            b.invoke('block_review', self.fail)
+        self.assertFalse(b.read()['stages'])
+        self.clock+=901
+        self.assertEqual(b.invoke('block_review',lambda:'recovered'),'recovered')
+
+    def test_review_restored_after_outage(self):
+        from resilience import ServicePaused
+        import main
+        from unittest.mock import Mock
+        error=RuntimeError('unavailable')
+        error.code=503
+        fake=Mock()
+        fake.models.generate_content.side_effect=error
+        draft=dict(body='<p>Stored manuscript</p>',question='q')
+        resume82.record('q','review',[],draft,rules='rules')
+        with patch('budget82.client',return_value=fake), \
+             patch('builtins.print'):
+            from resilience import retry
+            with patch('resilience.retry',side_effect=lambda call,record,**kw:retry(call,record,lambda s:None,**kw)):
+                with self.assertRaises(ServicePaused):
+                    main.generate_uncached('review all','block_review')
+        self.assertEqual(3,fake.models.generate_content.call_count)
+        self.assertEqual(resume82.matching('q',[],'rules')['draft'],draft)
+        with self.assertRaises(ServicePaused):
+            b.check_service(b.read(),b.PRIMARY)

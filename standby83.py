@@ -86,7 +86,9 @@ def qualify():
 
 
 def fallback(stage,call):
-    if stage not in ALLOWED or not passed():
+    if stage not in ALLOWED:
+        raise ServicePaused('Primary unavailable for mandatory '+stage)
+    if not qualify():
         raise ServicePaused('No qualified fallback for this stage')
     try:
         return call(budget.BACKUP)

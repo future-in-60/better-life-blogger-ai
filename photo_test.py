@@ -27,6 +27,8 @@ def request_batch(items, title):
         review_batch.calls+=1
         return client.models.generate_content(model=os.getenv('GEMINI_MODEL','gemini-3.5-flash-lite'),contents=parts,config=config)
     def report(event):
+        if event['code']==503 and not event['retry']:
+            budget82.pause_model(budget82.PRIMARY)
         print('::notice::visual '+json.dumps(event))
     response=retry(lambda:budget82.invoke('visual',send,estimate=4096*(1+len(items))),report)
     ids=json.loads(response.text or '{}').get('approved')

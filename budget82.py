@@ -46,7 +46,7 @@ def read():
         except (ValueError, KeyError, TypeError) as e:
             raise QuotaStop('Unreadable quota checkpoint') from e
     return dict(day=day, stages={}, recent=state.get('recent',[]), blocked=None,
-                tokens=state.get('tokens',[]),cooldown=state.get('cooldown',0))
+                tokens=state.get('tokens',[]),cooldown=state.get('cooldown',0), outages=state.get('outages',{}))
 
 
 def save(state):
@@ -89,12 +89,27 @@ def locked():
         yield
 
 
+def check_service(state,model):
+    from resilience import ServicePaused
+    deadline=state.get('outages',{}).get(model,0)
+    if deadline>time.time():
+        raise ServicePaused('HTTP 503 cooldown until '+datetime.fromtimestamp(deadline,PACIFIC).isoformat())
+
+
+def pause_model(model):
+    with locked():
+        state=read()
+        state.setdefault('outages',{})[model]=time.time()+900
+        save(state)
+
+
 def _reserve(stage, estimate, model=PRIMARY):
     rpm=min(10,int(os.getenv('GEMINI_RPM_CAP') or '10'))
     if rpm < 1 or estimate>250000:
         raise QuotaStop('Request outside minute budget')
     while True:
         state=check()
+        check_service(state,model)
         run_check(state,stage)
         models=state.setdefault('models',{})
         if model not in (PRIMARY,BACKUP):
@@ -161,16 +176,3 @@ def client():
     from google.genai import types
     return genai.Client(api_key=os.environ['GEMINI_API_KEY'],
                          http_options=types.HttpOptions(retry_options=types.HttpRetryOptions(attempts=1)))
-
-
-def reconcile():
-    # Two legacy qualification requests ran before cache restore. Account for
-    # them once and only on the Pacific date of the corresponding Actions runs.
-    with locked():
-        state=read()
-        if state['day']=='2026-12-12' and 'pre_restore_qualifications' not in state:
-            state['pre_restore_qualifications']=['48959474443','48959566439']
-            state['stages']['pre_restore_qualifications']=2
-            models=state.setdefault('models',{})
-            models[BACKUP]=models.get(BACKUP,0)+2
-            save(state)
