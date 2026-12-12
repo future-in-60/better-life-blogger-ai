@@ -1,3 +1,21 @@
+# Better Life Blogger AI V8.2
+
+Use the **Better Life Blogger AI** workflow with **AUTO**, **preview** and an empty **brief**. An empty AUTO dispatch ignores brief.txt. Explicit questions remain available for WRITE. The test branch uses a separate cache prefix. Do not schedule parallel runs sharing the same checkpoint.
+
+## Automatic selection
+
+The selector starts with reader tasks in tasks82.json and the existing source catalog. Each guide in guides82.json groups institutional URLs surveyed on Actions. Source probes 48907404225 and 48907588187 established availability only. The engine checks current pages, topic relevance and exact excerpts on each run. It ranks categories by recent use, prefers a different category from the last selection when tied, then considers task coverage and Search Console query matches. Zero query_count means no usable query data was received. In this case the proposed intent is editorial and search demand is unknown.
+
+Topic checks include Blogger listings, the three known V8.1 previews and the last 500 local checkpoint entries. Only verified previews enter the local ledger. GitHub Actions caches may be evicted. Preserve checkpoint/topics.json for continuity across cache resets. The selector favors categories with sufficient evidence and cannot guarantee equal coverage indefinitely.
+
+## Checking a run
+
+* selection.json records automatic selection, category, intent and aggregated query matches.
+* model-calls.json, when present, counts text generation attempts by stage. photo-diagnostics.json records visual requests, rejected candidates, sources and license metadata.
+* AUTO preview validates article.html and its local WebP files before upload and after downloading the artifact. Run python verify_preview.py DIRECTORY against an extracted article-preview archive. Inspect the English article and credits before any use. Automated checks cannot establish third-party rights, search ranking or AdSense approval.
+* DIAGNOSE with preview only reads Blogger data and inspects the OAuth token. The temporary draft probe is not used for preview. A successful GET does not establish write permission.
+* To reproduce the offline checks, install requirements.txt and run python -m unittest -v.
+
 # Better Life Blogger AI V8.1 — test branch
 
 Use **AUTO** with **preview** for automatic topic selection or **WRITE** with **preview** and an English question. The artifact is named `article-preview`. Extract the whole archive before opening `article.html` so the local WebP files resolve. No public publishing is supported.

@@ -73,10 +73,22 @@ jobs:
           name: article-preview
           path: output/
           if-no-files-found: ignore
-      - uses: actions/download-artifact@v6
-        if: inputs.editor_mode == 'AUTO' && inputs.delivery == 'preview'
+  inspect:
+    needs: article
+    if: inputs.editor_mode == 'AUTO' && inputs.delivery == 'preview'
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
         with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
           name: article-preview
           path: exported
-      - if: inputs.editor_mode == 'AUTO' && inputs.delivery == 'preview'
-        run: python verify_preview.py exported
+      - run: pip install requests beautifulsoup4 Pillow
+      - run: python verify_preview.py exported
