@@ -79,3 +79,10 @@ class Repairs(unittest.TestCase):
             return [a['href'] for a in BeautifulSoup(article['body'],'html.parser').select('a')]
         self.assertEqual(urls(result),urls(self.draft))
         self.assertNotEqual(result['body'],self.draft['body'])
+
+    def test_locked_prompt_excludes_other_sources(self):
+        self.draft['body']=self.draft['body'].replace('Replace me','Defect <a href="https://agency0.gov">Source</a>')
+        call=Mock(return_value=dict(parts=[dict(text='Supported.',source=0)]))
+        updated=repair(call,self.draft,dict(rejected=[5],blockers=['Defect']),self.log,self.saved,locked=True)
+        self.assertNotIn('agency1.gov',call.call_args.args[0])
+        self.assertIn('Supported.',updated['body'])
