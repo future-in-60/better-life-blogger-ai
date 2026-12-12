@@ -1,16 +1,38 @@
 import os,time,json,hashlib
 from pathlib import Path
 TRANSIENT={429,500,502,503,504}
-def quota_window(exc):
-    # Never log raw API messages or project identifiers.
-    if getattr(exc, 'code', None)!=429:
+def quota_kind(exc):
+    """Prefer provider quota violations over generic messages listing several limits."""
+    import re
+    if str(getattr(exc,'code',None))!='429':
         return None
-    message=(str(exc)+str(getattr(exc,'details',''))).lower().replace(' ', '')
-    if any(k in message for k in ('perday','daily','per_day')):
-        return 'day'
-    if any(k in message for k in ('perminute','per_minute')):
-        return 'minute'
-    return 'unknown'
+    fields=[]
+    def walk(obj):
+        if isinstance(obj,dict):
+            for key,value in obj.items():
+                if key in ('quotaId','quota_id','quotaMetric','quota_metric','quota_limit','quota_limit_name'):
+                    fields.append(str(value))
+                elif isinstance(value,(dict,list)):
+                    walk(value)
+        elif isinstance(obj,list):
+            for part in obj:
+                walk(part)
+    walk(getattr(exc,'details',None))
+    walk(getattr(exc,'response_json',None))
+    def classify(text):
+        lower=text.lower()
+        flat=re.sub('[^a-z0-9]','',lower)
+        if 'perday' in flat or 'daily' in flat or re.search(r'\b(rpd|tpd)\b',lower):
+            return 'day'
+        if 'perminute' in flat or re.search(r'\b(rpm|tpm)\b',lower):
+            return 'tpm' if 'token' in flat or 'tpm' in lower else 'rpm'
+        return None
+    return classify(' '.join(fields)) or classify(str(exc)) or 'unknown'
+
+
+def quota_window(exc):
+    kind=quota_kind(exc)
+    return 'minute' if kind in ('rpm','tpm') else kind
 
 def retry(call, record, sleep=time.sleep):
     for i in range(5):
@@ -18,9 +40,9 @@ def retry(call, record, sleep=time.sleep):
         except Exception as e:
             code=getattr(e,'code',None)
             window=quota_window(e)
-            repeat=code in TRANSIENT and i<4 and window!='day'
+            repeat=code in TRANSIENT and i<4 and window not in ('day','unknown')
             event={'attempt':i+1,'code':code,'type':type(e).__name__,'retry':repeat}
-            if window: event['quota_window']=window
+            if window: event.update(quota_window=window,quota_kind=quota_kind(e))
             record(event)
             if not repeat: raise
             sleep(61 if window=='minute' else (10,30,60,120)[i])

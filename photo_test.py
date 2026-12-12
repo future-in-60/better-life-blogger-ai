@@ -28,7 +28,7 @@ def request_batch(items, title):
         return client.models.generate_content(model=os.getenv('GEMINI_MODEL','gemini-3.5-flash-lite'),contents=parts,config=config)
     def report(event):
         print('::notice::visual '+json.dumps(event))
-    response=retry(lambda:budget82.invoke('visual',send),report)
+    response=retry(lambda:budget82.invoke('visual',send,estimate=4096*(1+len(items))),report)
     ids=json.loads(response.text or '{}').get('approved')
     if not isinstance(ids,list) or not all(type(i) is int and 0<=i<len(items) for i in ids):
         raise ValueError('Malformed visual review')

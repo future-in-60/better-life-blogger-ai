@@ -62,7 +62,7 @@ def invoke_model(client,stage,**kwargs):
         MODEL_CALLS[stage]+=1
         save('model-calls.json',MODEL_CALLS)
         return client.models.generate_content(**kwargs)
-    return budget82.invoke(stage,send)
+    return budget82.invoke(stage,send,estimate=len(kwargs['contents'].encode())+10240)
 
 def generate_uncached(prompt, stage):
     from google import genai

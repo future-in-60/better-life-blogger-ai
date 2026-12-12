@@ -12,6 +12,11 @@ from resilience import retry
 
 class Budget(unittest.TestCase):
     def setUp(self):
+        self.clock=b.time.time()
+        for name,func in [('time',lambda:self.clock),('sleep',lambda n:setattr(self,'clock',self.clock+n))]:
+            patcher=patch('budget82.time.'+name,func)
+            patcher.start()
+            self.addCleanup(patcher.stop)
         folder=tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         cwd=os.getcwd()

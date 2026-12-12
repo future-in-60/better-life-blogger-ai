@@ -17,7 +17,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: blogger-ai-${{ github.ref }}
+  group: blogger-ai
   cancel-in-progress: false
 jobs:
   article:
@@ -32,8 +32,8 @@ jobs:
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
       GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
       BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
-      GEMINI_DAILY_CAP: ${{ vars.GEMINI_DAILY_CAP || '75' }}
-      GEMINI_RPM_CAP: ${{ vars.GEMINI_RPM_CAP || '8' }}
+      GEMINI_DAILY_CAP: '400'
+      GEMINI_RPM_CAP: '10'
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       IMAGE_REPO_TOKEN: ${{ inputs.delivery == 'draft' && secrets.IMAGE_REPO_TOKEN || '' }}
       GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
@@ -52,12 +52,12 @@ jobs:
       - uses: actions/cache/restore@v5
         with:
           path: checkpoint
-          key: blogger-auto-v82-${{ github.run_id }}
+          key: blogger-auto-v82-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             blogger-auto-v82-
 
       - if: inputs.editor_mode == 'DIAGNOSE' && inputs.delivery == 'preview'
-        run: python readonly82.py
+        run: python recovery82.py
       - if: inputs.editor_mode != 'DIAGNOSE' || inputs.delivery != 'preview'
         run: python main.py
       - if: always()
@@ -68,7 +68,7 @@ jobs:
         if: always()
         with:
           path: checkpoint
-          key: blogger-auto-v82-${{ github.run_id }}
+          key: blogger-auto-v82-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v6
         if: always()
         with:

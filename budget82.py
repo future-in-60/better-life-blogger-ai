@@ -1,5 +1,7 @@
 """One reservation per Gemini attempt, including retries and image decisions."""
 import json
+import fcntl
+from contextlib import contextmanager
 import os
 import time
 from datetime import datetime
@@ -29,6 +31,7 @@ def today():
 
 def read():
     day = today()
+    state = {}
     if LEDGER.exists():
         try:
             state = json.loads(LEDGER.read_text())
@@ -36,7 +39,8 @@ def read():
                 return state
         except (ValueError, KeyError, TypeError) as e:
             raise QuotaStop('Unreadable quota checkpoint') from e
-    return dict(day=day, stages={}, recent=[], blocked=None)
+    return dict(day=day, stages={}, recent=state.get('recent',[]), blocked=None,
+                tokens=state.get('tokens',[]),cooldown=state.get('cooldown',0))
 
 
 def save(state):
@@ -46,7 +50,9 @@ def save(state):
 
 def check():
     state = read()
-    cap = int(os.getenv('GEMINI_DAILY_CAP') or '75')
+    cap = min(400,int(os.getenv('GEMINI_DAILY_CAP') or '400'))
+    if state['blocked']=='local daily budget' and sum(state['stages'].values())<cap:
+        state['blocked']=None
     if sum(state['stages'].values()) >= cap:
         state['blocked'] = state['blocked'] or 'local daily budget'
     state['limit'] = cap
@@ -60,7 +66,7 @@ def run_check(state, stage):
     # Use the workflow attempt identity so a restore does not reset daily spend.
     run = (os.getenv('GITHUB_RUN_ID','local'), os.getenv('GITHUB_RUN_ATTEMPT','1'))
     if state.get('run') != list(run):
-        state.update(run=list(run),run_calls=0,research_calls=0)
+        state.update(run=list(run),run_calls=0,research_calls=0,starts=[])
     if state['run_calls'] >= 22:
         save(state)
         raise QuotaStop('per-run request limit')
@@ -69,39 +75,73 @@ def run_check(state, stage):
         raise QuotaStop('per-run research limit')
 
 
-def reserve(stage):
-    rpm = int(os.getenv('GEMINI_RPM_CAP') or '8')
-    if rpm < 1:
-        raise QuotaStop('Requests disabled')
+@contextmanager
+def locked():
+    LEDGER.parent.mkdir(exist_ok=True,parents=True)
+    with LEDGER.with_suffix('.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        yield
+
+
+def _reserve(stage, estimate):
+    rpm=min(10,int(os.getenv('GEMINI_RPM_CAP') or '10'))
+    if rpm < 1 or estimate>250000:
+        raise QuotaStop('Request outside minute budget')
     while True:
-        state = check()
-        run_check(state, stage)
-        now = time.time()
-        recent = [t for t in state['recent'] if t > now-60]
-        if len(recent) < rpm:
+        state=check()
+        run_check(state,stage)
+        now=time.time()
+        recent=[t for t in state['recent'] if t>now-60]
+        tokens=[row for row in state.get('tokens',[]) if row[0]>now-60]
+        until=state.get('cooldown',0)
+        if recent:
+            until=max(until,recent[-1]+6)
+        if len(recent)>=rpm:
+            until=max(until,recent[-rpm]+60)
+        if sum(row[1] for row in tokens)+estimate>250000:
+            until=max(until,tokens[0][0]+60)
+        if until<=now:
             break
-        time.sleep(max(1, 61-(now-recent[0])))
+        time.sleep(until-now+0.01)
     state['run_calls']+=1
     if stage in RESEARCH:
         state['research_calls']+=1
-    state['recent'] = recent+[now]
-    state['stages'][stage] = state['stages'].get(stage,0)+1
+    state.setdefault('starts',[]).append(now)
+    state.update(recent=recent+[now],tokens=tokens+[[now,estimate]],rpm=rpm)
+    state['stages'][stage]=state['stages'].get(stage,0)+1
     save(state)
+    return state
 
 
-def invoke(stage, func, **kwargs):
-    from resilience import quota_window
-    reserve(stage)
-    try:
-        return func(**kwargs)
-    except Exception as exc:
-        window = quota_window(exc)
-        if window in ('day','unknown'):
-            state = read()
-            state['blocked'] = 'provider '+window+' quota'
+def reserve(stage):
+    with locked():
+        _reserve(stage,0)
+
+
+def invoke(stage, func, *, estimate=0, **kwargs):
+    # Keep the lock through dispatch so concurrent workers observe quota responses.
+    from resilience import quota_kind
+    with locked():
+        state=_reserve(stage,estimate)
+        try:
+            result=func(**kwargs)
+        except Exception as exc:
+            kind=quota_kind(exc)
+            if kind:
+                state['last_429']=kind
+                if kind=='day':
+                    state['blocked']='provider day quota'
+                else:
+                    state['cooldown']=time.time()+61
+                save(state)
+                if kind in ('day','unknown'):
+                    raise QuotaStop('provider '+kind+' quota') from None
+            raise
+        count=getattr(getattr(result,'usage_metadata',None),'total_token_count',None)
+        if type(count) is int and count>0:
+            state['tokens'][-1][1]=count
             save(state)
-            raise QuotaStop(state['blocked']) from None
-        raise
+        return result
 
 
 def client():
