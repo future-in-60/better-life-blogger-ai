@@ -302,6 +302,15 @@ def main():
             from integrity87 import protect
             if not revision:
                 resume82.record(brief,'review',verified,result,rules=rules)
+            if (not revision and 600<=quality['words']<800 and len(issues)==1
+                    and issues[0].startswith('Article below 800 words')):
+                from supplement86 import expand
+                budget82.revision('new-0')
+                expanded=expand(generate,result,verified)
+                expanded['body']=editorial83.deduplicate(clean(expanded['body'],allowed))
+                result=protect(result,expanded,verified)
+                # Re-run every local gate, claim mapping and editorial review on the full draft.
+                continue
             mapped,mapping=map_claims(generate,result,verified)
             result=protect(result,mapped,verified)
             save('claim-audit.json',mapping)

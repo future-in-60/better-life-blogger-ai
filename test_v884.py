@@ -100,3 +100,30 @@ class Research(unittest.TestCase):
         t.budget.atomic(path,dict(question=self.q,stage='research',draft={'body':'existing'}))
         self.assertIn(self.q,queue87.blocked(t.priorities()))
         self.assertIn(self.q,pipeline84.held())
+
+    def test_short_last_attempt_does_not_replace_better_draft(self):
+        from writer import compose
+        from quality import audit
+        evidence=[dict(id=i,url='https://'+str(i%3)+'.edu/page',excerpt=s)
+                  for i,s in enumerate(self.lines)]
+        lengths=iter([420,350,290,455])
+        def gen(prompt,stage):
+            n=next(lengths)
+            ids=range(8) if n!=455 else range(7,15)
+            return dict(status='READY FOR REVIEW',body='<p>'+('word '*n)+'</p>',
+                        evidence_log=[dict(source_id=i,claim='test') for i in ids],blockers=[])
+        draft=compose(gen,'',dict(brief=self.q),evidence,{})
+        self.assertEqual(audit(draft['body'],[])['words'],875)
+
+    def test_short_draft_needs_supported_supplement(self):
+        from supplement86 import expand, ServicePaused
+        evidence=[dict(url='https://'+str(i%3)+'.edu/page',excerpt=s)
+                  for i,s in enumerate(self.lines)]
+        draft=dict(body='<h2>First</h2><h2>Second</h2><h2>Third</h2><p>'+('word '*626)+'</p>',
+                   question=self.q,evidence_log=evidence)
+        with self.assertRaises(ServicePaused):
+            expand(lambda *_:dict(parts=[]),draft,evidence)
+        parts=[dict(source=i,text=self.lines[i]) for i in range(4)]
+        with self.assertRaises(ServicePaused):
+            expand(lambda *_:dict(parts=parts),draft,evidence)
+        self.assertEqual(len(draft['evidence_log']),15)

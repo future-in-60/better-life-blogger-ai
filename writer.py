@@ -89,17 +89,26 @@ Plan this part around these exact suggested excerpt IDs: {targets}. Distribute t
             prompt += '\nThe revision notes describe a discarded draft. Write a corrected draft from the available evidence. Omit unsupported claims entirely, including any unsupported specifics mentioned in the notes. Recheck all remaining claims. HOLD if the corrected draft is still unsupported.'
         if 'compost' in context['brief'].lower():
             prompt += '\nFor each material preserve the exact plant species, plant part, treatment, and conditions in the source. Never extend black walnut restrictions to other walnuts or shells. Omit disputed materials if the supplied text does not support a precise rule.'
+        prompt += f"\nWrite 3 paragraphs per section, each around {min(58, high//10)} words. For each decision, explain the reader's situation, the supported action, and how to apply the source's conditions. Do not pad the text."
+        best = None
         for attempt in range(3):
             part = generate(prompt, 'body')
             if part['status'] != 'READY FOR REVIEW' or part['blockers']:
                 return part
             ids = {c['source_id'] for c in part['evidence_log']}
             words = audit(part['body'], [])['words']
-            if low <= words <= high and len(ids) >= need and len(ids-used) >= new_required and ids <= {e['id'] for e in available}:
+            valid = ids <= {e['id'] for e in available} and words <= high
+            score = (min(len(ids-used),new_required), min(len(ids),need), min(words,low))
+            if valid and (best is None or score > best[0]):
+                best = score,part,ids
+            if valid and low <= words and len(ids) >= need and len(ids-used) >= new_required:
                 break
             unused=[e['id'] for e in remaining if e['id'] not in ids]
             prompt += f"\nUnused sources to consider for distinct supporting points: {unused}. "
             prompt += f"\nYour previous part had {words} words and {len(ids)} IDs. Rewrite this part with {low}–{high} words and at least {need} different available IDs, including {new_required} not used in the previous part. Use four detailed paragraphs per section if short."
+        if best is None:
+            return dict(article,status='HOLD',blockers=['No part within word ceiling and source ID bounds'])
+        _,part,ids = best
         article['body'] += '\n' + part['body']
         article['evidence_log'].extend(part['evidence_log'])
         used.update(ids)
