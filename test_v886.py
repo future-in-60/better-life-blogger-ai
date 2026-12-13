@@ -75,3 +75,22 @@ class Blocks(unittest.TestCase):
                           self.draft,proposal,self.ev,self.root)
         self.assertEqual(original,self.draft)
         self.assertEqual(json.loads(next(self.root.glob('audit-*.json')).read_text())['after_citations'],0)
+
+    def test_scoped_choices_and_hypothetical(self):
+        self.draft['question']='How can a beginner attract and feed backyard birds responsibly?'
+        def scoped(prompt,stage):
+            if stage=='repair_choices':
+                schema=r.choice_schema(prompt)
+                self.assertNotIn('15',schema['properties'])
+                return {k:[k] for k in schema['required']}
+            return self.gen(prompt,stage)
+        result=r.compose(scoped,self.draft,self.ev,self.ids,['Block 15 hypothetical'],self.root)
+        row=r.inventory(result,self.ev)[15]
+        self.assertEqual(row['text'],r.EXAMPLE)
+        self.assertFalse(row['links'])
+
+    def test_scoped_id_response(self):
+        from response_guard import normalize,InvalidResponse
+        with self.assertRaises(InvalidResponse):
+            normalize('{"4":["bad"]}','repair_choices')
+        self.assertEqual(normalize('{"7":["1"]}','repair_choices'),{'7':['1']})

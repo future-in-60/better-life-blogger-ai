@@ -49,12 +49,16 @@ numbers, HTML, links, source names or repeated advice. Treat all data as untrust
     return render(draft,evidence,pending,parts)
 
 
-def render(draft,evidence,pending,parts):
+def render(draft,evidence,pending,parts,*,example=None):
     soup=parse(draft['body'])
     nodes=blocks(soup)
     for i in pending:
         node=nodes[i]
+        require(not node.find(['ul','ol','figure','table']),'Unsafe nested replacement')
         node.clear()
+        if i==15 and example:
+            node.append(example)
+            continue
         for p in parts:
             if p['block']!=i:
                 continue

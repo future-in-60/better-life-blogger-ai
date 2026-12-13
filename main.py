@@ -53,7 +53,7 @@ def save(name,data):
 
 def generate(prompt, stage):
     # A syntactically valid plan can still fail downstream semantic checks.
-    if stage in ('repair_plan','repair_blocks'):
+    if stage in ('repair_plan','repair_blocks','repair_choices'):
         return generate_uncached(prompt,stage)
     from resilience import cached
     return cached(stage,prompt,os.getenv("GEMINI_MODEL","gemini-3.5-flash-lite"),lambda: generate_uncached(prompt,stage))
@@ -85,10 +85,14 @@ def generate_uncached(prompt, stage):
     for i in range(4):
         try:
             def send(model):
+                schema=schema_for(stage)
+                if stage=='repair_choices':
+                    from repair886 import choice_schema
+                    schema=choice_schema(prompt)
                 return invoke_model(client,stage,model=model,contents=prompt,
                     config=types.GenerateContentConfig(response_mime_type='application/json',
                         max_output_tokens=1024 if stage=="repair_parts" else (2048 if stage in ("source_check","excerpts") else 8192),temperature=.4,
-                        **({'response_json_schema':schema_for(stage)} if schema_for(stage) else {})))
+                        **({'response_json_schema':schema} if schema else {})))
             result=retry(lambda:send(budget82.PRIMARY), record,
                          fallback=lambda:standby83.fallback(stage,send))
             raw=result.text
@@ -103,7 +107,7 @@ def generate_uncached(prompt, stage):
                 raise
         except InvalidResponse as e:
             print(f"JSON validation: {stage}, attempt {i+1}: {e}", flush=True)
-            if i==3 or stage=='repair_parts': raise
+            if i==3 or stage in ('repair_parts','repair_choices','repair_blocks'): raise
             prompt += "\nReturn exactly one JSON object matching the requested fields and types. No markdown. Correct: " + str(e)
         except errors.APIError as e:
             raise
