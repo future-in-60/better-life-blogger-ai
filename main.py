@@ -63,7 +63,9 @@ def invoke_model(client,stage,**kwargs):
         MODEL_CALLS[stage]+=1
         save('model-calls.json',MODEL_CALLS)
         return client.models.generate_content(**kwargs)
-    return budget82.invoke(stage,send,model_id=kwargs['model'],estimate=len(kwargs['contents'].encode())+(2048 if stage=='repair_parts' else 10240))
+    size=len(kwargs['contents'].encode())
+    reserve=4096 if stage in ('source_check','excerpts') else (2048 if stage=='repair_parts' else 10240)
+    return budget82.invoke(stage,send,model_id=kwargs['model'],estimate=size+reserve,input_bytes=size)
 
 def generate_uncached(prompt, stage):
     from google import genai
@@ -82,7 +84,7 @@ def generate_uncached(prompt, stage):
             def send(model):
                 return invoke_model(client,stage,model=model,contents=prompt,
                     config=types.GenerateContentConfig(response_mime_type='application/json',
-                        max_output_tokens=1024 if stage=="repair_parts" else 8192,temperature=.4,
+                        max_output_tokens=1024 if stage=="repair_parts" else (2048 if stage in ("source_check","excerpts") else 8192),temperature=.4,
                         **({'response_json_schema':schema_for(stage)} if schema_for(stage) else {})))
             result=retry(lambda:send(budget82.PRIMARY), record,
                          fallback=lambda:standby83.fallback(stage,send))
@@ -138,7 +140,7 @@ def probe_review():
 
 
 def main():
-    save('run-info.json', {'version':'8.8.0','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.8.1','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()

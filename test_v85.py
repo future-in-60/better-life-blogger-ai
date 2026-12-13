@@ -62,8 +62,9 @@ class Recovery(unittest.TestCase):
         def generate(prompt,stage):
             if stage=='source_check':
                 return dict(status='READY FOR REVIEW',excerpts=[str(n) for n in range(1,28)])
-            candidates=json.loads(prompt[prompt.index('{"question"'):])['candidates']
-            self.assertEqual(len({v[0] for v in candidates.values()}),1)
+            candidates=json.loads(prompt[prompt.index('{"question"'):])['documents']
+            self.assertEqual(len(candidates),1)
+            candidates=next(iter(candidates.values()))
             return dict(excerpts=['1'] if '1' not in candidates else [])
         self.assertEqual(batch841.collect('assignment',pages,generate,[]),[])
 

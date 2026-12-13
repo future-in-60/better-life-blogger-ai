@@ -200,14 +200,20 @@ def reserve(stage):
         _reserve(stage,0)
 
 
-def invoke(stage, func, *, estimate=0, model_id=PRIMARY, **kwargs):
+def invoke(stage, func, *, estimate=0, model_id=PRIMARY, input_bytes=None, **kwargs):
     # Keep the lock through dispatch so concurrent workers observe quota responses.
     from resilience import quota_kind
     with locked():
         state=_reserve(stage,estimate,model_id)
+        record=dict(stage=stage,attempt=state['run_calls'],prompt_bytes=input_bytes,
+                    reserved_tpm=estimate,actual_input=None,actual_output=None,actual_total=None)
+        def report():
+            print('::notice::'+json.dumps(dict(usage=record)),flush=True)
         try:
             result=func(**kwargs)
         except Exception as exc:
+            record['error']=str(getattr(exc,'code',None) or type(exc).__name__)
+            report()
             kind=quota_kind(exc)
             if kind:
                 state['last_429']=kind
@@ -219,7 +225,14 @@ def invoke(stage, func, *, estimate=0, model_id=PRIMARY, **kwargs):
                 if kind in ('day','unknown'):
                     raise QuotaStop('provider '+kind+' quota') from None
             raise
-        count=getattr(getattr(result,'usage_metadata',None),'total_token_count',None)
+        usage=getattr(result,'usage_metadata',None)
+        for field,attr in [('actual_input','prompt_token_count'),('actual_output','candidates_token_count'),
+                           ('actual_total','total_token_count')]:
+            value=getattr(usage,attr,None)
+            if type(value) is int:
+                record[field]=value
+        report()
+        count=record['actual_total']
         if type(count) is int and count>0:
             state['tokens'][-1][1]=count
             save(state)
