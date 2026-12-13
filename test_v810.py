@@ -152,3 +152,22 @@ class ProviderIndependence(unittest.TestCase):
         for item in tasks:
             if item['guide'] in ('fiber','swimming','support','stress'):
                 self.assertTrue(editorial83.SENSITIVE.search(item['question']))
+
+
+class SelectionPass(unittest.TestCase):
+    setUp=test_v897.FollowUp.setUp
+
+    def test_first_pass_never_promotes_without_independent_audit(self):
+        import audit895 as a,main,json
+        from unittest.mock import patch,Mock
+        from types import SimpleNamespace
+        stages=[]
+        def send(client,stage,**kw):
+            stages.append(stage)
+            self.assertTrue(kw['contents'].startswith(a.VERDICT_PREFIX))
+            keys=kw['config'].response_json_schema['required']
+            values={k:'supported' if stage=='source_check' else 'indirect' for k in keys}
+            return SimpleNamespace(text=json.dumps(values))
+        with patch.object(main.budget82,'client',Mock()),patch.object(main,'invoke_model',send):
+            self.assertEqual(t.collect(self.q,self.pages,main.generate,[]),[])
+        self.assertEqual(stages,['source_check','excerpts'])

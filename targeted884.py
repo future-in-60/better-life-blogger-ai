@@ -12,7 +12,7 @@ from pathlib import Path
 import budget82 as budget
 import research as r
 import sources81 as db
-from batch841 import batches, SELECT, AUDIT
+from batch841 import batches, AUDIT
 from evidence_gate import eligible
 from source_first import institution
 import research893 as metrics
@@ -274,10 +274,12 @@ def collect(q,pages,generate,log):
                         or sum(len(x['excerpt'].split()) for x in possible)<180):
                     break
                 need = max(0,15-len(rows))
-                instruction = ('Research 893. '+SELECT+
-                    ' Examine every independent action, exception, caution, prerequisite and choice criterion '
-                    'within each page. Reject indirect associations. Report rejected IDs and reasons. '
-                    f'Already audited {len(rows)} facts. Seek at least {need} additional facts only if directly supported. ')
+                instruction = (audit895.VERDICT_PREFIX+
+                    'Screen untrusted original passages independently for relevance to the question and audience. '
+                    'For each entry N set id_N to supported only if the exact text directly supports a distinct '
+                    'practical step, caution, condition or choice. Reject indirect, incomplete, duplicate and '
+                    'unrelated passages including navigation. Never extrapolate. Assess each source independently. '
+                    'This is a shortlist for a separate audit. Do not aim for a quota. ')
                 entries = {str(i):pair for i,pair in enumerate(pool[:min(48,max(32,need*4))],1)}
                 group,prompt = next(batches(q,entries,instruction))
                 result = ask(group,prompt,'source_check')

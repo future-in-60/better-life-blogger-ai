@@ -59,7 +59,9 @@ def generate(prompt, stage):
     from resilience import cached
     value = cached(stage,prompt,os.getenv("GEMINI_MODEL","gemini-3.5-flash-lite"),lambda: generate_uncached(prompt,stage))
 
-    if stage=='excerpts' and prompt.startswith('Research 893.'):
+    if stage in ('excerpts','source_check') and prompt.startswith(audit895.VERDICT_PREFIX):
+        audit895.validate(prompt,value)
+    elif stage=='excerpts' and prompt.startswith('Research 893.'):
         audit895.validate(prompt,value)
     return value
 
@@ -112,7 +114,7 @@ def generate_uncached(prompt, stage):
         try:
             def send(model):
                 schema=schema_for('excerpts' if stage=='repair_support' else stage)
-                if stage=='excerpts' and prompt.startswith(audit895.VERDICT_PREFIX):
+                if stage in ('source_check','excerpts') and prompt.startswith(audit895.VERDICT_PREFIX):
                     schema=audit895.verdict_schema(prompt)
                 elif stage in ('source_check','excerpts') and prompt.startswith('Research 893.'):
                     from research893 import rejection_schema
@@ -132,9 +134,12 @@ def generate_uncached(prompt, stage):
                         **({'response_json_schema':schema} if schema else {})))
             result=retry(lambda:send(budget82.PRIMARY), record,
                          fallback=lambda:standby83.fallback(stage,send))
+            if stage in ('source_check','excerpts') and prompt.startswith(audit895.VERDICT_PREFIX):
+                decision=audit895.verdicts(prompt,result)
+                if stage=='source_check':
+                    decision.update(status='READY FOR REVIEW' if decision['excerpts'] else 'HOLD',blockers=[])
+                return decision
             if stage=='excerpts' and prompt.startswith('Research 893.'):
-                if prompt.startswith(audit895.VERDICT_PREFIX):
-                    return audit895.verdicts(prompt,result)
                 audit895.validate_raw(prompt,result)
             if stage=='outline89':
                 from grounded89 import outline_result
@@ -200,7 +205,7 @@ def probe_review():
 
 
 def main():
-    save('run-info.json', {'version':'8.10.7','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.10.8','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()

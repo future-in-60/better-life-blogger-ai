@@ -37,7 +37,9 @@ if __name__=='__main__':
         if not report['cache']:
             raise ValueError('Cache not restored')
     if phase=='end':
-        for name in ('usage','batches','research-yield'):
+        # Emit the ledger before per-batch notices consume GitHub's display limit.
+        print('::notice::'+json.dumps(report))
+        for name in ('usage','research-yield','batches'):
             path=Path('output')/(name+'.jsonl')
             if path.exists():
                 rows=[json.loads(line) for line in path.read_text().splitlines()]
@@ -45,4 +47,5 @@ if __name__=='__main__':
                     print('::notice::'+json.dumps({name+'_records':rows[i:i+6]}))
     if phase=='approved':
         report.update(receipt(Path('exported'),Path('verdict/approval.json')))
-    print('::notice::'+json.dumps(report))
+    if phase!='end':
+        print('::notice::'+json.dumps(report))

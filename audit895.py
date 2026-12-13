@@ -45,7 +45,9 @@ def validate(prompt, result):
         if not isinstance(key, str) or key not in available:
             raise ServicePaused('Unknown, duplicate or contradictory audit ID')
         available.remove(key)
-    # Unreported IDs are never counted as evidence.
+    if available and prompt.startswith(VERDICT_PREFIX):
+        raise ServicePaused('Incomplete audit ID coverage')
+    # Unreported legacy IDs are never counted as evidence.
     return result
 
 
