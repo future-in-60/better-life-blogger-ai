@@ -63,7 +63,7 @@ def verify(root):
         tag.decompose()
     cited = read('write')['evidence_log']
     verified = read('evidence-checked')
-    if staged and (root/'run-info.json').exists() and read('run-info')['version'].startswith('8.9.') and not (root/'resumed.json').exists():
+    if staged and (root/'run-info.json').exists() and read('run-info')['version'].startswith(('8.9.','8.10.')) and not (root/'resumed.json').exists():
         from grounded89 import bindings
         require(read('write').get('bound89') and read('bindings89')==bindings(read('write'),verified),
                 'Source assignments differ from inspected draft')

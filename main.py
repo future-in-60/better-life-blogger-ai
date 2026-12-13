@@ -194,7 +194,7 @@ def probe_review():
 
 
 def main():
-    save('run-info.json', {'version':'8.10.2','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.10.3','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
@@ -388,7 +388,7 @@ def main():
             review=editorial83.review(generate,rules,result,verified,existing)
         save('review.json',review)
         print('Editorial '+json.dumps(review)[:2600],flush=True)
-        if review.get('status')!='READY FOR REVIEW': issues.append('Second editorial review did not pass')
+        if review.get('rejected') or review.get('status')!='READY FOR REVIEW': issues.append('Second editorial review did not pass')
         issues.extend(review.get('blockers') or [])
         result['status']='HOLD' if issues else 'READY FOR REVIEW'; result['blockers']=issues; result['body']=body
         if automatic:

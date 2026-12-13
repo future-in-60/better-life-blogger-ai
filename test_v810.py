@@ -91,3 +91,15 @@ class Verdicts(unittest.TestCase):
                     '{"id_1":"supported","id_39":"supported"}']:
             with self.assertRaises(t.ServicePaused):
                 parse(raw)
+
+
+class ClaimConflict(unittest.TestCase):
+    def test_ready_status_with_rejections_holds_before_photos(self):
+        from editorial86 import map_claims
+        def review(prompt, stage):
+            return dict(status='READY FOR REVIEW',rejected=[1,5,10,14,20],claims=[],blockers=[])
+        draft=dict(body='<h2>How can I start?</h2>'*21,evidence_log=[])
+        _,result=map_claims(review,draft,[])
+        self.assertEqual(result['status'],'HOLD')
+        self.assertEqual(result['rejected'],[1,5,10,14,20])
+        self.assertTrue(result['blockers'])
