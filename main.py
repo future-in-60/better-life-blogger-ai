@@ -205,7 +205,7 @@ def probe_review():
 
 
 def main():
-    save('run-info.json', {'version':'8.10.10','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.10.11','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
@@ -264,9 +264,16 @@ def main():
     existing=[{'title':p.get('title'),'url':p.get('url'),'status':p['listing_status'],'excerpt':BeautifulSoup(p.get('content',''),'html.parser').get_text(' ',strip=True)[:500]} for p in posts]
     automatic=mode=='AUTO' and not os.getenv('ARTICLE_BRIEF','').strip()
     config=json.load(open('editorial.json')); brief=os.getenv('ARTICLE_BRIEF','').strip() or open('brief.txt').read().strip()
+    interrupted=None
     if automatic:
         from pipeline84 import begin
-        begin()
+        from interrupted810 import prepare
+        from quality import history
+        interrupted=prepare(existing+history())
+        start=begin()
+        if interrupted:
+            start.update(pending=interrupted[0],stage='writing',transport_resume=True)
+            save('start.json',start)
         brief=''
     rules=open('editorial_prompt.txt').read()
     signals=collect(headers)
@@ -288,7 +295,11 @@ def main():
             from engine8 import choose as choose_topic
             from quality import history
             existing_for_selection=existing+history()
-            brief, verified, attempts=choose_topic(generate, existing_for_selection, signals, brief, verified)
+            if interrupted:
+                brief,verified,attempts=interrupted
+                interrupted=None
+            else:
+                brief, verified, attempts=choose_topic(generate, existing_for_selection, signals, brief, verified)
             save('research-diagnostics.json',attempts)
             selected = attempts[-1] if brief else {}
             selection = {k:selected.get(k) for k in ('question','category','guide','intent','query_matches')}

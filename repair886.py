@@ -109,7 +109,9 @@ def compose(generate,draft,evidence,pending,issues,folder,*,fresh=False):
             needs_support=not checked(saved,evidence,root)
         cost=estimate(todo,len(missing),needs_support)
         cost['example']=int(example and not sample_path.exists())
-        preflight(draft['question'],cost,fresh=fresh)
+        from budget82 import identity,_article
+        resuming=_article.get()==(identity(draft['question']),True)
+        preflight(draft['question'],cost,fresh=fresh and not resuming)
     if example:
         from grounded89 import example_text
         from html import unescape

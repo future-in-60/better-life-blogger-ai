@@ -46,7 +46,8 @@ def begin():
 
 def classify(start,selection,calls,resumed):
     q=selection['question']
-    if q in start.get('archived',[]) or not selection.get('automatic') or not q or q in start['history'] or q==LIFESTYLE:
+    transport=start.get('transport_resume') is True and start.get('pending')==q and start.get('stage')=='writing'
+    if (q in start.get('archived',[]) and not transport) or not selection.get('automatic') or not q or q in start['history'] or q==LIFESTYLE:
         raise ValueError('Not a unique automatic selection')
     if resumed or start.get('pending')==q:
         return 'recovery'
@@ -74,7 +75,7 @@ def inspect_result(root):
     attempts=read('research-diagnostics')
     if not attempts or attempts[-1].get('question')!=selection['question'] or not attempts[-1].get('sufficient'):
         raise ValueError('Missing successful research record')
-    if kind=='new' and read('delivery').get('pending_inspect'):
+    if (kind=='new' or read('start').get('transport_resume')) and read('delivery').get('pending_inspect'):
         last=attempts[-1]
         if not last.get('preflight') or last.get('pictures',0)<6 or last.get('usable',0)<3:
             raise ValueError('Missing photo preflight')

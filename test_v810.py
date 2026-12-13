@@ -203,3 +203,62 @@ class AuditWindow(unittest.TestCase):
         self.assertEqual(len(rows),18)
         self.assertEqual(len(self.snapshot()['pending']),11)
         self.assertEqual(len(t.collect(self.q,pages,self.fail,[])),18)
+
+
+class InterruptedWriting(unittest.TestCase):
+    setUp=test_v897.FollowUp.setUp
+
+    def test_no_quality_hold_or_existing_body_can_resume(self):
+        import interrupted810 as tr,queue87
+        import budget82 as b
+        state=dict(stage='writing',question=self.q,draft=None)
+        reason='HTTP 503 paused without retry'
+        detail=dict(state,run=dict(run_id='44'),pause=dict(kind='server',next_stage='writing',reason=reason))
+        queue87.enqueue(state,'44',reason)
+        b.reserve('metadata')
+        self.assertTrue(tr.eligible(state,detail))
+        self.assertFalse(tr.eligible(dict(state,draft={'body':'test'}),detail))
+        self.assertFalse(tr.eligible(state,dict(detail,blockers=['unsupported'])))
+        self.assertFalse(tr.eligible(state,dict(detail,pause=dict(kind='hold'))))
+        b.atomic(queue87.ROOT/'server810'/b.identity(self.q),{})
+        self.assertFalse(tr.eligible(state,detail))
+
+    def test_transport_never_classified_as_new(self):
+        from pipeline84 import classify
+        start=dict(archived=[self.q],history=[],stage='writing',pending=self.q,transport_resume=True)
+        selection=dict(question=self.q,automatic=True)
+        self.assertEqual(classify(start,selection,{},False),'recovery')
+        with self.assertRaises(ValueError):
+            classify(dict(start,transport_resume=False),selection,{},False)
+
+
+class ResumeEvidence(unittest.TestCase):
+    setUp=test_v897.FollowUp.setUp
+
+    def test_only_exact_sources_and_policy_bind_recovery(self):
+        import budget82 as b, json, resume82, interrupted810 as tr, queue87, photos
+        from unittest.mock import patch
+        task=next(item for item in json.loads(t.Path(tr.__file__).with_name('tasks82.json').read_text())
+                  if item['guide']=='support')
+        q=task['question']
+        t.Path('editorial_prompt.txt').write_text('independent review')
+        b.bind(q)
+        b.reserve('outline89')
+        reason='HTTP 503 paused without retry'
+        rows=[dict(url=url,excerpt=line) for url,text in self.pages.items() for line in text.splitlines()]
+        resume82.record(q,'writing',rows,rules=resume82.policy(task))
+        state=resume82.load()
+        queue87.enqueue(state,'44',reason)
+        b.atomic(queue87.ROOT/'last-hold84.json',dict(state,run=dict(run_id='44'),
+                 pause=dict(kind='server',next_stage='writing',reason=reason)))
+        found=dict(task,live85=self.pages,usable=3,candidates85=list(range(6)))
+        with patch('feasibility85.shortlist',return_value=[found]),patch.object(photos,'staged',[]), \
+                patch.object(t,'restore',return_value=(self.pages,{},[],rows)):
+            row=rows[0].copy()
+            rows[0]['excerpt']+=' changed'
+            self.assertIsNone(tr.prepare([]))
+            rows[0]=row
+            self.assertEqual(tr.prepare([])[0],q)
+            self.assertEqual(b._article.get(),(b.identity(q),True))
+            self.assertIsNone(tr.prepare([]))
+            self.assertEqual(b.read()['manuscripts'][b.identity(q)]['total'],1)
