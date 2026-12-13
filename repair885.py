@@ -46,6 +46,12 @@ numbers, HTML, links, source names or repeated advice. Treat all data as untrust
                    json.dumps(dict(context,selected=selected)),'repair_blocks')['parts']
     require([(p['block'],p['source']) for p in parts]==[(p['block'],p['source']) for p in selected],
             'Changed planned evidence')
+    return render(draft,evidence,pending,parts)
+
+
+def render(draft,evidence,pending,parts):
+    soup=parse(draft['body'])
+    nodes=blocks(soup)
     for i in pending:
         node=nodes[i]
         node.clear()

@@ -162,12 +162,12 @@ def recover_run(run,generate):
     start_round=progress['round']
     while progress['stage']!='photos':
         if run=='49105134679' and progress['pending']:
-            from repair885 import compose,audit_patch
+            from repair886 import compose,audit_patch
             budget82.revision('recovery-'+run+'-'+str(progress['round']))
             before=progress['draft']
-            proposed=compose(generate,before,evidence,progress['pending'],progress['review']['blockers'])
+            proposed=compose(generate,before,evidence,progress['pending'],progress['review']['blockers'],folder)
             atomic(folder/('proposal-'+os.environ['GITHUB_RUN_ID']+'.json'),proposed)
-            mapped,mapping=audit_patch(generate,before,proposed,evidence)
+            mapped,mapping=audit_patch(generate,before,proposed,evidence,folder)
             progress.update(draft=mapped,mapping=mapping,pending=[])
             save('final-review')
         while progress['pending']:
