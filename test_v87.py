@@ -173,7 +173,7 @@ class Offline(unittest.TestCase):
                 return []
             return [dict(question=category,category=category,live85=pages,candidates85=[('q',{})]*6,usable=3)]
         with patch('feasibility85.shortlist',side_effect=shortlist),patch('engine8.old.persist'),\
-                patch('batch841.collect',side_effect=[rows[:14],rows]):
+                patch('targeted884.collect',side_effect=[rows[:14],rows]):
             q,_,attempts=engine8.choose(self.fail,[],{})
         self.assertEqual(q,'Hobbies')
         self.assertEqual(seen,['Relationships','Personal Growth','Hobbies'])
@@ -248,7 +248,7 @@ class Offline(unittest.TestCase):
                 'main.write_article':write,'auto82.rank':lambda *_:[item],
                 'feasibility85.collect':lambda *_:pages,
                 'feasibility85.screen':lambda *_:(pages,dict(hosts=15,potential=15,coverage={})),
-                'batch841.collect':lambda *_:rows,'photos.candidates':candidates,
+                'targeted884.collect':lambda *_:rows,'photos.candidates':candidates,
                 'photos.download':image,'photo_test.visual_verify':lambda *_:True}.items():
                 stack.enter_context(patch(name,value))
             main.main()

@@ -34,13 +34,16 @@ def enqueue(state, run, reason):
            dict(question=state['question'], run=run, stage=state['stage'], reason=reason))
 
 
-def blocked():
+def blocked(research=()):
     items = {r['question'] for r in approvals()}
     for pattern in ('queue87/*/*.json','held/*/pending-auto.json','pending-auto.json',
                     'recovery86/*/progress.json'):
         for path in ROOT.glob(pattern):
             row = json.loads(path.read_text())
             question = row.get('question') or row.get('draft',{}).get('question')
+            if (question in research and row.get("stage")=="research" and not row.get("draft")
+                    and not pattern.startswith("recovery")):
+                continue
             if question:
                 items.add(question)
     tasks=json.loads(Path(__file__).with_name('tasks82.json').read_text())

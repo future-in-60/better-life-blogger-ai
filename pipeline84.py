@@ -10,7 +10,8 @@ LIFESTYLE='How can households keep refrigerated food safe before, during and aft
 
 
 def held():
-    return {json.loads(p.read_text())['question'] for p in Path('checkpoint/held').glob('*/pending-auto.json')}
+    rows=(json.loads(p.read_text()) for p in Path('checkpoint/held').glob('*/pending-auto.json'))
+    return {row['question'] for row in rows if row.get('stage')!='research' or row.get('draft')}
 
 
 def archive_pending(run):

@@ -58,6 +58,10 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
     if brief: items=[dict(x,question=brief) for x in items if similar(brief,x['question'])][:1] or [{'question':brief,'urls':[],'category':'Lifestyle'}]
     else:
         from auto82 import rank
+        from targeted884 import priorities
+        priority=priorities() if os.getenv('EDITOR_MODE')=='AUTO' else set()
+        for q in priority & data.keys():
+            data[q]['retry_after']=0
         items=rank(items,existing,signals,data,now)
     memo={}
     import budget82
@@ -66,11 +70,14 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
         from auto82 import duplicate
         from queue87 import blocked, order, approvals
         from feasibility85 import shortlist
-        unavailable=existing+[dict(question=q) for q in blocked()]
+        unavailable=existing+[dict(question=q) for q in blocked(priority)]
         ranked=[x for x in items if not duplicate(x['question'],unavailable)]
         def candidates():
-            for category in order(approvals(),os.getenv('NEW_CATEGORY')):
-                yield from shortlist(ranked,memo,category)
+            for preferred in (True,False):
+                subset=[x for x in ranked if (x['question'] in priority)==preferred]
+                if subset:
+                    for category in order(approvals(),os.getenv('NEW_CATEGORY')):
+                        yield from shortlist(subset,memo,category)
         items=candidates()
     else:
         items=items[:24]
@@ -111,7 +118,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                         log.append(dict(reused=len(evidence)))
             if not evidence:
                 if not brief and item.get('live85'):
-                    from batch841 import collect
+                    from targeted884 import collect
                     try:
                         evidence=collect(q,pages,generate,log)
                     except InvalidResponse:
