@@ -117,6 +117,9 @@ def generate_uncached(prompt, stage):
                 elif stage in ('source_check','excerpts') and prompt.startswith('Research 893.'):
                     from research893 import rejection_schema
                     schema=rejection_schema(schema)
+                if stage=='outline89':
+                    from grounded89 import outline_schema
+                    schema=outline_schema(prompt)
                 if stage in ('repair_prose','prose89'):
                     from repair886 import prose_schema
                     schema=prose_schema(prompt)
@@ -133,6 +136,9 @@ def generate_uncached(prompt, stage):
                 if prompt.startswith(audit895.VERDICT_PREFIX):
                     return audit895.verdicts(prompt,result)
                 audit895.validate_raw(prompt,result)
+            if stage=='outline89':
+                from grounded89 import outline_result
+                return outline_result(prompt,result.text)
             raw=result.text
             if stage in ('repair_blocks','repair_prose'):
                 from repair887 import diagnostics

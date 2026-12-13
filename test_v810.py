@@ -103,3 +103,18 @@ class ClaimConflict(unittest.TestCase):
         self.assertEqual(result['status'],'HOLD')
         self.assertEqual(result['rejected'],[1,5,10,14,20])
         self.assertTrue(result['blockers'])
+
+
+class Outline(unittest.TestCase):
+    def test_nonsequential_ids_and_missing_assignments(self):
+        import grounded89 as g,json
+        prompt=g.OUTLINE+json.dumps(dict(question='test',sources=[dict(id=i) for i in range(3,21)]))
+        data={n:n+' topic?' for n in g.SECTIONS[1:5]}
+        data.update({'source_'+str(i):g.SECTIONS[1+i%4] for i in range(3,21)})
+        data['source_20']='opening'
+        sections=g.outline_result(prompt,json.dumps(data))['sections']
+        self.assertEqual(sections[0]['sources'][0],20)
+        self.assertEqual(sorted(k for s in sections for k in s['sources']),list(range(3,21)))
+        del data['source_5']
+        with self.assertRaises(t.ServicePaused):
+            g.outline_result(prompt,json.dumps(data))
