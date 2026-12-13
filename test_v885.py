@@ -131,3 +131,17 @@ class Import884(unittest.TestCase):
             audit_patch(lambda *_:dict(status='HOLD',claims=[],blockers=['Unsupported'],rejected=[4]),
                         self.article,dict(self.article,body='<p>Unsupported</p>'),self.article['evidence_log'])
         self.assertEqual(cp.digest(self.article['body']),old)
+
+    def test_repair_plan_rejection_reasons(self):
+        from repair885 import compose
+        for ids,reason in [([], 'No supported evidence'),([0,0],'Duplicate source ID'),([18],'Invalid planned source')]:
+            with self.subTest(ids=ids),self.assertRaisesRegex(ServicePaused,reason):
+                compose(lambda *_:dict(plans=[dict(block=4,sources=ids)]),self.article,
+                        self.article['evidence_log'],[4],[])
+
+    def test_rejected_plan_cannot_replay_from_prompt_cache(self):
+        import main
+        with patch('main.generate_uncached',return_value=dict(plans=[])) as send:
+            for _ in range(2):
+                main.generate('same','repair_plan')
+            self.assertEqual(send.call_count,2)

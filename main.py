@@ -52,6 +52,9 @@ def save(name,data):
         else: json.dump(data,f,indent=2,ensure_ascii=False)
 
 def generate(prompt, stage):
+    # A syntactically valid plan can still fail downstream semantic checks.
+    if stage in ('repair_plan','repair_blocks'):
+        return generate_uncached(prompt,stage)
     from resilience import cached
     return cached(stage,prompt,os.getenv("GEMINI_MODEL","gemini-3.5-flash-lite"),lambda: generate_uncached(prompt,stage))
 
