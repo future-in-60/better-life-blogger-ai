@@ -53,7 +53,7 @@ def save(name,data):
 
 def generate(prompt, stage):
     # A syntactically valid plan can still fail downstream semantic checks.
-    if stage in ('repair_plan','repair_blocks','repair_choices','repair_prose'):
+    if stage in ('repair_plan','repair_blocks','repair_choices','repair_prose','repair_support'):
         return generate_uncached(prompt,stage)
     from resilience import cached
     return cached(stage,prompt,os.getenv("GEMINI_MODEL","gemini-3.5-flash-lite"),lambda: generate_uncached(prompt,stage))
@@ -85,7 +85,7 @@ def generate_uncached(prompt, stage):
     for i in range(4):
         try:
             def send(model):
-                schema=schema_for(stage)
+                schema=schema_for('excerpts' if stage=='repair_support' else stage)
                 if stage=='repair_prose':
                     from repair886 import prose_schema
                     schema=prose_schema(prompt)
@@ -99,8 +99,17 @@ def generate_uncached(prompt, stage):
             result=retry(lambda:send(budget82.PRIMARY), record,
                          fallback=lambda:standby83.fallback(stage,send))
             raw=result.text
-            try: return normalize(raw, stage)
+            if stage in ('repair_blocks','repair_prose'):
+                from repair887 import diagnostics
+                info=diagnostics(result,raw,stage)
+                save(f"{stage}-{MODEL_CALLS[stage]}-shape.json",info)
+                print('::notice::'+json.dumps(info))
+                if 'MAX_TOKENS' in info['finish']:
+                    raise ServicePaused('Truncated repair response')
+            try: return normalize(raw, 'excerpts' if stage=='repair_support' else stage)
             except InvalidResponse as validation_error:
+                if stage.startswith('repair_'):
+                    raise ServicePaused('Invalid structured repair response') from None
                 # Record structure, not raw potentially sensitive model output.
                 try:
                     parsed=json.loads(raw or "null")
@@ -150,7 +159,7 @@ def probe_review():
 
 
 def main():
-    save('run-info.json', {'version':'8.8.6','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.8.7','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()

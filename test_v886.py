@@ -21,7 +21,11 @@ class Blocks(unittest.TestCase):
         data=json.loads(prompt[prompt.index('{'):])
         if stage=='repair_plan':
             return dict(plans=[dict(block=i,sources=[i]) for i in data['targets']])
-        return dict(parts=[dict(block=i,source=i,text='Clean the feeder. '+('routine '*48)) for i in data['targets']])
+        if stage=='repair_support':
+            return dict(excerpts=list(data))
+        self.assertEqual(stage,'repair_prose')
+        self.assertLessEqual(len(data['targets']),2)
+        return {k:'Clean the feeder. '+('routine '*48) for k in data['slots']}
 
     def compose(self,gen):
         return r.compose(gen,self.draft,self.ev,self.ids,[],self.root)
@@ -51,14 +55,14 @@ class Blocks(unittest.TestCase):
 
     def test_503_after_plan(self):
         def first(prompt,stage):
-            if stage=='repair_blocks':
+            if stage=='repair_prose':
                 raise ServicePaused('503')
             return self.gen(prompt,stage)
         with self.assertRaisesRegex(ServicePaused,'503'):
             self.compose(first)
         gen=Mock(side_effect=self.gen)
         self.compose(gen)
-        self.assertEqual([c.args[1] for c in gen.call_args_list],['repair_blocks'])
+        self.assertEqual([c.args[1] for c in gen.call_args_list],['repair_prose']*4+['repair_support'])
 
     def test_tamper(self):
         self.compose(self.gen)
