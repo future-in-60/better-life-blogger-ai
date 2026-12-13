@@ -44,3 +44,31 @@ class StableResearch(unittest.TestCase):
             t.metrics.portfolio([dict(question='test',live85={})])
 
 lookup=t.db.lookup
+
+
+class YieldControl(unittest.TestCase):
+    setUp=test_v897.FollowUp.setUp
+
+    def test_empty_selection_stops_after_two_batches(self):
+        from unittest.mock import Mock
+        import audit895, budget82
+        pages={url:'\n'.join('Study '+audit895.digest([url,i])+' for the course by scheduling reading and daily practice in advance.'
+                           for i in range(60)) for url in self.pages}
+        generate=Mock(return_value=dict(status='HOLD',excerpts=[],blockers=['indirect']))
+        self.assertFalse(t.collect(self.q,pages,generate,[]))
+        self.assertEqual(generate.call_count,2)
+        self.assertTrue(t.potential(self.q,pages)['stalled'])
+        self.assertTrue((t.ROOT/budget82.identity(self.q)/'current.json').is_file())
+
+    def test_interrupted_request_does_not_hide_completed_empty_streak(self):
+        empty=dict(status='response',stage='source_check',selected=0)
+        interrupted=dict(status='interrupted',stage='source_check')
+        self.assertTrue(t.metrics.stalled([empty,empty,interrupted]))
+        self.assertFalse(t.metrics.stalled([empty,interrupted]))
+        self.assertFalse(t.metrics.stalled([empty,dict(empty,selected=3),empty]))
+
+    def test_generic_time_match_is_not_a_focus_strategy(self):
+        q='How can you manage distractions and take effective breaks during focused work?'
+        direct='Turn off phone notifications to avoid distractions during focused work.'
+        pages={'https://school.edu/info':'Time management is an important skill for all students.\n'+direct}
+        self.assertEqual([x[1] for x in t.ranked(q,pages,[],set())],[direct])

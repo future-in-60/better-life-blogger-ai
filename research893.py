@@ -83,6 +83,20 @@ def rejection_counts(result,group,selected):
     return dict(counts)
 
 
+def stalled(events):
+    """Two consecutive completed, empty selection rounds. Ignore transport failures."""
+    empty=0
+    for event_row in reversed(events):
+        if event_row.get('status')!='response':
+            continue
+        if event_row.get('stage')!='source_check' or event_row.get('selected')!=0:
+            break
+        empty+=1
+        if empty>=2:
+            return True
+    return False
+
+
 def portfolio(candidates):
     """Rank by live evidence, remaining supply, institutions and usable photos."""
     from targeted884 import potential, CheckpointConflict
@@ -101,6 +115,8 @@ def portfolio(candidates):
         if not counts['possible']:
             continue
         score=(counts['verified']>=13 and counts['institutions']>=3,
+               not counts.get('stalled',False),
+               counts.get('one_audit_possible',False),
                min(15,counts['verified'])+2*min(3,counts['institutions']),
                min(3,counts['institutions']),min(3,item.get('usable',0)),
                min(15,counts['pending']+counts.get('reachable',counts['remaining'])),

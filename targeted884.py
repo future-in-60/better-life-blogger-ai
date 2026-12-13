@@ -50,13 +50,28 @@ def remaining(q):
     return research, max(0,min(12-research,22-total,32-used,400-sum(state['stages'].values())))
 
 
+# Exclude broad matches such as "time" in a page about planners. These are
+# retrieval terms only; both semantic passes must still approve each excerpt.
+FOCUS = {
+    'breaks': r'distract|breaks?\b|focus|concentrat|interrupt|attention|notification|multitask|pomodoro|rest period',
+    'outdoorwalk': r'walk|stroll|pedometer|footpath|hiking|hike|trail|outdoor',
+    'goals': r'goal|habit|setback|relaps|routine|motivat|progress|barrier|obstacle|action plan',
+    'sleepdiary': r'insomnia|symptom|diary|doctor|provider|daytime|tired|fatigue|drows|trouble sleeping|sleep disorder|sleep problem',
+    'needs': r'communicat|listen|blam|request|partner|discuss|express|conversat|critici|conflict',
+}
+
+
 def ranked(q,pages,accepted,skip):
     from engine8 import tokens
     terms = set(tokens(q))
     anchors={w[:5] for w in terms if len(w)>=5 and w not in ('their','about','without','every','through','during','first')}
+    focus=None
     for task in json.loads(Path(__file__).with_name('tasks82.json').read_text()):
         if task['question']==q:
             terms.update(task.get('terms85') or [])
+            if task.get('guide') in FOCUS:
+                focus=re.compile(r'\b(?:'+FOCUS[task['guide']]+')',re.I)
+            break
     terms -= set('your they that them have this will more keep putting through'.split())
     terms.update(w[:5] for w in list(terms) if len(w)>=7)
     match = re.compile(r'\b(?:'+ '|'.join(map(re.escape,sorted(terms, key=len,reverse=True))) +')', re.I)
@@ -68,6 +83,11 @@ def ranked(q,pages,accepted,skip):
             if not eligible(t) or NAV.search(t) or (url,t) in skip:
                 continue
             score=metrics.score(t,match,anchors) if terms else 0
+            if focus:
+                direct=focus.findall(t)
+                if not direct:
+                    continue
+                score+=4*len(set(w.lower() for w in direct))
             if score and not metrics.overlaps(t,previous):
                 pool.append((-score,not 12<=len(t.split())<=60,url,t))
     seen = {re.sub(r'\W+',' ',t.lower()) for _,t in skip}
@@ -156,7 +176,7 @@ def restore(q,pages):
 
 
 def potential(q,pages):
-    pages,_,cached,rows,_,_,seen,pending=restore(q,pages)
+    pages,keys,cached,rows,_,old,seen,pending=restore(q,pages)
     pool=ranked(q,pages,rows,seen|{(x['url'],x['excerpt']) for x in cached})
     slots=remaining(q)[1]
     waiting=[dict(url=u,excerpt=t) for u,t in pending.values()]
@@ -166,7 +186,12 @@ def potential(q,pages):
     feasible=len(orgs(possible))>=3 and len(possible)>=15 and sum(len(x['excerpt'].split()) for x in possible)>=180
     if not (r.sufficient(rows) and len(orgs(rows))>=3):
         feasible=feasible and slots>0 and (bool(pending) or bool(pool) and slots>=2)
+    stalled=old.get('keys')==keys and metrics.stalled(old.get('events',[]))
+    # Upper bound only: a pending item is never inserted into verified rows.
+    one=bool(slots and pending and len(rows)>=5 and len(rows)+len(waiting)>=15
+             and len(orgs(rows+waiting))>=3 and sum(len(x['excerpt'].split()) for x in rows+waiting)>=180)
     return dict(verified=len(rows),institutions=len(orgs(rows)),remaining=len(pool),
+                stalled=stalled,one_audit_possible=one,
                 slots=slots,verified_by_org=metrics.distribution(rows),
                 waiting_by_org=metrics.distribution(waiting),untested_by_org=metrics.distribution(untested),
                 reachable=len(reachable),potential_orgs=len(orgs(possible)),pending=len(pending),possible=feasible)
@@ -218,6 +243,8 @@ def collect(q,pages,generate,log):
             if slots<1:
                 break
             if not pending:
+                if metrics.stalled(events):
+                    break
                 if slots<2:
                     break
                 skip = seen | {(x['url'],x['excerpt']) for x in cached+rows}
