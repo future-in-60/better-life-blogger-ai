@@ -83,6 +83,8 @@ class Blocks(unittest.TestCase):
                 schema=r.choice_schema(prompt)
                 self.assertNotIn('15',schema['properties'])
                 return {k:[k] for k in schema['required']}
+            if stage=='repair_prose':
+                return {k:'Clean feeders. '+('routine '*48) for k in r.prose_schema(prompt)['required']}
             return self.gen(prompt,stage)
         result=r.compose(scoped,self.draft,self.ev,self.ids,['Block 15 hypothetical'],self.root)
         row=r.inventory(result,self.ev)[15]
@@ -94,3 +96,14 @@ class Blocks(unittest.TestCase):
         with self.assertRaises(InvalidResponse):
             normalize('{"4":["bad"]}','repair_choices')
         self.assertEqual(normalize('{"7":["1"]}','repair_choices'),{'7':['1']})
+
+    def test_diagnose_replacement(self):
+        for text,reason in [('','empty_text'),('<p>','html'),('Wait 45 minutes','unsupported_quantity')]:
+            self.assertEqual(r.edit_error(4,[dict(block=4,source=0,text=text)],[0],self.ev),reason)
+        self.assertEqual(r.edit_error(4,[],[0],self.ev),'missing_block')
+
+    def test_prose_slots(self):
+        from response_guard import normalize,InvalidResponse
+        with self.assertRaises(InvalidResponse):
+            normalize('{"block": "invalid"}','repair_prose')
+        self.assertEqual(normalize('{"b16_s6":"text"}','repair_prose'),{'b16_s6':'text'})

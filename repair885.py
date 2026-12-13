@@ -74,7 +74,8 @@ def render(draft,evidence,pending,parts,*,example=None):
     after=blocks(parse(body))
     require(len(after)==len(nodes) and all(str(a)==str(b) for j,(a,b) in enumerate(zip(after,blocks(parse(draft['body']))))
             if j not in pending),'Changed unrelated block')
-    require(800<=audit(body,[])['words']<=1200,'Provisional repair outside word limits')
+    words=audit(body,[])['words']
+    require(800<=words<=1200,f'Provisional repair outside word limits: {words}')
     return dict(draft,body=body,evidence_log=[])
 
 

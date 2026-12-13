@@ -53,7 +53,7 @@ def save(name,data):
 
 def generate(prompt, stage):
     # A syntactically valid plan can still fail downstream semantic checks.
-    if stage in ('repair_plan','repair_blocks','repair_choices'):
+    if stage in ('repair_plan','repair_blocks','repair_choices','repair_prose'):
         return generate_uncached(prompt,stage)
     from resilience import cached
     return cached(stage,prompt,os.getenv("GEMINI_MODEL","gemini-3.5-flash-lite"),lambda: generate_uncached(prompt,stage))
@@ -86,6 +86,9 @@ def generate_uncached(prompt, stage):
         try:
             def send(model):
                 schema=schema_for(stage)
+                if stage=='repair_prose':
+                    from repair886 import prose_schema
+                    schema=prose_schema(prompt)
                 if stage=='repair_choices':
                     from repair886 import choice_schema
                     schema=choice_schema(prompt)
@@ -107,7 +110,7 @@ def generate_uncached(prompt, stage):
                 raise
         except InvalidResponse as e:
             print(f"JSON validation: {stage}, attempt {i+1}: {e}", flush=True)
-            if i==3 or stage in ('repair_parts','repair_choices','repair_blocks'): raise
+            if i==3 or stage in ('repair_parts','repair_choices','repair_blocks','repair_prose'): raise
             prompt += "\nReturn exactly one JSON object matching the requested fields and types. No markdown. Correct: " + str(e)
         except errors.APIError as e:
             raise
