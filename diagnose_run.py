@@ -49,7 +49,21 @@ summary = dict(
 summary['final_review'].pop('claims',None)
 if 'blockers' in summary['final_review']:
     summary['final_review']['blockers']=[str(b)[:240] for b in summary['final_review']['blockers'][:5]]
-print('::notice::' + json.dumps(summary))
+summary['overlap_count']=len(read('overlaps',[]))
+coverage=summary.pop('viability')
+for i in range(0,len(coverage),6):
+    print('::notice::'+json.dumps(dict(viability=coverage[i:i+6]),separators=(',',':')))
+def compact():
+    return json.dumps(summary,separators=(',',':'))
+if len(compact())>3900:
+    for key in ('tokens','starts','outages','stages'):
+        summary['budget'].pop(key,None)
+    for key in ('resumed','provider_status','search_status','photo_errors','failures'):
+        summary.pop(key,None)
+if len(compact())>3900:
+    summary['final_review']={k:v for k,v in summary['final_review'].items() if k in ('status','rejected')}
+    summary.pop('recovery_input',None)
+print('::notice::'+compact())
 
 # Keep recovery and accounting visible even if GitHub truncates the full summary.
 if (root/'recovery-input.json').exists():
