@@ -122,7 +122,8 @@ class InterruptedAudit(unittest.TestCase):
         keys=list(self.snapshot()['pending'])
         decision=dict(excerpts=keys[:1],rejections=[dict(id=k,reason='indirect') for k in keys[1:]])
         client=Mock()
-        client.models.generate_content.return_value=SimpleNamespace(text=json.dumps(decision),candidates=[])
+        client.models.generate_content.return_value=SimpleNamespace(text=json.dumps(
+            {'id_'+k:'supported' if k==keys[0] else 'indirect' for k in keys}),candidates=[])
         def invoke(stage,send,**kwargs):
             return send()
         with patch.object(b,'client',return_value=client),patch.object(b,'invoke',invoke), \

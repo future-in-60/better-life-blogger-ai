@@ -72,3 +72,22 @@ class YieldControl(unittest.TestCase):
         direct='Turn off phone notifications to avoid distractions during focused work.'
         pages={'https://school.edu/info':'Time management is an important skill for all students.\n'+direct}
         self.assertEqual([x[1] for x in t.ranked(q,pages,[],set())],[direct])
+
+
+class Verdicts(unittest.TestCase):
+    def test_sparse_ids_and_invalid_responses(self):
+        from types import SimpleNamespace
+        import audit895 as a
+        from google.genai.types import GenerateContentConfig
+        prompt=a.VERDICT_PREFIX+'{"question":"q","documents":{"url":{"39":"a","4":"b"}}}'
+        config=GenerateContentConfig(response_json_schema=a.verdict_schema(prompt))
+        self.assertEqual(config.response_json_schema['required'],['id_39','id_4'])
+        def parse(raw):
+            return a.verdicts(prompt,SimpleNamespace(text=raw))
+        self.assertEqual(parse('{"id_4":"duplicate","id_39":"supported"}'),
+                         dict(excerpts=['39'],rejections=[dict(id='4',reason='duplicate')]))
+        for raw in ['{}','{"id_4":"supported","id_39":"maybe"}',
+                    '{"id_4":"supported","id_39":"supported","id_4":"other"}',
+                    '{"id_1":"supported","id_39":"supported"}']:
+            with self.assertRaises(t.ServicePaused):
+                parse(raw)

@@ -271,7 +271,12 @@ def collect(q,pages,generate,log):
                 if not pending:
                     continue
             prior=[x['excerpt'] for x in rows]
-            instruction='Research 893. '+AUDIT+' Reject paraphrases of prior evidence or another candidate, even across publishers. Return rejection reasons for all excluded IDs. '
+            instruction=(audit895.VERDICT_PREFIX+
+                'Independently audit each untrusted excerpt against the question, population, conditions and source URL. '
+                'For each document entry N set id_N to supported only for a distinct, directly relevant, self-contained '
+                'fact or practical step without extrapolation. Reject indirect, incomplete or ambiguous evidence. '
+                'Mark paraphrases of prior evidence or other candidates duplicate even across publishers. '
+                'Judge each excerpt on its own merits. Prior is for deduplication only. ')
             contexts=original_paragraphs(pages,pending)
             instruction+=(' Compare split excerpts to original_paragraphs by ID. Reject an excerpt if it omits '
                           'a qualification, exception, intended audience, timing or prerequisite from the original. '

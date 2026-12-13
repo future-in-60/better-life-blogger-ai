@@ -81,3 +81,42 @@ def outcome(response=None, error=None):
             info['request_id_sha256'] = hashlib.sha256(value.encode()).hexdigest()
             break
     return info
+
+
+VERDICT_PREFIX = 'Research 893. Verdicts. '
+
+
+def verdict_schema(prompt):
+    from research893 import REASONS
+    ids = ['id_'+k for doc in payload(prompt)['documents'].values() for k in doc]
+    if not ids or len(set(ids)) != len(ids) or any(not k[3:].isdecimal() for k in ids):
+        raise ServicePaused('Invalid submitted audit IDs')
+    return dict(type='object', properties={k:dict(type='string', enum=[*REASONS,'supported'])
+                                          for k in ids}, required=ids, additionalProperties=False)
+
+
+def verdicts(prompt,result):
+    def unique(pairs):
+        if len(dict(pairs)) != len(pairs):
+            raise ServicePaused('Duplicate audit verdict')
+        return dict(pairs)
+    if any('MAX_TOKENS' in str(c.finish_reason) for c in getattr(result,'candidates',None) or []):
+        raise ServicePaused('Truncated research audit')
+    try:
+        decisions=json.loads(result.text,object_pairs_hook=unique)
+    except (TypeError,ValueError):
+        raise ServicePaused('Malformed audit verdicts') from None
+    expected=verdict_schema(prompt)['properties']
+    if not isinstance(decisions,dict) or decisions.keys()!=expected.keys():
+        raise ServicePaused('Missing or unknown audit verdict')
+    accepted,rejected=[],[]
+    for key in sorted(expected,key=lambda k:int(k[3:])):
+        spec=expected[key]
+        value=decisions[key]
+        if value not in spec['enum']:
+            raise ServicePaused('Invalid audit verdict')
+        if value=='supported':
+            accepted.append(key[3:])
+        else:
+            rejected.append(dict(id=key[3:],reason=value))
+    return validate(prompt,dict(excerpts=accepted,rejections=rejected))

@@ -112,7 +112,9 @@ def generate_uncached(prompt, stage):
         try:
             def send(model):
                 schema=schema_for('excerpts' if stage=='repair_support' else stage)
-                if stage in ('source_check','excerpts') and prompt.startswith('Research 893.'):
+                if stage=='excerpts' and prompt.startswith(audit895.VERDICT_PREFIX):
+                    schema=audit895.verdict_schema(prompt)
+                elif stage in ('source_check','excerpts') and prompt.startswith('Research 893.'):
                     from research893 import rejection_schema
                     schema=rejection_schema(schema)
                 if stage in ('repair_prose','prose89'):
@@ -128,6 +130,8 @@ def generate_uncached(prompt, stage):
             result=retry(lambda:send(budget82.PRIMARY), record,
                          fallback=lambda:standby83.fallback(stage,send))
             if stage=='excerpts' and prompt.startswith('Research 893.'):
+                if prompt.startswith(audit895.VERDICT_PREFIX):
+                    return audit895.verdicts(prompt,result)
                 audit895.validate_raw(prompt,result)
             raw=result.text
             if stage in ('repair_blocks','repair_prose'):
@@ -190,7 +194,7 @@ def probe_review():
 
 
 def main():
-    save('run-info.json', {'version':'8.10.1','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.10.2','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
