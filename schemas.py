@@ -4,9 +4,12 @@ def schema_for(stage):
     def obj(fields,required=None): return {'type':'object','properties':fields,'required':list(fields) if required is None else required}
     common={'status':{'type':'string','enum':['READY FOR REVIEW','HOLD','NEEDS REVISION']},'blockers':array(string)}
     integer={'type':'integer'}
+    if stage=='outline89':
+        return obj(dict(sections=array(obj(dict(heading=string,sources=array(integer))))))
+    if stage=='example89':
+        return obj(dict(example=string))
     if stage=='repair_plan':
-        # Only the pinned 18-excerpt birds import uses this schema.
-        ids=dict(array(dict(integer,minimum=0,maximum=17)),minItems=1,maxItems=18)
+        ids=dict(array(dict(integer,minimum=0)),minItems=1)
         return obj(dict(plans=array(obj(dict(block=integer,sources=ids)))))
     if stage=='repair_blocks': return obj(dict(parts=array(obj(dict(block=integer,source=integer,text=string)))))
     if stage=='repair_parts': return obj(dict(parts=array(obj(dict(text=string,source={'type':'integer'})))))

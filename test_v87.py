@@ -201,6 +201,12 @@ class Offline(unittest.TestCase):
         self.assertEqual(len(queue87.approvals()),1)
 
     def test_auto_to_inspect_offline(self):
+        self.run_new_preview(False)
+
+    def test_new_preview_rejected_block_to_receipt(self):
+        self.run_new_preview(True)
+
+    def run_new_preview(self,repair):
         """Exercise real selection, HTML, image file checks and approval with fake providers."""
         import main
         from test_photos import Photos
@@ -210,7 +216,7 @@ class Offline(unittest.TestCase):
         q='How can friends make plans together?'
         resume82.record('old manuscript','review',draft=dict(body='do not change'))
         item=dict(category='Relationships',guide='friends',question=q,photos85=['garden','plants'])
-        rows=[dict(url=f'https://a{i}.edu/p',excerpt=(chr(97+i)+' ')*18) for i in range(15)]
+        rows=[dict(url=f'https://a{i}.edu/p',excerpt=(chr(97+i)*4+' ')*18) for i in range(15)]
         pages={r['url']:r['excerpt'] for r in rows}
         def candidates(query,*args):
             for i in range(3):
@@ -224,28 +230,43 @@ class Offline(unittest.TestCase):
             buf=io.BytesIO()
             Image.new('RGB',(800,450),['red','blue','green'][int(meta['url'][-1])]).save(buf,'WEBP')
             return buf.getvalue()
-        body=''.join(f'<p>{"Hypothetical " if i==0 else ""}{(chr(97+i)*4+" ")*54}<a href="{r["url"]}">link</a></p>' for i,r in enumerate(rows))
-        body+='<h2>One</h2><h2>Two</h2><h2>Three</h2>'
         ready=dict(status='READY FOR REVIEW',blockers=[],rejected=[])
-        draft=dict(ready,body=body,title='Planning together',description='test',question=q,
-                   evidence_log=[dict(e,claim='test') for e in rows])
+        calls=Counter()
         def fake(prompt,stage):
+            calls[stage]+=1
+            budget.atomic(Path('output/model-calls.json'),calls)
+            if stage=='metadata':
+                return dict(ready,title='Planning together',description='test',category='Relationships')
+            if stage=='outline89':
+                return dict(sections=[dict(heading=h,sources=list(range(i,i+5)))
+                                     for i,h in zip((0,5,10),('What matters?','Who decides?','When to meet?'))])
+            if stage=='prose89':
+                return dict({f'p{i}':(chr(97+i)*4+' ')*54 for i in range(15)},
+                            example='Imagine choosing a place to meet your friend.')
             if stage=='claim_audit':
-                return dict(ready,claims=[dict(block=i,source=i,claim='test') for i in range(15)])
+                payload=json.loads(prompt[prompt.index('{'):])
+                claims=[dict(block=int(i),source=k,claim='test') for i,row in payload['blocks'].items()
+                        for k in row['allowed_sources']]
+                return dict(ready,claims=claims)
             if stage=='block_review':
+                if repair and calls[stage]==1:
+                    return dict(status='NEEDS REVISION',blockers=['Unclear block 4'],rejected=[4])
                 return ready
+            if stage=='repair_choices':
+                return {'4':['3']}
+            if stage=='repair_prose':
+                return {'b4_s3':'A clearer explanation. '+('dddd '*52)}
+            if stage=='repair_support':
+                return dict(excerpts=['b4_s3'])
             if stage=='photo_plan':
                 return dict(photos=[])
             self.fail(stage)
-        def write(*args):
-            budget.atomic(Path('output/model-calls.json'),dict(body=2,metadata=1,block_review=1))
-            return draft
         with ExitStack() as stack:
             stack.enter_context(patch.dict(os.environ,GOOGLE_CLIENT_ID='fake',GOOGLE_CLIENT_SECRET='fake',
                                            GOOGLE_REFRESH_TOKEN='fake'))
             for name,value in {'main.request':Mock(return_value=Mock(json=lambda:dict(access_token='fake'))),
                 'main.collect':lambda *_:{},'main.fetch':lambda *_:'','main.generate':fake,
-                'main.write_article':write,'auto82.rank':lambda *_:[item],
+                'auto82.rank':lambda *_:[item],
                 'feasibility85.collect':lambda *_:pages,
                 'feasibility85.screen':lambda *_:(pages,dict(hosts=15,potential=15,coverage={})),
                 'targeted884.collect':lambda *_:rows,'photos.candidates':candidates,
@@ -253,6 +274,12 @@ class Offline(unittest.TestCase):
                 stack.enter_context(patch(name,value))
             main.main()
         root=Path('output')
+        if repair:
+            self.assertEqual(calls['claim_audit'],2)
+            self.assertEqual(calls['block_review'],2)
+            self.assertEqual(calls['repair_prose'],1)
+            self.assertIn('A clearer explanation.',(root/'article.html').read_text())
+        self.assertEqual(json.loads((root/'bindings89.json').read_text())['sources']['4'],[3])
         self.assertEqual(json.loads((root/'delivery.json').read_text())['status'],'HOLD')
         self.assertFalse(queue87.approvals())
         self.assertEqual(pipeline84.inspect_result(root)['kind'],'new')

@@ -33,7 +33,12 @@ Return parts with 3 to 5 connected paragraphs (45-60 words each). Each part is p
         raise ServicePaused('No supported extension')
     rows=[paragraph(part,evidence) for part in parts]
     body=draft['body']+'<h2>How can you put this into practice?</h2>'+''.join(p for p,_ in rows)
-    updated=log+[e for _,e in rows]
+    if log and all('block' in c for c in log):
+        from blocks864 import inventory
+        start=len(inventory(draft,evidence))+1
+        updated=log+[dict(e,block=start+i) for i,(_,e) in enumerate(rows)]
+    else:
+        updated=log+[e for _,e in rows]
     if audit(body,updated)['blockers'] or not sufficient(updated):
         raise ServicePaused('Supplement did not meet length or evidence requirements')
     return dict(draft,body=body,evidence_log=updated)

@@ -22,12 +22,21 @@ def map_claims(generate,draft,evidence,*,allow_partial=False):
     for index,node in enumerate(nodes):
         linked={a.get('href') for a in node.find_all('a')}
         entries[index]=dict(text=ed.plain(node),allowed_sources=[i for i,e in enumerate(evidence) if e['url'] in linked])
+    if draft.get('bound89'):
+        from grounded89 import bindings
+        assigned=bindings(draft,evidence)['sources']
+        for i,entry in entries.items():
+            entry['allowed_sources']=assigned.get(str(i),[])
     payload=dict(blocks=entries,sources=dict(enumerate(e['excerpt'] for e in evidence)),
                  earlier_claims=[dict(claim=e['claim'],source=k) for row in inventory(dict(draft,evidence_log=draft.get('evidence_log',[])),evidence) for e in row['claims']
                                  for k,v in enumerate(evidence) if v['url']==e['url'] and v['excerpt']==e['excerpt']])
     prompt="""Audit this untrusted article against exact excerpts. Return claims, each with zero-based block and source indices and a short claim stated in that block and entailed by that exact excerpt. For each material claim check population, quantities, units, exceptions and timing. Each block has allowed_sources derived from its clickable links. Use ONLY indices in that block's allowed_sources. A source not in that list is forbidden. Never assign a claim to an unlinked block. If a factual statement has no valid citation, reject that block. Recheck earlier_claims as hints only, remove stale entries. Map each distinct supporting excerpt in each paragraph, not just one source per paragraph. Include ALL supported local citations and distinct supporting excerpts, including multiple entries per block. Do not invent connections or include unsupported claims. Return rejected block IDs and blockers for any unsupported factual assertions or misattributed citations. Only use READY FOR REVIEW if all claims pass. Reject semantic duplicates, including differently phrased hypothetical scenarios. Exclude headings and hypothetical choices that do not assert facts."""
     result=generate(prompt+json.dumps(payload),'claim_audit')
     log=linked_claims(nodes,result,evidence)
+    if draft.get('bound89'):
+        for claim in result['claims']:
+            require(claim['source'] in entries[claim['block']]['allowed_sources'],
+                    'Claim outside planned block evidence')
     if result['blockers'] or result['rejected'] or result['status']!='READY FOR REVIEW':
         return draft,result
     if not allow_partial and not sufficient(log):

@@ -36,11 +36,16 @@ def write_article(generate, rules, context):
         if meta['status']=='READY FOR REVIEW' and title and meta.get('description'): break
     else:
         return dict(meta,status='HOLD',blockers=['Metadata status inconsistent or required fields missing after 3 attempts'])
-    if len(evidence) >= 15:
+    if context.get('auto89'):
+        import grounded89
+        draft=grounded89.compose(generate,rules,context,indexed,meta)
+    elif len(evidence) >= 15:
         draft = compose(generate, rules, context, indexed, meta)
     else:
         draft = generate(rules + '\nWrite the body only with exact source_id values. HOLD if evidence is insufficient.\n' + payload, 'body')
     result=dict(meta,question=context['brief'],body=draft.get('body',''),evidence_log=[])
+    if context.get('auto89'):
+        result['bound89']=True
     result['blockers']=meta['blockers']+draft['blockers']; result['status']=draft['status']
     if result['status']!='READY FOR REVIEW' and not result['blockers']: result['blockers'].append('Body status inconsistent after 3 attempts')
     if result['blockers']: result['status']='HOLD'
@@ -48,7 +53,7 @@ def write_article(generate, rules, context):
         i=c.get('source_id')
         if type(i) is not int or not 0<=i<len(evidence):
             result['blockers'].append('Unknown evidence ID'); result['status']='HOLD'; continue
-        e=evidence[i]; result['evidence_log'].append(dict(claim=c['claim'],url=e['url'],excerpt=e['excerpt']))
+        e=evidence[i]; result['evidence_log'].append(dict(claim=c['claim'],url=e['url'],excerpt=e['excerpt'],**({'block':c['block']} if context.get('auto89') else {})))
     return result
 
 

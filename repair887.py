@@ -16,15 +16,18 @@ def estimate(blocks, plans=0, support=True, size=2):
                 support=int(support), claim_audit=1, block_review=1, photo_batch=1)
 
 
-def preflight(question,cost,state=None):
+def preflight(question,cost,state=None,*,fresh=False):
     if state is None:
         state=budget82.read()
     row=state['manuscripts'][budget82.identity(question)]
     run=os.getenv('GITHUB_RUN_ID','local')+'/'+os.getenv('GITHUB_RUN_ATTEMPT','1')
-    available=min(12-row['recovery'],32-row['total'],22-state['runs'].get(run,[0])[0],
+    if fresh:
+        require(not os.getenv('CHECKPOINT_RUN') and budget82._article.get()==(budget82.identity(question),False)
+                and not row['recovery'],'Not a fresh manuscript')
+    available=min(32 if fresh else 12-row['recovery'],32-row['total'],22-state['runs'].get(run,[0])[0],
                   min(400,int(os.getenv('GEMINI_DAILY_CAP') or 400))-sum(state['stages'].values()))
     report=dict(stages=cost,minimum=sum(cost.values()),available=available)
-    if os.getenv('CHECKPOINT_RUN'):
+    if fresh or os.getenv('CHECKPOINT_RUN'):
         budget82.atomic(Path('output/repair-budget.json'),report)
     require(available>=report['minimum'],'Recovery budget HOLD '+json.dumps(report))
     return report

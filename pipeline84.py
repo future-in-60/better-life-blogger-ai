@@ -50,7 +50,10 @@ def classify(start,selection,calls,resumed):
         raise ValueError('Not a unique automatic selection')
     if resumed or start.get('pending')==q:
         return 'recovery'
-    if not all(calls.get(stage,0)>0 for stage in ('metadata','body','block_review')):
+    if 'prose89' in calls:
+        if not all(calls.get(stage,0)>0 for stage in ('metadata','outline89','prose89','claim_audit','block_review')):
+            return 'cached'
+    elif not all(calls.get(stage,0)>0 for stage in ('metadata','body','block_review')):
         return 'cached'
     return 'new'
 

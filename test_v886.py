@@ -83,6 +83,8 @@ class Blocks(unittest.TestCase):
     def test_scoped_choices_and_hypothetical(self):
         self.draft['question']='How can a beginner attract and feed backyard birds responsibly?'
         def scoped(prompt,stage):
+            if stage=='example89':
+                return dict(example='Imagine choosing your favorite garden spot.')
             if stage=='repair_choices':
                 schema=r.choice_schema(prompt)
                 self.assertNotIn('15',schema['properties'])
@@ -92,7 +94,7 @@ class Blocks(unittest.TestCase):
             return self.gen(prompt,stage)
         result=r.compose(scoped,self.draft,self.ev,self.ids,['Block 15 hypothetical'],self.root)
         row=r.inventory(result,self.ev)[15]
-        self.assertEqual(row['text'],r.EXAMPLE)
+        self.assertEqual(row['text'],'Hypothetical example. Imagine choosing your favorite garden spot.')
         self.assertFalse(row['links'])
 
     def test_scoped_id_response(self):

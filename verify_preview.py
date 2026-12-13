@@ -63,6 +63,10 @@ def verify(root):
         tag.decompose()
     cited = read('write')['evidence_log']
     verified = read('evidence-checked')
+    if staged and (root/'run-info.json').exists() and read('run-info')['version']=='8.9.0' and not (root/'resumed.json').exists():
+        from grounded89 import bindings
+        require(read('write').get('bound89') and read('bindings89')==bindings(read('write'),verified),
+                'Source assignments differ from inspected draft')
     require(sufficient(cited) and sufficient(verified) and
             len({institution(c['url']) for c in cited})>=3, 'Insufficient evidence')
     if staged:

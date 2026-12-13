@@ -14,6 +14,12 @@ def normalize(raw, stage):
         if not isinstance(v,dict): return False
         def s(k): return isinstance(v.get(k),str) and bool(v[k].strip())
         def arr(k,typ): return isinstance(v.get(k),list) and all(isinstance(x,typ) for x in v[k])
+        if stage=='outline89':
+            return arr('sections',dict) and all(isinstance(x.get('heading'),str) and
+                isinstance(x.get('sources'),list) and all(type(k) is int for k in x['sources']) for x in v['sections'])
+        if stage=='example89': return s('example')
+        if stage=='prose89':
+            return s('example') and all((k=='example' or re.fullmatch('p[0-9]+',k)) and s(k) for k in v)
         if stage=='repair_prose':
             return bool(v) and all(re.fullmatch(r'b[0-9]+_s[0-9]+',k) and isinstance(t,str) for k,t in v.items())
         if stage=='repair_choices':

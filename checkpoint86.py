@@ -161,7 +161,7 @@ def recover_run(run,generate):
     print('::notice::Validated source '+run+' stage '+progress['stage']+' preserved='+str(len(originals)))
     start_round=progress['round']
     while progress['stage']!='photos':
-        if run=='49105134679' and progress['pending']:
+        if run in ORIGINS and progress['pending']:
             from repair886 import compose,audit_patch
             budget82.revision('recovery-'+run+'-'+str(progress['round']))
             before=progress['draft']
