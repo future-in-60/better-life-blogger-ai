@@ -36,6 +36,13 @@ if __name__=='__main__':
         report['cache']=os.environ['MATCHED_CACHE']
         if not report['cache']:
             raise ValueError('Cache not restored')
+    if phase=='end':
+        for name in ('usage','batches'):
+            path=Path('output')/(name+'.jsonl')
+            if path.exists():
+                rows=[json.loads(line) for line in path.read_text().splitlines()]
+                for i in range(0,len(rows),6):
+                    print('::notice::'+json.dumps({name+'_records':rows[i:i+6]}))
     if phase=='approved':
         report.update(receipt(Path('exported'),Path('verdict/approval.json')))
     print('::notice::'+json.dumps(report))

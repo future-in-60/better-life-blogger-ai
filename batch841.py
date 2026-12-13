@@ -93,8 +93,14 @@ def collect(question,pages,generate,log):
     if len(unique)<15 or len({institution(u) for u,_ in unique.values()})<3:
         return []
     groups=list(batches(question,unique,SELECT))
-    print('::notice::'+json.dumps(dict(legacy_bytes=legacy_bytes,original=len(entries),
-        unique=len(unique),chunks=[len(group) for group,_ in groups])))
+    stats=dict(legacy_bytes=legacy_bytes,original=len(entries),unique=len(unique),
+               chunks=[len(group) for group,_ in groups],
+               prompt_bytes=[len(request.encode()) for _,request in groups])
+    if os.getenv('GITHUB_ACTIONS')=='true':
+        from pathlib import Path
+        with Path('output/batches.jsonl').open('a') as f:
+            print(json.dumps(stats),file=f)
+    print(json.dumps(stats))
     selected=set()
     for group,request in groups:
         result=generate(request,'source_check')

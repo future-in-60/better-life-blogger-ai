@@ -72,3 +72,15 @@ class Batches(unittest.TestCase):
         entries={str(i):(f'https://a{i//38}.edu/guide','text '+str(i)) for i in range(114)}
         sizes=[len(g) for g,_ in batch.batches('question',entries,batch.SELECT)]
         self.assertEqual(sizes,[38,38,38])
+
+    def test_complete_attempt_trace(self):
+        from pathlib import Path
+        import tempfile,contextlib,io
+        with tempfile.TemporaryDirectory() as d, patch.dict('os.environ',GITHUB_ACTIONS='true'), \
+                patch('budget82.REPORT',Path(d)/'report.json'),patch('budget82.locked'), \
+                patch('budget82._reserve',side_effect=[dict(run_calls=i) for i in range(1,13)]),contextlib.redirect_stdout(io.StringIO()):
+            for i in range(12):
+                budget82.invoke('source_check',lambda:None,estimate=4000,input_bytes=100)
+            saved=[json.loads(s) for s in (Path(d)/'usage.jsonl').read_text().splitlines()]
+            self.assertEqual([r['attempt'] for r in saved],list(range(1,13)))
+            self.assertTrue(all(r['actual_total'] is None for r in saved))
