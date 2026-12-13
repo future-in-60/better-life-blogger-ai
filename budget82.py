@@ -200,7 +200,7 @@ def reserve(stage):
         _reserve(stage,0)
 
 
-def invoke(stage, func, *, estimate=0, model_id=PRIMARY, input_bytes=None, **kwargs):
+def invoke(stage, func, *, estimate=0, model_id=PRIMARY, input_bytes=None, diagnostics=None, **kwargs):
     # Keep the lock through dispatch so concurrent workers observe quota responses.
     from resilience import quota_kind
     with locked():
@@ -208,6 +208,8 @@ def invoke(stage, func, *, estimate=0, model_id=PRIMARY, input_bytes=None, **kwa
         record=dict(stage=stage,attempt=state['run_calls'],prompt_bytes=input_bytes,
                     reserved_tpm=estimate,actual_input=None,actual_output=None,actual_total=None)
         def report():
+            if diagnostics:
+                record.update(diagnostics)
             # GitHub truncates per-step notices. Retain all attempts in the artifact.
             if os.getenv('GITHUB_ACTIONS')=='true':
                 with (REPORT.parent/'usage.jsonl').open('a') as f:
@@ -216,7 +218,10 @@ def invoke(stage, func, *, estimate=0, model_id=PRIMARY, input_bytes=None, **kwa
         try:
             result=func(**kwargs)
         except Exception as exc:
-            record['error']=str(getattr(exc,'code',None) or type(exc).__name__)
+            if diagnostics:
+                record['error']=str(diagnostics.get('http') or diagnostics.get('sdk_error','OtherError'))
+            else:
+                record['error']=str(getattr(exc,'code',None) or type(exc).__name__)
             report()
             kind=quota_kind(exc)
             if kind:

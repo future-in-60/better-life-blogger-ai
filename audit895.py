@@ -57,3 +57,27 @@ def validate_raw(prompt, result):
     except (TypeError, ValueError):
         raise ServicePaused('Malformed research audit') from None
     validate(prompt, value)
+
+
+def outcome(response=None, error=None):
+    """Never serialize SDK objects, error text, or raw response headers."""
+    info = {}
+    if error is not None:
+        code = getattr(error, 'code', None)
+        if type(code) is int and 100 <= code <= 599:
+            info['http'] = code
+        name = type(error).__name__
+        info['sdk_error'] = name if name in (
+            'ServerError', 'ClientError', 'APIError', 'TimeoutError', 'ReadTimeout',
+            'ConnectTimeout', 'ConnectError', 'ConnectionError', 'RemoteProtocolError'
+        ) else 'OtherError'
+        response = getattr(error, 'response', None)
+    else:
+        response = getattr(response, 'sdk_http_response', None)
+    headers = getattr(response, 'headers', None) or {}
+    for key in ('x-request-id', 'x-goog-request-id', 'x-guploader-uploadid'):
+        value = headers.get(key)
+        if isinstance(value, str) and value:
+            info['request_id_sha256'] = hashlib.sha256(value.encode()).hexdigest()
+            break
+    return info

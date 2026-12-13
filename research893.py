@@ -96,7 +96,10 @@ def portfolio(candidates):
         if not counts['possible']:
             continue
         score=(counts['verified']>=13 and counts['institutions']>=3,
-               bool(counts['pending']),counts['verified'],min(3,counts['institutions']),
+               min(15,counts['verified'])+2*min(3,counts['institutions']),
+               min(3,counts['institutions']),min(3,item.get('usable',0)),
+               min(15,counts['pending']+counts.get('reachable',counts['remaining'])),
+               min(4,counts.get('slots',12)),bool(counts['pending']),
                min(4,counts['potential_orgs']),min(90,counts['remaining']),
                item.get('usable',0),len(item.get('candidates85',[])))
         scored.append((score,item))

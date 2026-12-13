@@ -70,16 +70,31 @@ def invoke_model(client,stage,**kwargs):
     def send():
         MODEL_CALLS[stage]+=1
         save('model-calls.json',MODEL_CALLS)
-        if stage=='excerpts' and kwargs['contents'].startswith('Research 893.'):
-            config=kwargs['config']
-            info=audit895.describe(kwargs['contents'],config.response_json_schema,
-                                   kwargs['model'],config.max_output_tokens)
-            save(f'audit-request-{MODEL_CALLS[stage]}.json',info)
-            print('::notice::'+json.dumps(info),flush=True)
-        return client.models.generate_content(**kwargs)
+        if stage not in ('source_check','excerpts') or not kwargs['contents'].startswith('Research 893.'):
+            return client.models.generate_content(**kwargs)
+        config=kwargs['config']
+        info=audit895.describe(kwargs['contents'],config.response_json_schema,
+                               kwargs['model'],config.max_output_tokens)
+        name=f'audit-request-{MODEL_CALLS[stage]}.json'
+        if stage=='source_check':
+            name='source-'+name
+        save(name,info)
+        started=time.monotonic()
+        try:
+            result=client.models.generate_content(**kwargs)
+        except Exception as exc:
+            info.update(audit895.outcome(error=exc))
+            raise
+        else:
+            info.update(audit895.outcome(response=result))
+            return result
+        finally:
+            info['elapsed_ms']=round((time.monotonic()-started)*1000)
+            diagnostics.update(info)
+    diagnostics={}
     size=len(kwargs['contents'].encode())
     reserve=4096 if stage in ('source_check','excerpts') else (2048 if stage=='repair_parts' else 10240)
-    return budget82.invoke(stage,send,model_id=kwargs['model'],estimate=size+reserve,input_bytes=size)
+    return budget82.invoke(stage,send,diagnostics=diagnostics,model_id=kwargs['model'],estimate=size+reserve,input_bytes=size)
 
 def generate_uncached(prompt, stage):
     from google import genai
@@ -175,7 +190,7 @@ def probe_review():
 
 
 def main():
-    save('run-info.json', {'version':'8.9.5','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.9.7','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()

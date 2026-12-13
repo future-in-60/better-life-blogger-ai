@@ -122,9 +122,17 @@ def restore(q,pages):
         try:
             if 'pending_sha256' in old and old['pending_sha256'] != audit895.pending_digest(old):
                 raise ServicePaused('Research checkpoint digest mismatch')
+            approved = {(x['url'],x['excerpt']) for x in cached}
+            saved = {(x['url'],x['excerpt']) for x in old.get('verified',[])}
+            if not saved <= approved:
+                raise ServicePaused('Research checkpoint missing verified registry entries')
+            if 'verified_sha256' in old and old['verified_sha256'] != audit895.digest(old['verified']):
+                raise ServicePaused('Verified research digest mismatch')
             seen = set(map(tuple,old['seen']))
             for k,(u,t) in old['pending'].items():
-                if (not k.isdecimal() or (u,t) not in seen or u not in pages
+                if (u,t) in approved or (u,t) in pending.values():
+                    raise ServicePaused('Repeated or already verified pending excerpt')
+                if (not k.isdecimal() or not 1<=int(k)<=48 or str(int(k))!=k or (u,t) not in seen or u not in pages
                         or not eligible(t) or NAV.search(t)
                         or t not in set(metrics.passages(pages[u])) | set(map(str.strip,pages[u].splitlines()))):
                     raise ServicePaused('Invalid pending excerpt or lost context')
@@ -141,13 +149,17 @@ def potential(q,pages):
     pages,_,cached,rows,_,_,seen,pending=restore(q,pages)
     pool=ranked(q,pages,rows,seen|{(x['url'],x['excerpt']) for x in cached})
     slots=remaining(q)[1]
-    possible=rows+[dict(url=u,excerpt=t) for u,t in
-                   list(pending.values())+pool[:max(0,slots-bool(pending))//2*48]]
+    waiting=[dict(url=u,excerpt=t) for u,t in pending.values()]
+    untested=[dict(url=u,excerpt=t) for u,t in pool]
+    reachable=untested[:max(0,slots-bool(pending))//2*48]
+    possible=rows+(waiting if slots else [])+reachable
     feasible=len(orgs(possible))>=3 and len(possible)>=15 and sum(len(x['excerpt'].split()) for x in possible)>=180
     if not (r.sufficient(rows) and len(orgs(rows))>=3):
-        feasible=feasible and (bool(pending) or bool(pool) and slots>=2)
+        feasible=feasible and slots>0 and (bool(pending) or bool(pool) and slots>=2)
     return dict(verified=len(rows),institutions=len(orgs(rows)),remaining=len(pool),
-                potential_orgs=len(orgs(possible)),pending=len(pending),possible=feasible)
+                slots=slots,verified_by_org=metrics.distribution(rows),
+                waiting_by_org=metrics.distribution(waiting),untested_by_org=metrics.distribution(untested),
+                reachable=len(reachable),potential_orgs=len(orgs(possible)),pending=len(pending),possible=feasible)
 
 
 def collect(q,pages,generate,log):
@@ -164,6 +176,7 @@ def collect(q,pages,generate,log):
     def save():
         payload = dict(question=q,created=old['created'],keys=keys,seen=sorted(seen),
                        pending=pending,verified=rows,events=events,calls=remaining(q)[0]-start,run=run)
+        payload['verified_sha256']=audit895.digest(rows)
         payload['pending_sha256']=audit895.pending_digest(payload)
         budget.atomic(path.with_name(run+'.json'),payload)
         budget.atomic(path,payload)
@@ -173,14 +186,15 @@ def collect(q,pages,generate,log):
         if os.getenv('GITHUB_ACTIONS')=='true':
             with Path('output/batches.jsonl').open('a') as f:
                 print(json.dumps(dict(stage=stage,items=len(group),prompt_bytes=len(prompt.encode()))),file=f)
+        distribution=metrics.distribution([dict(url=u) for u,_ in group.values()])
         before=remaining(q)[0]
         try:
             result=generate(prompt,stage)
         finally:
             after=remaining(q)[0]
             for n in range(before+1,after+1):
-                events.append(dict(request=n,stage=stage,items=len(group),new=0,status='interrupted'))
-        record=dict(stage=stage,items=len(group),new=0,status='response',request=after if after>before else None)
+                events.append(dict(request=n,stage=stage,items=len(group),submitted_by_org=distribution,new=0,status='interrupted'))
+        record=dict(stage=stage,items=len(group),submitted_by_org=distribution,new=0,status='response',request=after if after>before else None)
         if after>before:
             events[-1]=record
         else:
