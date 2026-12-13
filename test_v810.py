@@ -118,3 +118,24 @@ class Outline(unittest.TestCase):
         del data['source_5']
         with self.assertRaises(t.ServicePaused):
             g.outline_result(prompt,json.dumps(data))
+
+
+class LegacyConflict(unittest.TestCase):
+    setUp=test_v897.FollowUp.setUp
+    snapshot=test_v897.FollowUp.snapshot
+    interrupted=test_v897.FollowUp.interrupted
+
+    def test_legacy_decisions_quarantined_without_resetting_usage(self):
+        import budget82 as b
+        self.interrupted()
+        original=self.snapshot()
+        del original['verified_sha256']
+        original['verified'].append(dict(url=next(iter(self.pages)),excerpt='missing'))
+        b.atomic(self.path,original)
+        before=b.LEDGER.read_bytes()
+        _,_,_,verified,path,_,_,pending=t.restore(self.q,self.pages)
+        self.assertEqual(verified,[])
+        self.assertEqual(pending,{})
+        self.assertNotEqual(self.path,path)
+        self.assertEqual(b.LEDGER.read_bytes(),before)
+        self.assertEqual(self.snapshot(),original)

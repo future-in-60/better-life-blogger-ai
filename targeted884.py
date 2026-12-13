@@ -57,6 +57,8 @@ FOCUS = {
     'outdoorwalk': r'walk|stroll|pedometer|footpath|hiking|hike|trail|outdoor',
     'goals': r'goal|habit|setback|relaps|routine|motivat|progress|barrier|obstacle|action plan',
     'sleepdiary': r'insomnia|symptom|diary|doctor|provider|daytime|tired|fatigue|drows|trouble sleeping|sleep disorder|sleep problem',
+    'timeaudit': r'time log|track|priorit|record|monitor|delegat|urgent|time audit|spend|spent',
+    'bodylanguage': r'non.?verbal|gesture|facial|posture|tone|body language|eye contact|expression|signal|cue|clarif|misunderstand|assum',
     'needs': r'communicat|listen|blam|request|partner|discuss|express|conversat|critici|conflict',
 }
 
@@ -99,8 +101,11 @@ def ranked(q,pages,accepted,skip):
             seen.add(key)
     result = []
     while groups:
+        # Favor missing institutions without excluding high-relevance material.
         for org in sorted(groups,key=lambda k:counts[k]):
-            result.append(groups[org].pop(0))
+            take=2 if accepted and counts[org]==0 and len(counts)<3 else 1
+            result.extend(groups[org][:take])
+            del groups[org][:take]
             if not groups[org]:
                 del groups[org]
     return result
@@ -138,6 +143,14 @@ def restore(q,pages):
                       for t in texts if t in live and eligible(t) and not NAV.search(t))
     rows = r.dedupe(cached)[:24]
     path = ROOT/budget.identity(q)/'current.json'
+    revalidate=path.with_name('revalidation.json').exists()
+    if revalidate:
+        path=path.with_name('revalidation.json')
+        # Only entries independently recorded on this branch can be reused.
+        prior=json.loads(path.read_text())
+        permitted={(x['url'],x['excerpt']) for x in prior['verified']}
+        cached=[x for x in cached if (x['url'],x['excerpt']) in permitted]
+        rows=r.dedupe(cached)[:24]
     old = json.loads(path.read_text()) if path.exists() else {}
     seen, pending = set(), {}
     if (old.get('question')==q and (old.get('keys')==keys or old.get('pending_sha256'))
@@ -152,7 +165,12 @@ def restore(q,pages):
             approved = {(x['url'],x['excerpt']) for x in cached}
             saved = {(x['url'],x['excerpt']) for x in old.get('verified',[]) if x['url'] in stable}
             if not saved <= approved:
-                raise CheckpointConflict('Research checkpoint missing verified registry entries')
+                if revalidate or 'verified_sha256' in old:
+                    raise CheckpointConflict('Research checkpoint missing verified registry entries')
+                # Preserve a pre-8.9.7 conflict intact. Quarantine all its
+                # decisions; restart selection from live pages, same ledger.
+                branch=path.with_name('revalidation.json')
+                return pages,keys,[],[],branch,dict(created=time.time()),set(),{}
             if 'verified_sha256' in old and old['verified_sha256'] != audit895.digest(old['verified']):
                 raise CheckpointConflict('Verified research digest mismatch')
             seen = {(u,t) for u,t in old['seen'] if u in stable}
