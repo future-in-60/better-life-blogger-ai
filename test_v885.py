@@ -101,3 +101,33 @@ class Import884(unittest.TestCase):
         b.atomic(b.LEDGER,ledger)
         with self.assertRaisesRegex(ServicePaused,'rollback'):
             cp.recover_run(self.origin,self.fail)
+
+    def test_batch_uses_original_text_only_edits_target(self):
+        from repair885 import compose
+        from editorial83 import blocks
+        from blocks864 import parse
+        evidence=self.article['evidence_log']
+        def generate(prompt,stage):
+            if stage=='repair_plan':
+                return dict(plans=[dict(block=4,sources=[0])])
+            self.assertIn(evidence[0]['excerpt'],prompt)
+            return dict(parts=[dict(block=4,source=0,text='Supported replacement.')])
+        patch_draft=compose(generate,self.article,evidence,[4],[])
+        old=blocks(parse(self.article['body']))
+        new=blocks(parse(patch_draft['body']))
+        self.assertEqual([i for i,(a,b) in enumerate(zip(old,new)) if str(a)!=str(b)],[4])
+        self.assertEqual(new[4].a['href'],evidence[0]['url'])
+
+    def test_batch_invalid_source(self):
+        from repair885 import compose
+        with self.assertRaisesRegex(ServicePaused,'Invalid planned source'):
+            compose(lambda *_:dict(plans=[dict(block=4,sources=[-1])]),self.article,
+                    self.article['evidence_log'],[4],[])
+
+    def test_patch_rejection_preserves_original(self):
+        from repair885 import audit_patch
+        old=cp.digest(self.article['body'])
+        with self.assertRaisesRegex(ServicePaused,'Provisional'):
+            audit_patch(lambda *_:dict(status='HOLD',claims=[],blockers=['Unsupported'],rejected=[4]),
+                        self.article,dict(self.article,body='<p>Unsupported</p>'),self.article['evidence_log'])
+        self.assertEqual(cp.digest(self.article['body']),old)
