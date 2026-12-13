@@ -641,5 +641,114 @@
       "notebook",
       "library studying"
     ]
+  },
+  {
+    "guide": "needs",
+    "category": "Relationships",
+    "question": "How can you ask your partner for what you need without blaming them?",
+    "intent": "Choose a specific request, describe feelings and listen to the response.",
+    "terms85": [
+      "partner",
+      "feel",
+      "communicat",
+      "listen",
+      "need",
+      "request",
+      "blame",
+      "talk",
+      "discuss",
+      "relationship",
+      "respect",
+      "speak",
+      "understand",
+      "express"
+    ],
+    "photos85": [
+      "couple talking",
+      "couple conversation",
+      "couple walking",
+      "couple sitting",
+      "couple bench",
+      "couple discussion"
+    ]
+  },
+  {
+    "guide": "breaks",
+    "category": "Personal Growth",
+    "question": "How can you manage distractions and take effective breaks during focused work?",
+    "intent": "Identify interruptions, protect attention and plan breaks between tasks.",
+    "terms85": [
+      "distract",
+      "break",
+      "focus",
+      "time",
+      "attention",
+      "task",
+      "concentrat",
+      "interrupt",
+      "phone",
+      "work",
+      "productiv",
+      "priorit"
+    ],
+    "photos85": [
+      "writing desk",
+      "desk clock",
+      "notebook pen",
+      "office desk",
+      "student writing",
+      "library desk"
+    ]
+  },
+  {
+    "guide": "outdoorwalk",
+    "category": "Hobbies",
+    "question": "How can a beginner turn walking for pleasure into a regular outdoor pastime?",
+    "intent": "Choose enjoyable routes and walking companions, start gradually and adjust to obstacles.",
+    "terms85": [
+      "walk",
+      "activ",
+      "exercis",
+      "park",
+      "trail",
+      "path",
+      "enjoy",
+      "outdoors",
+      "friend",
+      "motivat"
+    ],
+    "photos85": [
+      "walking path",
+      "park trail",
+      "walking outdoors",
+      "walking shoes",
+      "footpath",
+      "walking group"
+    ]
+  },
+  {
+    "guide": "sleepdiary",
+    "category": "Lifestyle",
+    "question": "How can you recognize poor sleep and prepare for a conversation with a doctor?",
+    "intent": "Notice sleep difficulties, record useful observations and know when to ask for help.",
+    "terms85": [
+      "sleep",
+      "insomnia",
+      "doctor",
+      "tired",
+      "diary",
+      "symptom",
+      "healthcare",
+      "daytime",
+      "trouble"
+    ],
+    "photos85": [
+      "alarm clock",
+      "bedside table",
+      "sleep mask",
+      "notebook pen",
+      "bedroom",
+      "wall clock"
+    ]
   }
 ]

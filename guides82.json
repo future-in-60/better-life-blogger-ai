@@ -340,7 +340,9 @@
     "https://www.betterhealth.vic.gov.au/health/healthyliving/physical-activity-setting-yourself-goals",
     "https://www.cdc.gov/physical-activity-basics/adding-adults/index.html",
     "https://www.nhlbi.nih.gov/health/heart-healthy-living/physical-activity",
-    "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/tackling-your-to-do-list/"
+    "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/tackling-your-to-do-list/",
+    "https://www.helpguide.org/wellness/fitness/how-to-start-exercising-and-stick-to-it",
+    "https://www.nhs.uk/live-well/exercise/exercise-health-benefits/"
   ],
   "schedule": [
     "https://extension.uga.edu/publications/detail.html?number=C1042",
@@ -518,5 +520,70 @@
     "https://www.rspb.org.uk/birds-and-wildlife/how-to-start-birdwatching",
     "https://www.nps.gov/subjects/birds/index.htm",
     "https://www.allaboutbirds.org/news/six-steps-to-choosing-a-pair-of-binoculars-youll-love/"
+  ],
+  "needs": [
+    "https://www.gottman.com/blog/softening-startup/",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/relationships-and-communication",
+    "https://www.helpguide.org/relationships/communication/effective-communication",
+    "https://www.gottman.com/blog/the-four-horsemen-the-antidotes/",
+    "https://extension.usu.edu/relationships/research/communication-in-the-family",
+    "https://www.nhs.uk/every-mind-matters/lifes-challenges/maintaining-healthy-relationships-and-mental-wellbeing/",
+    "https://www.mentalhealth.org.uk/explore-mental-health/publications/top-tips-building-and-maintaining-healthy-relationships",
+    "https://www.helpguide.org/relationships/social-connection/relationship-help",
+    "https://health.clevelandclinic.org/what-is-a-healthy-relationship",
+    "https://www.gottman.com/blog/turn-toward-instead-of-away/",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/relationships-tips-for-success",
+    "https://www.apa.org/topics/marriage-relationships/healthy-relationships",
+    "https://www.helpguide.org/relationships/social-connection/setting-healthy-boundaries-in-relationships",
+    "https://health.clevelandclinic.org/how-to-set-boundaries"
+  ],
+  "breaks": [
+    "https://extension.uga.edu/publications/detail.html?number=C1042",
+    "https://www.usa.edu/blog/time-management-techniques/",
+    "https://learningcenter.unc.edu/tips-and-tools/using-planners/",
+    "https://www.snhu.edu/about-us/newsroom/education/time-management-strategies",
+    "https://professional.dce.harvard.edu/blog/8-time-management-tips-for-students/",
+    "https://academicsupport.uw.edu/study-skills/time-management/",
+    "https://www.usu.edu/academic-support/time-management/create-a-weekly-schedule",
+    "https://success.oregonstate.edu/learning/time-management",
+    "https://www.snhu.edu/about-us/newsroom/education/what-is-time-management",
+    "https://learningcenter.unc.edu/tips-and-tools/enhancing-your-time-management-strategies/",
+    "https://lsc.cornell.edu/how-to-study/study-skills/",
+    "https://learningcenter.unc.edu/tips-and-tools/tackling-procrastination/",
+    "https://learningcenter.unc.edu/tips-and-tools/reading-and-notetaking/",
+    "https://mcgraw.princeton.edu/undergraduates/resources/resource-library/understanding-and-overcoming-procrastination",
+    "https://health.clevelandclinic.org/how-to-stop-procrastinating"
+  ],
+  "outdoorwalk": [
+    "https://www.helpguide.org/wellness/fitness/how-to-start-exercising-and-stick-to-it",
+    "https://www.nhs.uk/live-well/exercise/exercise-health-benefits/",
+    "https://www.cdc.gov/physical-activity-basics/overcoming-barriers/index.html",
+    "https://www.niddk.nih.gov/health-information/weight-management/staying-active-any-size",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/physical-activity-setting-yourself-goals",
+    "https://www.heart.org/en/healthy-living/fitness/getting-active/getting-started-tips-for-long-term-exercise-success",
+    "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/fitness/art-20048269",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/physical-activity-how-to-get-started",
+    "https://www.cdc.gov/physical-activity-basics/adding-adults/index.html",
+    "https://www.niddk.nih.gov/health-information/weight-management/walking-step-right-direction",
+    "https://www.cdc.gov/physical-activity/php/about/index.html",
+    "https://www.nhlbi.nih.gov/health/heart-healthy-living/physical-activity",
+    "https://www.nia.nih.gov/health/exercise-and-physical-activity/how-start-exercising-and-stick-it",
+    "https://www.health.harvard.edu/exercise-and-fitness/walking-your-steps-to-health",
+    "https://www.cdc.gov/physical-activity/php/strategies/increasing-physical-activity.html",
+    "https://www.nhlbi.nih.gov/health/heart/physical-activity/getting-started"
+  ],
+  "sleepdiary": [
+    "https://www.helpguide.org/wellness/sleep/how-to-sleep-better",
+    "https://www.nhs.uk/every-mind-matters/mental-health-issues/sleep/",
+    "https://www.cdc.gov/sleep/about/index.html",
+    "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits",
+    "https://www.mayoclinic.org/healthy-lifestyle/adult-health/in-depth/sleep/art-20048379",
+    "https://www.betterhealth.vic.gov.au/health/conditionsandtreatments/sleep-hygiene",
+    "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/",
+    "https://www.nhs.uk/conditions/insomnia/",
+    "https://www.mentalhealth.org.uk/explore-mental-health/publications/how-sleep-better",
+    "https://www.nia.nih.gov/health/sleep/good-nights-sleep",
+    "https://www.nimh.nih.gov/health/topics/caring-for-your-mental-health",
+    "https://www.ninds.nih.gov/health-information/public-education/brain-basics/brain-basics-understanding-sleep"
   ]
 }
