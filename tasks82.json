@@ -426,7 +426,15 @@
     "guide": "homewater",
     "category": "Lifestyle",
     "question": "How can households spot leaks and cut unnecessary water use in the kitchen and bathroom?",
-    "intent": "Identify common leaks, prioritize practical repairs and compare everyday water-saving choices."
+    "intent": "Identify common leaks, prioritize practical repairs and compare everyday water-saving choices.",
+    "photos85": [
+      "water faucet",
+      "dripping tap",
+      "water meter",
+      "kitchen sink",
+      "bathroom faucet",
+      "shower head"
+    ]
   },
   {
     "guide": "lightning",
@@ -438,7 +446,15 @@
     "guide": "focus",
     "category": "Personal Growth",
     "question": "How can students improve focus and stop putting off difficult assignments?",
-    "intent": "Break down complex projects, manage distractions and build a realistic work routine."
+    "intent": "Break down complex projects, manage distractions and build a realistic work routine.",
+    "photos85": [
+      "student writing",
+      "student desk",
+      "college students",
+      "study group",
+      "library studying",
+      "notebook"
+    ]
   },
   {
     "guide": "resilience",
@@ -498,7 +514,15 @@
     "guide": "social",
     "category": "Relationships",
     "question": "How can adults build stronger friendships and stay connected when everyday life gets busy?",
-    "intent": "Choose low-pressure ways to reach out, offer support, and create regular opportunities for connection."
+    "intent": "Choose low-pressure ways to reach out, offer support, and create regular opportunities for connection.",
+    "photos85": [
+      "friends talking",
+      "friends laughing",
+      "friends walking",
+      "coffee shop",
+      "group conversation",
+      "friends together"
+    ]
   },
   {
     "guide": "heat",
@@ -516,19 +540,43 @@
     "guide": "care",
     "category": "Relationships",
     "question": "How can siblings share the work of caring for an aging parent without leaving one caregiver overwhelmed?",
-    "intent": "Plan a family conversation, divide practical tasks with consent and arrange relief for the primary caregiver."
+    "intent": "Plan a family conversation, divide practical tasks with consent and arrange relief for the primary caregiver.",
+    "photos85": [
+      "family meeting",
+      "elderly parents",
+      "family discussion",
+      "caregiving",
+      "senior couple",
+      "family conversation"
+    ]
   },
   {
     "guide": "relationships",
     "category": "Relationships",
     "question": "How can parents build a stronger relationship with a young child through everyday conversation and play?",
-    "intent": "Help a caregiver respond to a child's cues, listen and encourage two-way conversation during play."
+    "intent": "Help a caregiver respond to a child's cues, listen and encourage two-way conversation during play.",
+    "photos85": [
+      "parent child",
+      "family reading",
+      "father playing",
+      "mother child",
+      "child playing",
+      "reading together"
+    ]
   },
   {
     "guide": "study",
     "category": "Personal Growth",
     "question": "How can students plan an effective study routine for an upcoming exam?",
-    "intent": "Turn a syllabus into a realistic revision schedule with active recall and a way to check progress."
+    "intent": "Turn a syllabus into a realistic revision schedule with active recall and a way to check progress.",
+    "photos85": [
+      "study group",
+      "flashcards",
+      "student writing",
+      "textbook",
+      "library studying",
+      "lecture notes"
+    ]
   },
   {
     "guide": "kit",
@@ -540,7 +588,15 @@
     "guide": "birds",
     "category": "Hobbies",
     "question": "How can a beginner attract and feed backyard birds responsibly?",
-    "intent": "Decide whether to use a feeder or improve habitat and understand the maintenance involved."
+    "intent": "Decide whether to use a feeder or improve habitat and understand the maintenance involved.",
+    "photos85": [
+      "bird feeder",
+      "bird seed",
+      "feeding birds",
+      "backyard birds",
+      "bird bath",
+      "bird food"
+    ]
   },
   {
     "guide": "pollinators",
@@ -576,6 +632,14 @@
     "guide": "time",
     "category": "Personal Growth",
     "question": "How can college students turn a crowded calendar into a manageable weekly schedule?",
-    "intent": "Help students allocate time for fixed commitments, recurring coursework and recovery, and decide what to move when a week changes. Focus on planning an ordinary week, excluding exam revision."
+    "intent": "Help students allocate time for fixed commitments, recurring coursework and recovery, and decide what to move when a week changes. Focus on planning an ordinary week, excluding exam revision.",
+    "photos85": [
+      "weekly planner",
+      "calendar",
+      "college students",
+      "student desk",
+      "notebook",
+      "library studying"
+    ]
   }
 ]

@@ -208,7 +208,8 @@ def invoke(stage, func, *, estimate=0, model_id=PRIMARY, input_bytes=None, **kwa
         record=dict(stage=stage,attempt=state['run_calls'],prompt_bytes=input_bytes,
                     reserved_tpm=estimate,actual_input=None,actual_output=None,actual_total=None)
         def report():
-            print('::notice::'+json.dumps(dict(usage=record)),flush=True)
+            prefix='::notice::' if os.getenv('GITHUB_ACTIONS')=='true' else ''
+            print(prefix+json.dumps(dict(usage=record)),flush=True)
         try:
             result=func(**kwargs)
         except Exception as exc:

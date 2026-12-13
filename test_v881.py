@@ -50,7 +50,7 @@ class Batches(unittest.TestCase):
     def test_report_unknown_on_error_and_real_usage(self):
         reports=[]
         def capture(msg,**kwargs):
-            reports.append(json.loads(msg.split('::notice::')[1])['usage'])
+            reports.append(json.loads(msg.split('::notice::')[-1])['usage'])
         state=dict(run_calls=1,tokens=[[0,59500]])
         with patch('budget82.locked'),patch('budget82._reserve',return_value=state),\
                 patch('budget82.save'),patch('builtins.print',capture):
@@ -67,3 +67,8 @@ class Batches(unittest.TestCase):
             self.assertEqual(reports[-1]['actual_total'],560)
             self.assertEqual(reports[-1]['reserved_tpm'],6500)
             self.assertEqual(state['tokens'][0][1],560)
+
+    def test_document_boundary_not_two_item_tail(self):
+        entries={str(i):(f'https://a{i//38}.edu/guide','text '+str(i)) for i in range(114)}
+        sizes=[len(g) for g,_ in batch.batches('question',entries,batch.SELECT)]
+        self.assertEqual(sizes,[38,38,38])
