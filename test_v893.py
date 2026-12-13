@@ -133,3 +133,17 @@ class ResearchYield(unittest.TestCase):
         with patch('source_first.r.fetch',fetch):
             collect(dict(urls=['https://a.edu/empty','https://b.gov/page'],_counts=counts,_downloaded=set()),{},[])
         self.assertEqual(counts,dict(requested=2,downloaded=2,extracted=1))
+
+    def test_original_context_in_bounded_audit(self):
+        first='Choose a quiet study space free from interruptions.'
+        line=first+' Schedule study breaks between demanding reading assignments.'
+        u=next(iter(self.pages))
+        group={'7':(u,first)}
+        contexts=t.original_paragraphs({u:line},group)
+        _,prompt=next(t.batches(self.q,group,'',contexts=contexts))
+        data=json.loads(prompt)
+        self.assertEqual(data['original_paragraphs']['7'],line)
+        self.assertEqual(data['documents'][u]['7'],first)
+        self.assertLessEqual(len(prompt.encode()),15000)
+        with self.assertRaises(ServicePaused):
+            t.original_paragraphs({u:'Unrelated text.'},group)

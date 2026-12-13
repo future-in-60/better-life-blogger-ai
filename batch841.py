@@ -18,7 +18,7 @@ directly support practical advice without extrapolation. Reject ambiguous, tange
 incomplete or duplicate evidence. Never renumber IDs. """
 
 
-def batches(question,entries,instruction,*,prior=()):
+def batches(question,entries,instruction,*,prior=(),contexts=None):
     # Preserve URL and document order. Split only between complete excerpts.
     from resilience import ServicePaused
     def encode(group):
@@ -26,6 +26,8 @@ def batches(question,entries,instruction,*,prior=()):
         for key,(url,text) in group.items():
             docs.setdefault(url,{})[key]=text
         payload=dict(question=question,documents=docs)
+        if contexts:
+            payload['original_paragraphs']={k:contexts[k] for k in group if k in contexts}
         if prior:
             payload['prior']=prior
         return instruction+json.dumps(payload,

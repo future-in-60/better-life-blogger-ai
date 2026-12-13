@@ -84,6 +84,23 @@ def ranked(q,pages,accepted,skip):
     return result
 
 
+def key_is_context_checked(key):
+    return (ROOT/'context894'/key).is_file()
+
+
+def original_paragraphs(pages,entries):
+    from resilience import ServicePaused
+    contexts={}
+    for k,(u,t) in entries.items():
+        matches={line.strip() for line in pages[u].splitlines() if t in line}
+        if t in matches:
+            continue
+        if len(matches)!=1:
+            raise ServicePaused('Ambiguous or missing excerpt context')
+        contexts[k]=matches.pop()
+    return contexts
+
+
 def restore(q,pages):
     pages = {u:p for u,p in pages.items() if r.allowed(u)}
     model = os.getenv('GEMINI_MODEL','default')
@@ -91,7 +108,7 @@ def restore(q,pages):
     for url,page in pages.items():
         key,texts = db.lookup(q,url,page,model)
         keys[url] = key
-        live = set(metrics.passages(page)) | set(r.units(page))
+        live = {line.strip() for line in page.splitlines()} | (set(metrics.passages(page)) if key_is_context_checked(key) else set())
         cached.extend(dict(url=url,excerpt=t,checked=datetime.date.today().isoformat())
                       for t in texts if t in live and eligible(t) and not NAV.search(t))
     rows = r.dedupe(cached)[:24]
@@ -123,6 +140,7 @@ def potential(q,pages):
 
 def collect(q,pages,generate,log):
     pages,keys,cached,rows,path,old,seen,pending=restore(q,pages)
+    restored=len(pending)
     start,left = remaining(q)
     if os.getenv('GITHUB_ACTIONS')=='true':
         Path('output').mkdir(exist_ok=True)
@@ -190,7 +208,11 @@ def collect(q,pages,generate,log):
                     continue
             prior=[x['excerpt'] for x in rows]
             instruction='Research 893. '+AUDIT+' Reject paraphrases of prior evidence or another candidate, even across publishers. Return rejection reasons for all excluded IDs. '
-            group,prompt = next(batches(q,pending,instruction,prior=prior))
+            contexts=original_paragraphs(pages,pending)
+            instruction+=(' Compare split excerpts to original_paragraphs by ID. Reject an excerpt if it omits '
+                          'a qualification, exception, intended audience, timing or prerequisite from the original. '
+                          'Only the excerpt itself may support the advice. ')
+            group,prompt = next(batches(q,pending,instruction,prior=prior,contexts=contexts))
             if remaining(q)[1]<1 or requests>=cap:
                 break
             result=ask(group,prompt,'excerpts')
@@ -207,20 +229,21 @@ def collect(q,pages,generate,log):
                     rows.append(dict(url=url,excerpt=t,checked=datetime.date.today().isoformat()))
             unique=r.dedupe(rows)
             rows=unique[:24]
-            events[-1].update(accepted=len(ids),distribution=metrics.distribution(rows),duplicates=before+len(ids)-len(unique),
+            events[-1].update(context_checks=len(group.keys() & contexts.keys()),accepted=len(ids),distribution=metrics.distribution(rows),duplicates=before+len(ids)-len(unique),
                               overflow=len(unique)-len(rows),new=len(rows)-before,
                               rejections=metrics.rejection_counts(result,group,ids))
             for u,key in keys.items():
                 texts = [x['excerpt'] for x in rows if x['url']==u]
                 if any((u,t) in group.values() for t in texts):
                     db.store(key,q,u,texts)
+                    budget.atomic(ROOT/'context894'/key,True)
             save()
     finally:
         save()
         stats = dict(targeted=budget.identity(q)[:10],reused=reused,cap=cap,
                      calls=remaining(q)[0]-start,verified=len(rows),institutions=len(orgs(rows)),
                      words=sum(len(x['excerpt'].split()) for x in rows))
-        stats.update(distribution=metrics.distribution(rows),pages=len(pages))
+        stats.update(restored_pending=restored,distribution=metrics.distribution(rows),pages=len(pages))
         for record in events:
             metrics.event(dict(targeted=stats['targeted'],**record))
         log.append(stats)

@@ -37,7 +37,7 @@ if __name__=='__main__':
         if not report['cache']:
             raise ValueError('Cache not restored')
     if phase=='end':
-        for name in ('usage','batches'):
+        for name in ('usage','batches','research-yield'):
             path=Path('output')/(name+'.jsonl')
             if path.exists():
                 rows=[json.loads(line) for line in path.read_text().splitlines()]
