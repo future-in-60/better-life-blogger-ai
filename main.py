@@ -1,3 +1,4 @@
+import audit895
 import os, json, re, html, time, datetime, urllib.parse, xml.etree.ElementTree as ET
 from zoneinfo import ZoneInfo
 import requests
@@ -56,7 +57,11 @@ def generate(prompt, stage):
     if stage in ('repair_plan','repair_blocks','repair_choices','repair_prose','repair_support'):
         return generate_uncached(prompt,stage)
     from resilience import cached
-    return cached(stage,prompt,os.getenv("GEMINI_MODEL","gemini-3.5-flash-lite"),lambda: generate_uncached(prompt,stage))
+    value = cached(stage,prompt,os.getenv("GEMINI_MODEL","gemini-3.5-flash-lite"),lambda: generate_uncached(prompt,stage))
+
+    if stage=='excerpts' and prompt.startswith('Research 893.'):
+        audit895.validate(prompt,value)
+    return value
 
 from collections import Counter
 MODEL_CALLS=Counter()
@@ -65,6 +70,12 @@ def invoke_model(client,stage,**kwargs):
     def send():
         MODEL_CALLS[stage]+=1
         save('model-calls.json',MODEL_CALLS)
+        if stage=='excerpts' and kwargs['contents'].startswith('Research 893.'):
+            config=kwargs['config']
+            info=audit895.describe(kwargs['contents'],config.response_json_schema,
+                                   kwargs['model'],config.max_output_tokens)
+            save(f'audit-request-{MODEL_CALLS[stage]}.json',info)
+            print('::notice::'+json.dumps(info),flush=True)
         return client.models.generate_content(**kwargs)
     size=len(kwargs['contents'].encode())
     reserve=4096 if stage in ('source_check','excerpts') else (2048 if stage=='repair_parts' else 10240)
@@ -101,6 +112,8 @@ def generate_uncached(prompt, stage):
                         **({'response_json_schema':schema} if schema else {})))
             result=retry(lambda:send(budget82.PRIMARY), record,
                          fallback=lambda:standby83.fallback(stage,send))
+            if stage=='excerpts' and prompt.startswith('Research 893.'):
+                audit895.validate_raw(prompt,result)
             raw=result.text
             if stage in ('repair_blocks','repair_prose'):
                 from repair887 import diagnostics

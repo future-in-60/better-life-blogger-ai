@@ -60,10 +60,13 @@ def event(payload):
         print('::notice::'+json.dumps(payload))
 
 
+REASONS = ('indirect','duplicate','incomplete','other')
+
+
 def rejection_schema(schema):
     schema['properties']['rejections']=dict(type='array',items=dict(type='object',
         properties=dict(id=dict(type='string'),reason=dict(type='string',
-            enum=['indirect','duplicate','incomplete','other'])),required=['id','reason']))
+            enum=list(REASONS))),required=['id','reason']))
     schema['required'].append('rejections')
     return schema
 
@@ -73,7 +76,7 @@ def rejection_counts(result,group,selected):
     reasons={}
     for item in result.get('rejections',[]):
         if (isinstance(item,dict) and isinstance(item.get('id'),str) and item['id'] in group
-                and item['id'] not in selected and item.get('reason') in ('indirect','duplicate','incomplete','other')):
+                and item['id'] not in selected and item.get('reason') in REASONS):
             reasons[item['id']]=item['reason']
     for k in group.keys()-selected:
         counts[reasons.get(k,'unspecified')]+=1

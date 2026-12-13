@@ -1,4 +1,5 @@
 """Question-scoped research. Only a second, independent audit promotes excerpts."""
+import audit895
 import datetime
 import json
 import os
@@ -117,9 +118,20 @@ def restore(q,pages):
     seen, pending = set(), {}
     if (old.get('question')==q and old.get('keys')==keys
             and 0<=time.time()-old['created']<7*86400):
-        seen = set(map(tuple,old['seen']))
-        pending = {k:(u,t) for k,(u,t) in old['pending'].items()
-                   if u in pages and t in pages[u] and eligible(t) and not NAV.search(t)}
+        from resilience import ServicePaused
+        try:
+            if 'pending_sha256' in old and old['pending_sha256'] != audit895.pending_digest(old):
+                raise ServicePaused('Research checkpoint digest mismatch')
+            seen = set(map(tuple,old['seen']))
+            for k,(u,t) in old['pending'].items():
+                if (not k.isdecimal() or (u,t) not in seen or u not in pages
+                        or not eligible(t) or NAV.search(t)
+                        or t not in set(metrics.passages(pages[u])) | set(map(str.strip,pages[u].splitlines()))):
+                    raise ServicePaused('Invalid pending excerpt or lost context')
+                pending[k]=(u,t)
+            original_paragraphs(pages,pending)
+        except (KeyError,ValueError,TypeError,AttributeError):
+            raise ServicePaused('Malformed research checkpoint') from None
     else:
         old = dict(created=time.time())
     return pages,keys,cached,rows,path,old,seen,pending
@@ -152,6 +164,7 @@ def collect(q,pages,generate,log):
     def save():
         payload = dict(question=q,created=old['created'],keys=keys,seen=sorted(seen),
                        pending=pending,verified=rows,events=events,calls=remaining(q)[0]-start,run=run)
+        payload['pending_sha256']=audit895.pending_digest(payload)
         budget.atomic(path.with_name(run+'.json'),payload)
         budget.atomic(path,payload)
     def ask(group,prompt,stage):
