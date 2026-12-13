@@ -109,12 +109,15 @@ class Outline(unittest.TestCase):
     def test_nonsequential_ids_and_missing_assignments(self):
         import grounded89 as g,json
         prompt=g.OUTLINE+json.dumps(dict(question='test',sources=[dict(id=i) for i in range(3,21)]))
-        data={n:n+' topic?' for n in g.SECTIONS[1:5]}
-        data.update({'source_'+str(i):g.SECTIONS[1+i%4] for i in range(3,21)})
-        data['source_20']='opening'
+        data={n:n+' topic?' for n in g.SECTIONS}
+        data.update({'source_'+str(i):g.SECTIONS[i%4] for i in range(3,21)})
+        data['opening_source']='source_20'
         sections=g.outline_result(prompt,json.dumps(data))['sections']
         self.assertEqual(sections[0]['sources'][0],20)
         self.assertEqual(sorted(k for s in sections for k in s['sources']),list(range(3,21)))
+        for invalid in ['none','source_99',['source_5','source_6']]:
+            with self.assertRaises(t.ServicePaused):
+                g.outline_result(prompt,json.dumps(dict(data,opening_source=invalid)))
         del data['source_5']
         with self.assertRaises(t.ServicePaused):
             g.outline_result(prompt,json.dumps(data))
