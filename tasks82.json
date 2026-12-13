@@ -750,5 +750,120 @@
       "bedroom",
       "wall clock"
     ]
+  },
+  {
+    "guide": "timeaudit",
+    "category": "Personal Growth",
+    "question": "Where does your time go and how can you use a time log to change your daily priorities?",
+    "intent": "Track actual time, compare it to priorities and decide which work to delegate or drop.",
+    "terms85": [
+      "time",
+      "priorit",
+      "log",
+      "record",
+      "task",
+      "delegat",
+      "schedule",
+      "track",
+      "activit",
+      "goal",
+      "important",
+      "urgent"
+    ],
+    "photos85": [
+      "desk clock",
+      "weekly planner",
+      "notebook pen",
+      "daily calendar",
+      "office desk",
+      "stopwatch"
+    ]
+  },
+  {
+    "guide": "bodylanguage",
+    "category": "Relationships",
+    "question": "How can you read body language and check what your partner means during a conversation?",
+    "intent": "Notice nonverbal cues, ask for clarification, avoid assumptions and align words with actions.",
+    "terms85": [
+      "nonverbal",
+      "non-verbal",
+      "express",
+      "gesture",
+      "tone",
+      "communicat",
+      "eye",
+      "body",
+      "listen",
+      "partner",
+      "emotion",
+      "understand",
+      "attention",
+      "conversation"
+    ],
+    "photos85": [
+      "couple talking",
+      "conversation",
+      "hand gesture",
+      "people talking",
+      "couple sitting",
+      "facial expression"
+    ]
+  },
+  {
+    "guide": "cycling",
+    "category": "Hobbies",
+    "question": "How can you prepare for a recreational bike ride and share the road safely?",
+    "intent": "Check equipment, choose a route and ride predictably in traffic.",
+    "terms85": [
+      "bike",
+      "cycl",
+      "bicycl",
+      "helmet",
+      "pedal",
+      "ride",
+      "riding",
+      "traffic",
+      "visibility",
+      "road",
+      "light",
+      "signal",
+      "lane"
+    ],
+    "photos85": [
+      "bicycle helmet",
+      "bicycle path",
+      "cyclist",
+      "bicycle light",
+      "bike lane",
+      "bicycle brake"
+    ]
+  },
+  {
+    "guide": "foodstorage",
+    "category": "Lifestyle",
+    "question": "How should you cool, store and reheat leftovers after cooking at home?",
+    "intent": "Choose containers, refrigerate promptly, follow storage limits and reheat safely.",
+    "terms85": [
+      "leftover",
+      "refrigerat",
+      "reheat",
+      "food",
+      "shallow",
+      "container",
+      "cold",
+      "temperature",
+      "freeze",
+      "frozen",
+      "cool",
+      "storage"
+    ],
+    "photos85": [
+      "food container",
+      "refrigerator",
+      "kitchen thermometer",
+      "meal prep",
+      "microwave oven",
+      "glass container"
+    ]
   }
 ]
