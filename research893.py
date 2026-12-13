@@ -85,12 +85,17 @@ def rejection_counts(result,group,selected):
 
 def portfolio(candidates):
     """Rank by live evidence, remaining supply, institutions and usable photos."""
-    from targeted884 import potential
+    from targeted884 import potential, CheckpointConflict
+    from budget82 import identity
     scored=[]
     for item in candidates:
-        counts=potential(item['question'],item['live85'])
+        try:
+            counts=potential(item['question'],item['live85'])
+        except CheckpointConflict:
+            event(dict(guide=item.get('guide'),targeted=identity(item['question'])[:10],
+                       held='checkpoint_conflict'))
+            continue
         item['research893']=counts
-        from budget82 import identity
         event(dict(guide=item.get('guide'),targeted=identity(item['question'])[:10],
                    forecast=counts,usable=item.get('usable',0)))
         if not counts['possible']:

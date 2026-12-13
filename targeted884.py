@@ -1,5 +1,6 @@
 """Question-scoped research. Only a second, independent audit promotes excerpts."""
 import audit895
+from resilience import ServicePaused
 import datetime
 import json
 import os
@@ -90,7 +91,6 @@ def key_is_context_checked(key):
 
 
 def original_paragraphs(pages,entries):
-    from resilience import ServicePaused
     contexts={}
     for k,(u,t) in entries.items():
         matches={line.strip() for line in pages[u].splitlines() if t in line}
@@ -100,6 +100,10 @@ def original_paragraphs(pages,entries):
             raise ServicePaused('Ambiguous or missing excerpt context')
         contexts[k]=matches.pop()
     return contexts
+
+
+class CheckpointConflict(ServicePaused):
+    """A local research conflict must not suppress independent candidates."""
 
 
 def restore(q,pages):
@@ -116,30 +120,36 @@ def restore(q,pages):
     path = ROOT/budget.identity(q)/'current.json'
     old = json.loads(path.read_text()) if path.exists() else {}
     seen, pending = set(), {}
-    if (old.get('question')==q and old.get('keys')==keys
+    if (old.get('question')==q and (old.get('keys')==keys or old.get('pending_sha256'))
             and 0<=time.time()-old['created']<7*86400):
-        from resilience import ServicePaused
         try:
             if 'pending_sha256' in old and old['pending_sha256'] != audit895.pending_digest(old):
-                raise ServicePaused('Research checkpoint digest mismatch')
+                raise CheckpointConflict('Research checkpoint digest mismatch')
+            # Page keys cover the question, URL, full text, model and audit policy.
+            # Preserve a pending batch only as a whole. Changed inputs must go
+            # back through selection; never suppress them using stale seen IDs.
+            stable = {u for u,key in keys.items() if old['keys'].get(u)==key}
             approved = {(x['url'],x['excerpt']) for x in cached}
-            saved = {(x['url'],x['excerpt']) for x in old.get('verified',[])}
+            saved = {(x['url'],x['excerpt']) for x in old.get('verified',[]) if x['url'] in stable}
             if not saved <= approved:
-                raise ServicePaused('Research checkpoint missing verified registry entries')
+                raise CheckpointConflict('Research checkpoint missing verified registry entries')
             if 'verified_sha256' in old and old['verified_sha256'] != audit895.digest(old['verified']):
-                raise ServicePaused('Verified research digest mismatch')
-            seen = set(map(tuple,old['seen']))
+                raise CheckpointConflict('Verified research digest mismatch')
+            seen = {(u,t) for u,t in old['seen'] if u in stable}
+            if old['keys']!=keys and any(u not in stable for u,t in old['pending'].values()):
+                seen.difference_update(map(tuple,old['pending'].values()))
+                return pages,keys,cached,rows,path,old,seen,{}
             for k,(u,t) in old['pending'].items():
                 if (u,t) in approved or (u,t) in pending.values():
-                    raise ServicePaused('Repeated or already verified pending excerpt')
+                    raise CheckpointConflict('Repeated or already verified pending excerpt')
                 if (not k.isdecimal() or not 1<=int(k)<=48 or str(int(k))!=k or (u,t) not in seen or u not in pages
                         or not eligible(t) or NAV.search(t)
                         or t not in set(metrics.passages(pages[u])) | set(map(str.strip,pages[u].splitlines()))):
-                    raise ServicePaused('Invalid pending excerpt or lost context')
+                    raise CheckpointConflict('Invalid pending excerpt or lost context')
                 pending[k]=(u,t)
             original_paragraphs(pages,pending)
         except (KeyError,ValueError,TypeError,AttributeError):
-            raise ServicePaused('Malformed research checkpoint') from None
+            raise CheckpointConflict('Malformed research checkpoint') from None
     else:
         old = dict(created=time.time())
     return pages,keys,cached,rows,path,old,seen,pending
