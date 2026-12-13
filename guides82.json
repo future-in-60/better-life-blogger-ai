@@ -696,5 +696,58 @@
     "https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/nutrition-basics/whole-grains-refined-grains-and-dietary-fiber",
     "https://health.clevelandclinic.org/high-fiber-foods",
     "https://newsinhealth.nih.gov/2019/03/rough-up-your-diet"
+  ],
+  "datingrespect": [
+    "https://www.loveisrespect.org/resources/what-are-the-signs-of-a-healthy-relationship/",
+    "https://www.loveisrespect.org/everyone-deserves-a-healthy-relationship/relationship-spectrum/",
+    "https://www.thehotline.org/identify-abuse/domestic-abuse-warning-signs/",
+    "https://www.thehotline.org/identify-abuse/understand-relationship-abuse/",
+    "https://www.nhs.uk/live-well/getting-help-for-domestic-violence/",
+    "https://www.cdc.gov/intimate-partner-violence/about/index.html",
+    "https://www.womenshealth.gov/relationships-and-safety/signs-abuse",
+    "https://www.womenshealth.gov/relationships-and-safety/other-types/dating-violence-and-abuse",
+    "https://www.helpguide.org/relationships/domestic-abuse/domestic-violence-and-abuse",
+    "https://health.clevelandclinic.org/what-is-a-healthy-relationship",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/relationships-and-communication",
+    "https://www.nhs.uk/every-mind-matters/lifes-challenges/maintaining-healthy-relationships-and-mental-wellbeing/",
+    "https://www.mentalhealth.org.uk/explore-mental-health/publications/top-tips-building-and-maintaining-healthy-relationships"
+  ],
+  "mindful": [
+    "https://www.nhs.uk/mental-health/self-help/tips-and-support/mindfulness/",
+    "https://www.nccih.nih.gov/health/meditation-and-mindfulness-effectiveness-and-safety",
+    "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/what-is-mindfulness/",
+    "https://www.helpguide.org/mental-health/wellbeing/benefits-of-mindfulness",
+    "https://www.helpguide.org/mental-health/stress/relaxation-techniques-for-stress-relief",
+    "https://newsinhealth.nih.gov/2021/06/mindfulness-your-health",
+    "https://www.mentalhealth.org.uk/explore-mental-health/a-z-topics/mindfulness",
+    "https://www.betterhealth.vic.gov.au/health/conditionsandtreatments/meditation",
+    "https://www.mayoclinic.org/healthy-lifestyle/consumer-health/in-depth/mindfulness-exercises/art-20046356",
+    "https://www.apa.org/topics/mindfulness/meditation",
+    "https://health.clevelandclinic.org/how-to-meditate",
+    "https://www.va.gov/WHOLEHEALTHLIBRARY/tools/mindful-awareness.asp"
+  ],
+  "sunoutdoors": [
+    "https://www.cdc.gov/skin-cancer/sun-safety/index.html",
+    "https://www.epa.gov/sunsafety/action-steps-sun-safety",
+    "https://www.epa.gov/sunsafety/uv-index-scale",
+    "https://www.nhs.uk/live-well/seasonal-health/sunscreen-and-sun-safety/",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/sun-protection",
+    "https://www.cancer.org/cancer/risk-prevention/sun-and-uv/uv-protection.html",
+    "https://www.fda.gov/drugs/understanding-over-counter-medicines/sunscreen-how-help-protect-your-skin-sun",
+    "https://www.fda.gov/consumers/consumer-updates/tips-stay-safe-sun-sunscreen-sunglasses",
+    "https://www.nps.gov/articles/sun-safety.htm",
+    "https://medlineplus.gov/sunexposure.html",
+    "https://www.nia.nih.gov/health/skin-care/skin-care-and-aging"
+  ],
+  "yogastart": [
+    "https://www.nccih.nih.gov/health/yoga-what-you-need-to-know",
+    "https://www.nccih.nih.gov/health/tips/things-you-should-know-about-yoga",
+    "https://medlineplus.gov/ency/patientinstructions/000876.htm",
+    "https://www.betterhealth.vic.gov.au/health/conditionsandtreatments/yoga",
+    "https://www.nhs.uk/live-well/exercise/yoga-a-guide-for-beginners/",
+    "https://www.helpguide.org/wellness/fitness/yoga-for-beginners",
+    "https://www.helpguide.org/mental-health/stress/relaxation-techniques-for-stress-relief",
+    "https://health.clevelandclinic.org/types-of-yoga",
+    "https://www.va.gov/WHOLEHEALTHLIBRARY/tools/yoga.asp"
   ]
 }

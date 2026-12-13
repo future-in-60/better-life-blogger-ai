@@ -193,21 +193,46 @@ def restore(q,pages):
     return pages,keys,cached,rows,path,old,seen,pending
 
 
+AUDIT_LIMIT=18
+
+
+def audit_window(pending,rows,limit=AUDIT_LIMIT):
+    """Preserve sparse IDs and favor institutions absent from verified evidence."""
+    if len(pending)<=limit:
+        return pending.copy()
+    counts=Counter(institution(row['url']) for row in rows)
+    groups=defaultdict(list)
+    for key,(url,text) in pending.items():
+        groups[institution(url)].append(key)
+    chosen={}
+    while groups and len(chosen)<limit:
+        host=min(groups,key=lambda name:counts[name])
+        key=groups[host].pop(0)
+        chosen[key]=pending[key]
+        counts[host]+=1
+        if not groups[host]:
+            del groups[host]
+    return chosen
+
+
 def potential(q,pages):
     pages,keys,cached,rows,_,old,seen,pending=restore(q,pages)
     pool=ranked(q,pages,rows,seen|{(x['url'],x['excerpt']) for x in cached})
     slots=remaining(q)[1]
     waiting=[dict(url=u,excerpt=t) for u,t in pending.values()]
     untested=[dict(url=u,excerpt=t) for u,t in pool]
-    reachable=untested[:max(0,slots-bool(pending))//2*48]
-    possible=rows+(waiting if slots else [])+reachable
+    audits=(len(waiting)+AUDIT_LIMIT-1)//AUDIT_LIMIT
+    reach_waiting=[dict(url=u,excerpt=t) for u,t in audit_window(pending,rows,slots*AUDIT_LIMIT).values()]
+    reachable=untested[:max(0,slots-audits)//2*48]
+    possible=rows+reach_waiting+reachable
     feasible=len(orgs(possible))>=3 and len(possible)>=15 and sum(len(x['excerpt'].split()) for x in possible)>=180
     if not (r.sufficient(rows) and len(orgs(rows))>=3):
         feasible=feasible and slots>0 and (bool(pending) or bool(pool) and slots>=2)
     stalled=old.get('keys')==keys and metrics.stalled(old.get('events',[]))
     # Upper bound only: a pending item is never inserted into verified rows.
-    one=bool(slots and pending and len(rows)>=5 and len(rows)+len(waiting)>=15
-             and len(orgs(rows+waiting))>=3 and sum(len(x['excerpt'].split()) for x in rows+waiting)>=180)
+    first=rows+[dict(url=u,excerpt=t) for u,t in audit_window(pending,rows).values()]
+    one=bool(slots and pending and len(first)>=15 and len(orgs(first))>=3
+             and sum(len(x['excerpt'].split()) for x in first)>=180)
     return dict(verified=len(rows),institutions=len(orgs(rows)),remaining=len(pool),
                 stalled=stalled,one_audit_possible=one,
                 slots=slots,verified_by_org=metrics.distribution(rows),
@@ -297,11 +322,12 @@ def collect(q,pages,generate,log):
                 'fact or practical step without extrapolation. Reject indirect, incomplete or ambiguous evidence. '
                 'Mark paraphrases of prior evidence or other candidates duplicate even across publishers. '
                 'Judge each excerpt on its own merits. Prior is for deduplication only. ')
-            contexts=original_paragraphs(pages,pending)
+            window=audit_window(pending,rows)
+            contexts=original_paragraphs(pages,window)
             instruction+=(' Compare split excerpts to original_paragraphs by ID. Reject an excerpt if it omits '
                           'a qualification, exception, intended audience, timing or prerequisite from the original. '
                           'Only the excerpt itself may support the advice. ')
-            group,prompt = next(batches(q,pending,instruction,prior=prior,contexts=contexts))
+            group,prompt = next(batches(q,window,instruction,prior=prior,contexts=contexts))
             if remaining(q)[1]<1 or requests>=cap:
                 break
             result=ask(group,prompt,'excerpts')

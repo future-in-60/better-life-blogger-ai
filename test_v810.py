@@ -171,3 +171,32 @@ class SelectionPass(unittest.TestCase):
         with patch.object(main.budget82,'client',Mock()),patch.object(main,'invoke_model',send):
             self.assertEqual(t.collect(self.q,self.pages,main.generate,[]),[])
         self.assertEqual(stages,['source_check','excerpts'])
+
+
+class AuditWindow(unittest.TestCase):
+    setUp=test_v897.FollowUp.setUp
+    snapshot=test_v897.FollowUp.snapshot
+
+    def test_balanced_window_exact_sparse_ids(self):
+        pending={str(2*i+1):(f'https://site{i%5}.edu/',str(i)) for i in range(29)}
+        first=t.audit_window(pending,[])
+        self.assertEqual(len(first),18)
+        self.assertEqual(len({u for u,_ in first.values()}),5)
+        rest=t.audit_window({i:p for i,p in pending.items() if i not in first},[])
+        self.assertEqual(len(rest),11)
+        self.assertEqual(first|rest,pending)
+
+    def test_stop_when_sufficient_keep_unaudited_tail(self):
+        import audit895
+        pages={url:'\n'.join('Study '+audit895.digest([url,i])+' for the course by scheduling reading and daily practice in advance.'
+                           for i in range(10)) for url in self.pages}
+        sizes=[]
+        def ask(prompt,stage):
+            ids=[k for doc in audit895.payload(prompt)['documents'].values() for k in doc]
+            sizes.append(len(ids))
+            return dict(status='READY FOR REVIEW',blockers=[],excerpts=ids[:29])
+        rows=t.collect(self.q,pages,ask,[])
+        self.assertEqual(sizes,[30,18])
+        self.assertEqual(len(rows),18)
+        self.assertEqual(len(self.snapshot()['pending']),11)
+        self.assertEqual(len(t.collect(self.q,pages,self.fail,[])),18)

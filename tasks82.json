@@ -956,5 +956,108 @@
       "vegetable salad",
       "fruit bowl"
     ]
+  },
+  {
+    "guide": "datingrespect",
+    "category": "Relationships",
+    "question": "How can you tell whether dating behavior is respectful or controlling and get support safely?",
+    "intent": "Distinguish respect from control and find confidential support. Preserve local scope for any services.",
+    "terms85": [
+      "respect",
+      "control",
+      "abuse",
+      "relationship",
+      "healthy",
+      "dating",
+      "partner",
+      "warning",
+      "support",
+      "safety",
+      "violence"
+    ],
+    "photos85": [
+      "couple sitting",
+      "phone call",
+      "journal notebook",
+      "counseling",
+      "smartphone",
+      "conversation"
+    ]
+  },
+  {
+    "guide": "mindful",
+    "category": "Personal Growth",
+    "question": "How can beginners practice mindfulness when their attention keeps wandering?",
+    "intent": "Select a simple practice and learn what to do when attention shifts, including cautions and alternatives.",
+    "terms85": [
+      "mindful",
+      "meditation",
+      "attention",
+      "moment",
+      "thoughts",
+      "breath",
+      "notice",
+      "focus",
+      "awareness"
+    ],
+    "photos85": [
+      "meditation cushion",
+      "meditation",
+      "quiet room",
+      "park bench",
+      "meditating",
+      "walking path"
+    ]
+  },
+  {
+    "guide": "sunoutdoors",
+    "category": "Lifestyle",
+    "question": "How can you combine shade, clothing and sunscreen for a day outdoors?",
+    "intent": "Plan practical UV protection while respecting age, timing and product conditions.",
+    "terms85": [
+      "sun",
+      "uv",
+      "shade",
+      "sunscreen",
+      "clothing",
+      "hat",
+      "protect",
+      "skin",
+      "outdoor"
+    ],
+    "photos85": [
+      "sun hat",
+      "sun umbrella",
+      "sunscreen",
+      "sunglasses",
+      "shade tree",
+      "beach umbrella"
+    ]
+  },
+  {
+    "guide": "yogastart",
+    "category": "Hobbies",
+    "question": "How can a beginner choose a yoga class and adapt the practice to their needs?",
+    "intent": "Compare styles and instructors, ask about modifications and recognize when professional guidance is needed.",
+    "terms85": [
+      "yoga",
+      "instructor",
+      "pose",
+      "position",
+      "practice",
+      "class",
+      "teacher",
+      "stretch",
+      "modification",
+      "beginner"
+    ],
+    "photos85": [
+      "yoga mat",
+      "yoga class",
+      "yoga block",
+      "yoga studio",
+      "yoga instructor",
+      "yoga pose"
+    ]
   }
 ]
