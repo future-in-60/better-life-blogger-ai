@@ -20,13 +20,18 @@ NAV = re.compile(r'\b(?:skip navigation|all rights reserved|cookie settings|subs
 
 def priorities():
     """Hints for ordering only. Never approve from this index."""
+    waiting=set()
+    for path in ROOT.glob('*/current.json'):
+        row=json.loads(path.read_text())
+        if not row['seen'] and not row['verified'] and not row['calls']:
+            waiting.add(row['question'])
     if not db.REGISTRY.exists():
-        return set()
+        return waiting
     by_question = defaultdict(list)
     for row in json.loads(db.REGISTRY.read_text()).values():
         if 0 <= time.time()-row['time'] < 7*86400:
             by_question[row['question']].extend(dict(url=row['url'],excerpt=t) for t in row['excerpts'])
-    return {q for q,rows in by_question.items() if len(orgs(rows))>=3 and len(r.dedupe(rows))>=13}
+    return waiting | {q for q,rows in by_question.items() if len(orgs(rows))>=3 and len(r.dedupe(rows))>=13}
 
 
 def orgs(rows):
@@ -58,6 +63,8 @@ def ranked(q,pages,accepted,skip):
                 continue
             score = len(set(match.findall(t.lower()))) if terms else 0
             if score:
+                if re.search(r'\b(you|your|try|choose|start|avoid|ask|plan|make|help|use|set|take|consider|find|keep)\b',t,re.I):
+                    score+=2
                 pool.append((-score,not 12<=len(t.split())<=60,url,t))
     seen = {re.sub(r'\W+',' ',t.lower()) for _,t in skip}
     groups = defaultdict(list)
@@ -97,7 +104,7 @@ def collect(q,pages,generate,log):
         old = dict(created=time.time())
     start,left = remaining(q)
     reused = len(rows)
-    cap = min(left,6 if reused>=13 and len(orgs(rows))>=3 else 4)
+    cap = min(left,4)
     requests = 0
     run = os.getenv('GITHUB_RUN_ID','local')+'-'+os.getenv('GITHUB_RUN_ATTEMPT','1')
     def save():
@@ -114,6 +121,8 @@ def collect(q,pages,generate,log):
         return generate(prompt,stage)
     try:
         while not (r.sufficient(rows) and len(orgs(rows))>=3):
+            if len(rows)>=5 and len(orgs(rows))>=2:
+                cap=min(left,10)
             slots = min(cap-max(requests,remaining(q)[0]-start),remaining(q)[1])
             if slots<1:
                 break
@@ -128,7 +137,7 @@ def collect(q,pages,generate,log):
                     break
                 need = max(0,15-len(rows))
                 instruction = SELECT+f'Already audited {len(rows)} facts. Seek at least {need} additional facts only if directly supported. '
-                entries = {str(i):pair for i,pair in enumerate(pool[:min(48,max(18,need*3))],1)}
+                entries = {str(i):pair for i,pair in enumerate(pool[:min(48,max(32,need*4))],1)}
                 group,prompt = next(batches(q,entries,instruction))
                 result = ask(group,prompt,'source_check')
                 seen.update(group.values())
@@ -139,6 +148,7 @@ def collect(q,pages,generate,log):
                     continue
             group,prompt = next(batches(q,pending,AUDIT))
             ids = set(ask(group,prompt,'excerpts')['excerpts'])
+            print('::notice::'+json.dumps(dict(shortlist=len(group),accepted=len(ids & group.keys()))))
             for k,(url,t) in group.items():
                 del pending[k]
                 if k in ids:

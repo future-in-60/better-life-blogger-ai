@@ -82,6 +82,10 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
     else:
         items=items[:24]
     for item in items:
+        if strict:
+            from targeted884 import remaining
+            if remaining(item['question'])[1]<2:
+                break
         if time.monotonic()>deadline: attempts.append({'reason':'research time budget'}); break
         q=item['question']; log=[]; prior=data.get(q,{})
         if not brief and (prior.get('retry_after',0)>now or any(similar(q,p.get('title','')) for p in existing)):

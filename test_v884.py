@@ -127,3 +127,10 @@ class Research(unittest.TestCase):
         with self.assertRaises(ServicePaused):
             expand(lambda *_:dict(parts=parts),draft,evidence)
         self.assertEqual(len(draft['evidence_log']),15)
+
+    def test_unspent_is_not_a_failed_manuscript(self):
+        with patch.object(t,'remaining',return_value=(11,1)):
+            self.assertFalse(t.collect(self.q,self.pages,None,[]))
+        self.assertIn(self.q,t.priorities())
+        queue87.enqueue(dict(question=self.q,stage='review'),'123','blocked')
+        self.assertIn(self.q,queue87.blocked(t.priorities()))
