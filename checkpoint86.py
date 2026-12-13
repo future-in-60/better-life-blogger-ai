@@ -24,11 +24,16 @@ def digest(value):
 
 def validate(run,state,read):
     source=read('run-info')
-    require(str(source['run_id'])==run and source['version'].startswith(('8.5','8.6','8.7')),'source run/version mismatch')
+    require(str(source['run_id'])==run and (source['version'].startswith(('8.5','8.6','8.7')) or source['version']=='8.8.4'),'source run/version mismatch')
     selection=read('selection')
     article=read('write')
     evidence=read('evidence-checked')
-    review=read('review')
+    modern=source['version']=='8.8.4'
+    if modern:
+        from checkpoint885 import validate as import884
+        article,review=import884(run,state,read)
+    else:
+        review=read('review')
     question=selection['question']
     require(selection['automatic'] and question==state['question']==article['question'],'question mismatch')
     require(state['stage'] in ('review','photos') and state['model']==PRIMARY,'invalid stage/model')
@@ -45,7 +50,8 @@ def validate(run,state,read):
         require(state['review']==review and review['status']=='READY FOR REVIEW' and not review.get('rejected') and not review['blockers'],'unapproved photo checkpoint')
         require(read('delivery')['status']=='HOLD' and read('photo-status')['photos']==len(read('photo-diagnostics')['photos'])<3,'photo HOLD mismatch')
     else:
-        require(article['status']=='HOLD' and article['blockers'],'missing editorial HOLD')
+        if not modern:
+            require(article['status']=='HOLD' and article['blockers'],'missing editorial HOLD')
         if state.get('findings'):
             require(state['findings']==review,'review findings mismatch')
     return selection,article,evidence,review
@@ -119,6 +125,10 @@ def recover_run(run,generate):
     path=folder/'progress.json'
     progress=json.loads(path.read_text()) if path.exists() else dict(key=key,stage=state['stage'],draft=article,review=review,pending=list(review.get('rejected',[])),round=0)
     require(progress['key']==key,'recovery fingerprint mismatch')
+    from checkpoint885 import ORIGINS
+    if run in ORIGINS and path.exists():
+        from checkpoint885 import verify_progress
+        verify_progress(folder,progress)
     initial=check_resume(run,folder,progress,evidence)
     if os.getenv('CHECKPOINT_RUN'):
         write('recovery-input',initial)
@@ -128,8 +138,7 @@ def recover_run(run,generate):
     migrate(run,progress)
     write('recovery-input',initial)
     print('::notice::'+json.dumps(initial))
-    from budget82 import read
-    budget=read()
+    budget=budget82.read()
     print('::notice::'+json.dumps(dict(before_calls=sum(budget['stages'].values()),before_models=budget.get('models',{}))))
     def save(stage):
         progress['stage']=stage
