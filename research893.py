@@ -1,0 +1,100 @@
+"""Candidate feasibility, source-preserving extraction and research telemetry."""
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import re
+from functools import lru_cache
+
+from evidence_gate import eligible
+from source_first import institution
+
+# Keep pronouns, qualifications and exceptions with the surrounding paragraph.
+DEPENDENT = re.compile(r'\b(if|unless|except|only|before|after|however|otherwise|instead|but|until|provided|when|although|despite|this|these|those|it|they|them|also|then|such)\b',re.I)
+ACTION = re.compile(r'\b(choose|plan|make|consider|check|avoid|set|try|use|limit|ask|reduce|start|schedule|keep|take|find|select|look|record|review|compare|prioritize|remove|turn|allow|discuss|decide|remember|notice|arrange|write|prepare)\b',re.I)
+DETAIL = re.compile(r'\b(unless|except|only if|when|before|after|avoid|warning|instead|rather than|depends|provided|caution|otherwise|should|must|never)\b',re.I)
+
+
+def passages(page):
+    for line in dict.fromkeys(x.strip() for x in page.splitlines() if x.strip()):
+        parts=re.split(r'(?<=[.!?])\s+(?=[A-Z])',line)
+        if (len(parts)>1 and not DEPENDENT.search(line)
+                and all(eligible(s) and len(s)<=650 and ACTION.search(s) for s in parts)):
+            yield from parts
+        elif len(line)<=650:
+            yield line
+        elif len(line)<=2400:
+            # Never cut a long qualification to fit the request.
+            yield line
+
+
+def overlaps(text,previous):
+    norm=' '.join(text.casefold().split())
+    return any(norm in old or old in norm for old in previous)
+
+
+@lru_cache(maxsize=512)
+def anchor_pattern(term):
+    return re.compile(r'\b'+re.escape(term))
+
+
+def score(text,match,anchors):
+    words=text.lower()
+    hits=set(match.findall(words))
+    if not hits:
+        return 0
+    direct=sum(bool(anchor_pattern(t).search(words)) for t in anchors)
+    return len(hits)+3*direct+2*bool(ACTION.search(words))+2*bool(DETAIL.search(words))
+
+
+def distribution(rows):
+    return dict(Counter(institution(x['url']) for x in rows))
+
+
+def event(payload):
+    if os.getenv('GITHUB_ACTIONS')=='true':
+        path=Path('output/research-yield.jsonl')
+        path.parent.mkdir(parents=True,exist_ok=True)
+        with path.open('a') as stream:
+            print(json.dumps(payload),file=stream)
+        print('::notice::'+json.dumps(payload))
+
+
+def rejection_schema(schema):
+    schema['properties']['rejections']=dict(type='array',items=dict(type='object',
+        properties=dict(id=dict(type='string'),reason=dict(type='string',
+            enum=['indirect','duplicate','incomplete','other'])),required=['id','reason']))
+    schema['required'].append('rejections')
+    return schema
+
+
+def rejection_counts(result,group,selected):
+    counts=Counter()
+    reasons={}
+    for item in result.get('rejections',[]):
+        if (isinstance(item,dict) and isinstance(item.get('id'),str) and item['id'] in group
+                and item['id'] not in selected and item.get('reason') in ('indirect','duplicate','incomplete','other')):
+            reasons[item['id']]=item['reason']
+    for k in group.keys()-selected:
+        counts[reasons.get(k,'unspecified')]+=1
+    return dict(counts)
+
+
+def portfolio(candidates):
+    """Rank by live evidence, remaining supply, institutions and usable photos."""
+    from targeted884 import potential
+    scored=[]
+    for item in candidates:
+        counts=potential(item['question'],item['live85'])
+        item['research893']=counts
+        from budget82 import identity
+        event(dict(guide=item.get('guide'),targeted=identity(item['question'])[:10],
+                   forecast=counts,usable=item.get('usable',0)))
+        if not counts['possible']:
+            continue
+        score=(counts['verified']>=13 and counts['institutions']>=3,
+               bool(counts['pending']),counts['verified'],min(3,counts['institutions']),
+               min(4,counts['potential_orgs']),min(90,counts['remaining']),
+               item.get('usable',0),len(item.get('candidates85',[])))
+        scored.append((score,item))
+    return [item for _,item in sorted(scored,key=lambda x:x[0],reverse=True)]

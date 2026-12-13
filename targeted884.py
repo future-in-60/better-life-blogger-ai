@@ -13,6 +13,7 @@ import sources81 as db
 from batch841 import batches, SELECT, AUDIT
 from evidence_gate import eligible
 from source_first import institution
+import research893 as metrics
 
 ROOT = Path('checkpoint/targeted884')
 NAV = re.compile(r'\b(?:skip navigation|all rights reserved|cookie settings|subscribe to|site map|back to top|terms of use|toggle navigation|read more|share on)\b', re.I)
@@ -23,7 +24,8 @@ def priorities():
     waiting=set()
     for path in ROOT.glob('*/current.json'):
         row=json.loads(path.read_text())
-        if not row['seen'] and not row['verified'] and not row['calls']:
+        if (0<=time.time()-row['created']<7*86400 and
+                (row['pending'] or row['verified'] or (not row['seen'] and not row['calls']))):
             waiting.add(row['question'])
     if not db.REGISTRY.exists():
         return waiting
@@ -49,6 +51,7 @@ def remaining(q):
 def ranked(q,pages,accepted,skip):
     from engine8 import tokens
     terms = set(tokens(q))
+    anchors={w[:5] for w in terms if len(w)>=5 and w not in ('their','about','without','every','through','during','first')}
     for task in json.loads(Path(__file__).with_name('tasks82.json').read_text()):
         if task['question']==q:
             terms.update(task.get('terms85') or [])
@@ -57,14 +60,13 @@ def ranked(q,pages,accepted,skip):
     match = re.compile(r'\b(?:'+ '|'.join(map(re.escape,sorted(terms, key=len,reverse=True))) +')', re.I)
     counts = Counter(institution(x['url']) for x in accepted)
     pool = []
+    previous=[' '.join(t.casefold().split()) for _,t in skip]
     for url,page in pages.items():
-        for t in r.units(page):
+        for t in metrics.passages(page):
             if not eligible(t) or NAV.search(t) or (url,t) in skip:
                 continue
-            score = len(set(match.findall(t.lower()))) if terms else 0
-            if score:
-                if re.search(r'\b(you|your|try|choose|start|avoid|ask|plan|make|help|use|set|take|consider|find|keep)\b',t,re.I):
-                    score+=2
+            score=metrics.score(t,match,anchors) if terms else 0
+            if score and not metrics.overlaps(t,previous):
                 pool.append((-score,not 12<=len(t.split())<=60,url,t))
     seen = {re.sub(r'\W+',' ',t.lower()) for _,t in skip}
     groups = defaultdict(list)
@@ -82,14 +84,14 @@ def ranked(q,pages,accepted,skip):
     return result
 
 
-def collect(q,pages,generate,log):
+def restore(q,pages):
     pages = {u:p for u,p in pages.items() if r.allowed(u)}
     model = os.getenv('GEMINI_MODEL','default')
     keys, cached = {}, []
     for url,page in pages.items():
         key,texts = db.lookup(q,url,page,model)
         keys[url] = key
-        live = set(r.units(page))
+        live = set(metrics.passages(page)) | set(r.units(page))
         cached.extend(dict(url=url,excerpt=t,checked=datetime.date.today().isoformat())
                       for t in texts if t in live and eligible(t) and not NAV.search(t))
     rows = r.dedupe(cached)[:24]
@@ -99,17 +101,39 @@ def collect(q,pages,generate,log):
     if (old.get('question')==q and old.get('keys')==keys
             and 0<=time.time()-old['created']<7*86400):
         seen = set(map(tuple,old['seen']))
-        pending = {k:tuple(v) for k,v in old['pending'].items()}
+        pending = {k:(u,t) for k,(u,t) in old['pending'].items()
+                   if u in pages and t in pages[u] and eligible(t) and not NAV.search(t)}
     else:
         old = dict(created=time.time())
+    return pages,keys,cached,rows,path,old,seen,pending
+
+
+def potential(q,pages):
+    pages,_,cached,rows,_,_,seen,pending=restore(q,pages)
+    pool=ranked(q,pages,rows,seen|{(x['url'],x['excerpt']) for x in cached})
+    slots=remaining(q)[1]
+    possible=rows+[dict(url=u,excerpt=t) for u,t in
+                   list(pending.values())+pool[:max(0,slots-bool(pending))//2*48]]
+    feasible=len(orgs(possible))>=3 and len(possible)>=15 and sum(len(x['excerpt'].split()) for x in possible)>=180
+    if not (r.sufficient(rows) and len(orgs(rows))>=3):
+        feasible=feasible and (bool(pending) or bool(pool) and slots>=2)
+    return dict(verified=len(rows),institutions=len(orgs(rows)),remaining=len(pool),
+                potential_orgs=len(orgs(possible)),pending=len(pending),possible=feasible)
+
+
+def collect(q,pages,generate,log):
+    pages,keys,cached,rows,path,old,seen,pending=restore(q,pages)
     start,left = remaining(q)
+    if os.getenv('GITHUB_ACTIONS')=='true':
+        Path('output').mkdir(exist_ok=True)
     reused = len(rows)
-    cap = min(left,4)
+    cap = min(left,6 if reused or pending else 4)
+    events=[]
     requests = 0
     run = os.getenv('GITHUB_RUN_ID','local')+'-'+os.getenv('GITHUB_RUN_ATTEMPT','1')
     def save():
         payload = dict(question=q,created=old['created'],keys=keys,seen=sorted(seen),
-                       pending=pending,verified=rows,calls=remaining(q)[0]-start,run=run)
+                       pending=pending,verified=rows,events=events,calls=remaining(q)[0]-start,run=run)
         budget.atomic(path.with_name(run+'.json'),payload)
         budget.atomic(path,payload)
     def ask(group,prompt,stage):
@@ -118,11 +142,23 @@ def collect(q,pages,generate,log):
         if os.getenv('GITHUB_ACTIONS')=='true':
             with Path('output/batches.jsonl').open('a') as f:
                 print(json.dumps(dict(stage=stage,items=len(group),prompt_bytes=len(prompt.encode()))),file=f)
-        return generate(prompt,stage)
+        before=remaining(q)[0]
+        try:
+            result=generate(prompt,stage)
+        finally:
+            after=remaining(q)[0]
+            for n in range(before+1,after+1):
+                events.append(dict(request=n,stage=stage,items=len(group),new=0,status='interrupted'))
+        record=dict(stage=stage,items=len(group),new=0,status='response',request=after if after>before else None)
+        if after>before:
+            events[-1]=record
+        else:
+            events.append(record)
+        return result
     try:
         while not (r.sufficient(rows) and len(orgs(rows))>=3):
             if len(rows)>=5 and len(orgs(rows))>=2:
-                cap=min(left,10)
+                cap=left
             slots = min(cap-max(requests,remaining(q)[0]-start),remaining(q)[1])
             if slots<1:
                 break
@@ -132,28 +168,48 @@ def collect(q,pages,generate,log):
                 skip = seen | {(x['url'],x['excerpt']) for x in cached+rows}
                 pool = ranked(q,pages,rows,skip)
                 possible = rows+[dict(url=u,excerpt=t) for u,t in pool[:(slots//2)*48]]
+                if requests>=4 and len(rows)-reused<=1:
+                    break
                 if (not pool or len(possible)<15 or len(orgs(possible))<3
                         or sum(len(x['excerpt'].split()) for x in possible)<180):
                     break
                 need = max(0,15-len(rows))
-                instruction = SELECT+f'Already audited {len(rows)} facts. Seek at least {need} additional facts only if directly supported. '
+                instruction = ('Research 893. '+SELECT+
+                    ' Examine every independent action, exception, caution, prerequisite and choice criterion '
+                    'within each page. Reject indirect associations. Report rejected IDs and reasons. '
+                    f'Already audited {len(rows)} facts. Seek at least {need} additional facts only if directly supported. ')
                 entries = {str(i):pair for i,pair in enumerate(pool[:min(48,max(32,need*4))],1)}
                 group,prompt = next(batches(q,entries,instruction))
                 result = ask(group,prompt,'source_check')
                 seen.update(group.values())
                 if result['status']=='READY FOR REVIEW' and not result.get('blockers'):
                     pending = {k:v for k,v in group.items() if k in result['excerpts']}
+                events[-1].update(selected=len(pending),rejections=metrics.rejection_counts(result,group,set(pending)))
                 save()
                 if not pending:
                     continue
-            group,prompt = next(batches(q,pending,AUDIT))
-            ids = set(ask(group,prompt,'excerpts')['excerpts'])
+            prior=[x['excerpt'] for x in rows]
+            instruction='Research 893. '+AUDIT+' Reject paraphrases of prior evidence or another candidate, even across publishers. Return rejection reasons for all excluded IDs. '
+            group,prompt = next(batches(q,pending,instruction,prior=prior))
+            if remaining(q)[1]<1 or requests>=cap:
+                break
+            result=ask(group,prompt,'excerpts')
+            ids=group.keys() & set(result['excerpts'])
+            ids.difference_update(x.get('id') for x in result.get('rejections',[])
+                                  if isinstance(x,dict) and isinstance(x.get('id'),str))
+            before=len(rows)
             print('::notice::'+json.dumps(dict(shortlist=len(group),accepted=len(ids & group.keys()))))
+            prior_text=[' '.join(x['excerpt'].casefold().split()) for x in rows]
             for k,(url,t) in group.items():
                 del pending[k]
-                if k in ids:
+                if k in ids and not metrics.overlaps(t,prior_text):
+                    prior_text.append(' '.join(t.casefold().split()))
                     rows.append(dict(url=url,excerpt=t,checked=datetime.date.today().isoformat()))
-            rows = r.dedupe(rows)[:24]
+            unique=r.dedupe(rows)
+            rows=unique[:24]
+            events[-1].update(accepted=len(ids),distribution=metrics.distribution(rows),duplicates=before+len(ids)-len(unique),
+                              overflow=len(unique)-len(rows),new=len(rows)-before,
+                              rejections=metrics.rejection_counts(result,group,ids))
             for u,key in keys.items():
                 texts = [x['excerpt'] for x in rows if x['url']==u]
                 if any((u,t) in group.values() for t in texts):
@@ -164,6 +220,9 @@ def collect(q,pages,generate,log):
         stats = dict(targeted=budget.identity(q)[:10],reused=reused,cap=cap,
                      calls=remaining(q)[0]-start,verified=len(rows),institutions=len(orgs(rows)),
                      words=sum(len(x['excerpt'].split()) for x in rows))
+        stats.update(distribution=metrics.distribution(rows),pages=len(pages))
+        for record in events:
+            metrics.event(dict(targeted=stats['targeted'],**record))
         log.append(stats)
         print('::notice::'+json.dumps(stats))
     return rows

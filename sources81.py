@@ -102,7 +102,8 @@ def lookup(question, url, page, model):
         record = json.loads(REGISTRY.read_text()).get(key, {})
     except (OSError, ValueError):
         record = {}
-    if time.time() - record.get('time', 0) < 7*86400:
+    if (record.get('question')==question and record.get('url')==url
+            and 0 <= time.time() - record.get('time', 0) < 7*86400):
         return key, record['excerpts']
     return key, []
 

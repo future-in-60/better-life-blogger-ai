@@ -81,10 +81,14 @@ def shortlist(items,memo,category):
         if not item.get('photos85') or (category and item['category']!=category):
             continue
         log=[]
-        pages=collect(dict(item,_pages=memo),{},log)
+        counts={}
+        pages=collect(dict(item,_pages=memo,_counts=counts,_downloaded=memo.setdefault('_downloaded',set())),{},log)
         pages,report=screen(item,pages)
+        report.update(counts)
         report.update(guide=item['guide'],reachable=list(pages),pictures=0)
         reports.append(report)
+        from research893 import event
+        event(dict(guide=item['guide'],pages=counts,screened=len(pages),potential=report['potential']))
         if report['hosts']>=3 and report['potential']>=15:
             candidates=pictures(item['photos85'])
             report['pictures']=len(candidates)

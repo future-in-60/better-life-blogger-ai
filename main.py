@@ -86,6 +86,9 @@ def generate_uncached(prompt, stage):
         try:
             def send(model):
                 schema=schema_for('excerpts' if stage=='repair_support' else stage)
+                if stage in ('source_check','excerpts') and prompt.startswith('Research 893.'):
+                    from research893 import rejection_schema
+                    schema=rejection_schema(schema)
                 if stage in ('repair_prose','prose89'):
                     from repair886 import prose_schema
                     schema=prose_schema(prompt)
@@ -159,7 +162,7 @@ def probe_review():
 
 
 def main():
-    save('run-info.json', {'version':'8.9.2','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.9.3','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()

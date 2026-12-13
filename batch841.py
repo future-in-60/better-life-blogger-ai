@@ -18,14 +18,17 @@ directly support practical advice without extrapolation. Reject ambiguous, tange
 incomplete or duplicate evidence. Never renumber IDs. """
 
 
-def batches(question,entries,instruction):
+def batches(question,entries,instruction,*,prior=()):
     # Preserve URL and document order. Split only between complete excerpts.
     from resilience import ServicePaused
     def encode(group):
         docs={}
         for key,(url,text) in group.items():
             docs.setdefault(url,{})[key]=text
-        return instruction+json.dumps(dict(question=question,documents=docs),
+        payload=dict(question=question,documents=docs)
+        if prior:
+            payload['prior']=prior
+        return instruction+json.dumps(payload,
                                       ensure_ascii=False,separators=(',',':'))
     # Flush at document boundaries rather than stranding a short tail of the next URL.
     documents={}

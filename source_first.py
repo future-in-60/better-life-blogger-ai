@@ -46,9 +46,15 @@ def collect(item, old, log):
         for u,page,local in pool.map(get,missing):
             log.extend(local)
             memo[u] = page
+            if '_downloaded' in item and (page or any(x.get('downloaded') for x in local)):
+                item['_downloaded'].add(u)
     for u in candidates:
         if len(r.units(memo[u]))>=3:
             pages[u]=memo[u]
+    if '_counts' in item:
+        item['_counts'].update(requested=len(candidates),
+            downloaded=sum(u in item['_downloaded'] for u in candidates),
+            extracted=sum(bool(memo[u].strip()) for u in candidates))
     return pages
 
 def extract(question,pages,generate,log):

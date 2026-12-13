@@ -164,7 +164,7 @@ class Offline(unittest.TestCase):
             self.assertEqual(feasibility85.shortlist([item],{},'Hobbies'),[])
 
     def test_fallback_and_insufficient_research(self):
-        rows=[dict(url=f'https://a{i}.edu/p',excerpt=(chr(97+i)+' ')*18) for i in range(15)]
+        rows=[dict(url=f'https://a{i}.edu/p',excerpt='Personal hobbies '+(chr(97+i)+' ')*18) for i in range(15)]
         pages={r['url']:r['excerpt'] for r in rows}
         seen=[]
         def shortlist(items,memo,category):
@@ -176,7 +176,7 @@ class Offline(unittest.TestCase):
                 patch('targeted884.collect',side_effect=[rows[:14],rows]):
             q,_,attempts=engine8.choose(self.fail,[],{})
         self.assertEqual(q,'Hobbies')
-        self.assertEqual(seen,['Relationships','Personal Growth','Hobbies'])
+        self.assertEqual(seen,['Relationships','Personal Growth','Hobbies','Lifestyle'])
         self.assertFalse(attempts[0]['sufficient'])
         self.assertTrue(attempts[1]['preflight'])
         self.assertIn('Personal Growth',queue87.blocked())
@@ -216,7 +216,7 @@ class Offline(unittest.TestCase):
         q='How can friends make plans together?'
         resume82.record('old manuscript','review',draft=dict(body='do not change'))
         item=dict(category='Relationships',guide='friends',question=q,photos85=['garden','plants'])
-        rows=[dict(url=f'https://a{i}.edu/p',excerpt=(chr(97+i)*4+' ')*18) for i in range(15)]
+        rows=[dict(url=f'https://a{i}.edu/p',excerpt='Friends '+(chr(97+i)*4+' ')*18) for i in range(15)]
         pages={r['url']:r['excerpt'] for r in rows}
         def candidates(query,*args):
             for i in range(3):

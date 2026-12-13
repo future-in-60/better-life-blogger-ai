@@ -73,19 +73,24 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
         unavailable=existing+[dict(question=q) for q in blocked(priority)]
         ranked=[x for x in items if not duplicate(x['question'],unavailable)]
         def candidates():
-            for preferred in (True,False):
-                subset=[x for x in ranked if (x['question'] in priority)==preferred]
-                if subset:
-                    for category in order(approvals(),os.getenv('NEW_CATEGORY')):
-                        yield from shortlist(subset,memo,category)
+            from research893 import portfolio
+            available=[]
+            for category in order(approvals(),os.getenv('NEW_CATEGORY')):
+                if ranked:
+                    available.extend(shortlist(ranked,memo,category))
+            yield from portfolio(available)
         items=candidates()
     else:
         items=items[:24]
     for item in items:
         if strict:
             from targeted884 import remaining
-            if remaining(item['question'])[1]<2:
+            if len(attempts)>=2:
                 break
+            forecast=item.get('research893',{})
+            required=0 if forecast.get('verified',0)>=15 else (1 if forecast.get('pending') else 2)
+            if remaining(item['question'])[1]<required:
+                continue
         if time.monotonic()>deadline: attempts.append({'reason':'research time budget'}); break
         q=item['question']; log=[]; prior=data.get(q,{})
         if not brief and (prior.get('retry_after',0)>now or any(similar(q,p.get('title','')) for p in existing)):

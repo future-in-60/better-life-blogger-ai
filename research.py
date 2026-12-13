@@ -33,6 +33,7 @@ def _fetch(url, diagnostics=None):
                 for chunk in r.iter_content(16384):
                     data.extend(chunk)
                     if len(data)>8000000: log.append({'url':url,'reason':'size limit'}); return ''
+            log.append({'downloaded':True})
             if 'application/pdf' in kind:
                 try:
                     from pypdf import PdfReader
