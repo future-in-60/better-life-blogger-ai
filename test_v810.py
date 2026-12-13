@@ -139,3 +139,16 @@ class LegacyConflict(unittest.TestCase):
         self.assertNotEqual(self.path,path)
         self.assertEqual(b.LEDGER.read_bytes(),before)
         self.assertEqual(self.snapshot(),original)
+
+
+class ProviderIndependence(unittest.TestCase):
+    def test_related_domains_are_not_independent(self):
+        for a,b in [('medlineplus.gov','www.nhlbi.nih.gov'),('www.weather.gov','oceanservice.noaa.gov')]:
+            self.assertEqual(t.institution('https://'+a),t.institution('https://'+b))
+
+    def test_high_risk_catalogue_sensitivity(self):
+        import editorial83,json
+        tasks=json.loads(t.Path(__file__).with_name('tasks82.json').read_text())
+        for item in tasks:
+            if item['guide'] in ('fiber','swimming','support','stress'):
+                self.assertTrue(editorial83.SENSITIVE.search(item['question']))

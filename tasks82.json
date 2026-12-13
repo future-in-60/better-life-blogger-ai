@@ -484,13 +484,52 @@
     "guide": "support",
     "category": "Relationships",
     "question": "How can you listen to a friend who is struggling and help them find mental health support?",
-    "intent": "Start a respectful conversation, offer practical help, follow up and recognize urgent situations."
+    "intent": "Start a respectful conversation, offer practical help, follow up and recognize urgent situations.",
+    "terms85": [
+      "listen",
+      "help",
+      "support",
+      "friend",
+      "conversation",
+      "talk",
+      "feelings",
+      "concern",
+      "mental"
+    ],
+    "photos85": [
+      "friends talking",
+      "conversation",
+      "two friends",
+      "park bench",
+      "phone call",
+      "friends walking"
+    ]
   },
   {
     "guide": "stress",
     "category": "Personal Growth",
     "question": "How can adults build everyday coping skills for stress and recognize when to ask for help?",
-    "intent": "Identify manageable habits and support options, distinguish ordinary coping strategies from professional care."
+    "intent": "Identify manageable habits and support options, distinguish ordinary coping strategies from professional care.",
+    "terms85": [
+      "stress",
+      "manage",
+      "coping",
+      "relax",
+      "routine",
+      "overwhelmed",
+      "anxiety",
+      "support",
+      "help",
+      "mindful"
+    ],
+    "photos85": [
+      "writing journal",
+      "breathing exercise",
+      "relaxation",
+      "park bench",
+      "meditation",
+      "walking outdoors"
+    ]
   },
   {
     "guide": "walking",
@@ -864,6 +903,58 @@
       "meal prep",
       "microwave oven",
       "glass container"
+    ]
+  },
+  {
+    "guide": "swimming",
+    "category": "Hobbies",
+    "question": "How can a beginner enjoy recreational swimming safely at a pool or beach?",
+    "intent": "Choose a supervised swimming area, plan with a buddy and identify water hazards.",
+    "terms85": [
+      "swim",
+      "water",
+      "safety",
+      "beach",
+      "pool",
+      "lifeguard",
+      "drown",
+      "wave",
+      "current",
+      "lifejacket"
+    ],
+    "photos85": [
+      "swimming pool",
+      "beach lifeguard",
+      "swimming lessons",
+      "swimming goggles",
+      "swimmer",
+      "lifeguard tower"
+    ]
+  },
+  {
+    "guide": "fiber",
+    "category": "Lifestyle",
+    "question": "How can adults add more fiber to everyday meals without changing everything at once?",
+    "intent": "Use practical food swaps, read labels and increase fiber gradually while preserving health cautions.",
+    "terms85": [
+      "fiber",
+      "fibre",
+      "fruit",
+      "vegetable",
+      "grain",
+      "wholemeal",
+      "bean",
+      "lentil",
+      "diet",
+      "cereal"
+    ],
+    "photos85": [
+      "whole grain bread",
+      "oatmeal bowl",
+      "lentils",
+      "beans",
+      "vegetable salad",
+      "fruit bowl"
     ]
   }
 ]
