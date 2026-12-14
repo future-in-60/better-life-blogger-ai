@@ -1119,5 +1119,148 @@
       "walking group",
       "phone call"
     ]
+  },
+  {
+    "guide": "bereavement",
+    "category": "Relationships",
+    "question": "What can you say and do for someone grieving a death, both now and in the months ahead?",
+    "intent": "Offer concrete help and listen without imposing a timetable or giving clinical advice.",
+    "terms85": [
+      "grief",
+      "grieving",
+      "loss",
+      "bereav",
+      "death",
+      "listen",
+      "support",
+      "help",
+      "talk",
+      "friend",
+      "died",
+      "mourn"
+    ],
+    "photos85": [
+      "friends talking",
+      "conversation",
+      "friends walking",
+      "hug",
+      "flowers",
+      "candles",
+      "people talking",
+      "friendship"
+    ]
+  },
+  {
+    "guide": "dementiatalk",
+    "category": "Relationships",
+    "question": "How can family members make conversation easier for a loved one with dementia?",
+    "intent": "Choose the setting, phrase questions and respond when words are hard to find. Keep disease stages and individual differences explicit.",
+    "terms85": [
+      "dementia",
+      "alzheimer",
+      "communicat",
+      "talk",
+      "words",
+      "speak",
+      "conversat",
+      "listen",
+      "understand",
+      "question",
+      "memory",
+      "person"
+    ],
+    "photos85": [
+      "conversation",
+      "people talking",
+      "elderly couple",
+      "caregiver",
+      "elderly woman",
+      "grandmother",
+      "family conversation",
+      "senior couple"
+    ]
+  },
+  {
+    "guide": "hydration",
+    "category": "Lifestyle",
+    "question": "How can you stay hydrated during a busy day and choose drinks that suit your needs?",
+    "intent": "Compare everyday drink choices, cues and situations that change fluid needs. Do not generalize intake targets.",
+    "terms85": [
+      "water",
+      "drink",
+      "fluid",
+      "hydrat",
+      "thirst",
+      "beverage",
+      "milk",
+      "sugar",
+      "limit",
+      "caffeine"
+    ],
+    "photos85": [
+      "drinking water",
+      "water bottle",
+      "glass water",
+      "water glass",
+      "water fountain",
+      "tea cup",
+      "lemon water"
+    ]
+  },
+  {
+    "guide": "deepbreathing",
+    "category": "Personal Growth",
+    "question": "How do you practice slow breathing as a relaxation skill without forcing your breath?",
+    "intent": "Compare comfortable positions and practice cues. Attribute any technique and distinguish cautions from universal instructions.",
+    "terms85": [
+      "breath",
+      "relax",
+      "stress",
+      "exhale",
+      "inhale",
+      "belly",
+      "diaphragm",
+      "muscle",
+      "calm",
+      "practice"
+    ],
+    "photos85": [
+      "meditation",
+      "meditating",
+      "yoga",
+      "park bench",
+      "relaxation",
+      "quiet room",
+      "lotus position"
+    ]
+  },
+  {
+    "guide": "dancing",
+    "category": "Hobbies",
+    "question": "Which dance style fits your interests, and what should you wear to class?",
+    "intent": "Compare social and solo options, class fit, clothing, shoes and safe participation.",
+    "terms85": [
+      "dance",
+      "dancing",
+      "dancer",
+      "class",
+      "style",
+      "music",
+      "shoes",
+      "partner",
+      "injury",
+      "warm",
+      "lesson",
+      "ballet"
+    ],
+    "photos85": [
+      "dance class",
+      "ballroom dancing",
+      "salsa dancing",
+      "ballet class",
+      "dancers",
+      "tango",
+      "dance studio"
+    ]
   }
 ]

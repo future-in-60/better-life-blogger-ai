@@ -784,5 +784,58 @@
     "https://www.health.harvard.edu/mind-and-mood/the-health-benefits-of-strong-relationships",
     "https://www.betterhealth.vic.gov.au/health/healthyliving/friendship",
     "https://www.mentalhealth.org.uk/explore-mental-health/publications/our-best-mental-health-tips"
+  ],
+  "bereavement": [
+    "https://www.helpguide.org/mental-health/grief/helping-someone-who-is-grieving",
+    "https://www.helpguide.org/mental-health/grief/coping-with-grief-and-loss",
+    "https://www.nia.nih.gov/health/grief-and-mourning/mourning-death-spouse",
+    "https://www.betterhealth.vic.gov.au/health/servicesandsupport/grief-how-to-support-the-bereaved",
+    "https://www.betterhealth.vic.gov.au/health/servicesandsupport/grief",
+    "https://www.nhs.uk/mental-health/feelings-symptoms-behaviours/feelings-and-symptoms/grief-bereavement-loss/",
+    "https://www.mind.org.uk/information-support/guides-to-support-and-services/bereavement/for-friends-and-family/",
+    "https://health.clevelandclinic.org/what-to-say-to-someone-who-is-grieving",
+    "https://www.cdc.gov/mental-health/living-with/grief.html",
+    "https://www.mentalhealth.org.uk/explore-mental-health/a-z-topics/bereavement"
+  ],
+  "dementiatalk": [
+    "https://www.nia.nih.gov/health/alzheimers-caregiving/communicating-someone-who-has-alzheimers-disease",
+    "https://www.nhs.uk/conditions/dementia/living-with-dementia/communicating/",
+    "https://www.betterhealth.vic.gov.au/health/conditionsandtreatments/dementia-communication",
+    "https://www.helpguide.org/aging/alzheimers-dementia-memory/tips-for-alzheimers-caregivers",
+    "https://www.alz.org/help-support/caregiving/daily-care/communications",
+    "https://www.alzheimers.org.uk/get-support/daily-living/communicating",
+    "https://www.alzheimers.org.uk/get-support/daily-living/tips-for-communicating-dementia",
+    "https://www.nia.nih.gov/health/alzheimers-caregiving/tips-communicating-person-alzheimers-disease",
+    "https://www.nhs.uk/conditions/dementia/living-with-dementia/looking-after-someone/"
+  ],
+  "hydration": [
+    "https://www.cdc.gov/healthy-weight-growth/water-healthy-drinks/index.html",
+    "https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/water-drinks-nutrition/",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/water-a-vital-nutrient",
+    "https://nutritionsource.hsph.harvard.edu/water/",
+    "https://www.heart.org/en/healthy-living/fitness/fitness-basics/staying-hydrated-staying-healthy",
+    "https://health.clevelandclinic.org/how-much-water-do-you-need-daily",
+    "https://www.mayoclinic.org/healthy-lifestyle/nutrition-and-healthy-eating/in-depth/water/art-20044256",
+    "https://www.cdc.gov/healthy-weight-growth/rethink-your-drink/index.html"
+  ],
+  "deepbreathing": [
+    "https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/breathing-exercises-for-stress/",
+    "https://www.helpguide.org/mental-health/stress/relaxation-techniques-for-stress-relief",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/breathing-to-reduce-stress",
+    "https://www.nccih.nih.gov/health/relaxation-techniques-what-you-need-to-know",
+    "https://www.health.harvard.edu/mind-and-mood/relaxation-techniques-breath-control-helps-quell-errant-stress-response",
+    "https://health.clevelandclinic.org/diaphragmatic-breathing",
+    "https://www.va.gov/WHOLEHEALTHLIBRARY/tools/diaphragmatic-breathing.asp",
+    "https://medlineplus.gov/ency/patientinstructions/000874.htm"
+  ],
+  "dancing": [
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/dance-health-benefits",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/dancing-preventing-injury",
+    "https://medlineplus.gov/ency/patientinstructions/000809.htm",
+    "https://www.nhs.uk/live-well/exercise/dance-for-fitness/",
+    "https://www.health.harvard.edu/exercise-and-fitness/dancing-and-the-brain",
+    "https://health.clevelandclinic.org/benefits-of-dancing",
+    "https://www.hopkinsmedicine.org/health/conditions-and-diseases/sports-injuries/common-dance-injuries-and-prevention-tips",
+    "https://www.hss.edu/health-library/move-better/dance-injury-prevention"
   ]
 }
