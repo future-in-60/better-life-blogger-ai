@@ -222,8 +222,13 @@ def probe_review():
     print('::notice::Gemini recovery probe OK',flush=True)
 
 
+def google_token():
+    return request('POST','https://oauth2.googleapis.com/token',data={'client_id':os.environ['GOOGLE_CLIENT_ID'],'client_secret':os.environ['GOOGLE_CLIENT_SECRET'],'refresh_token':os.environ['GOOGLE_REFRESH_TOKEN'],'grant_type':'refresh_token'}).json()['access_token']
+
+
 def main():
-    save('run-info.json', {'version':'8.12.1','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    token=None
+    save('run-info.json', {'version':'8.12.2','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
@@ -234,7 +239,11 @@ def main():
             save('delivery.json',dict(status='HOLD',reason='AUTO requires preview and automatic selection',blogger_write_attempted=False))
             return
         if os.getenv('GITHUB_ACTIONS')=='true':
-            rt.prepare()
+            from project8122 import verify
+            token=google_token()
+            method=verify(token)
+            print('::notice::'+json.dumps(dict(project_match=True,method=method)))
+            rt.prepare(project_verified=True)
         with budget82.locked():
             budget82.check_service(budget82.check(),budget82.PRIMARY)
     if os.getenv('CHECKPOINT_RUN'):
@@ -263,7 +272,7 @@ def main():
     if mode=='DIAGNOSE' or delivery=='draft':
         if os.getenv('ALLOW_BLOGGER_WRITE','false').lower()!='true':
             save('delivery.json',{'status':'HOLD','reason':'Blogger writes paused; use preview or explicitly enable ALLOW_BLOGGER_WRITE'}); return
-    token=request('POST','https://oauth2.googleapis.com/token',data={'client_id':os.environ['GOOGLE_CLIENT_ID'],'client_secret':os.environ['GOOGLE_CLIENT_SECRET'],'refresh_token':os.environ['GOOGLE_REFRESH_TOKEN'],'grant_type':'refresh_token'}).json()['access_token']
+    token=token or google_token()
     from blogger_diagnostic import diagnose
     if mode=='DIAGNOSE':
         diagnose(token,BLOG,save,probe=True,client_id=os.getenv('GOOGLE_CLIENT_ID')); return

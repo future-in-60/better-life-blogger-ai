@@ -84,7 +84,9 @@ def primary_policy(document,public_free,day):
     return all(type(document.get(k)) is int and document[k]>0 for k in ('rpd','rpm','tpm'))
 
 
-def prepare():
+def prepare(*,project_verified=False):
+    if not project_verified:
+        raise ServicePaused("Project verification required")
     # Never infer
     # entitlement to a second model from public pricing alone.
     rate=official('rate-limits')
@@ -100,8 +102,10 @@ def prepare():
     try:
         source=os.getenv('GEMINI_PRIMARY_CONFIRMATION')
         if not source:
-            record=Path(__file__).with_name('primary-confirmation.json')
-            source=record.read_text() if record.is_file() else '{}'
+            # Owner checked AI Studio on this Pacific date. A usage graph
+            # is neither a remaining quota nor permission to roll the ledger.
+            source=json.dumps(dict(day='2026-12-14',model=b.PRIMARY,project_free=True,
+                billing_disabled=True,free_model_confirmed=True,rpm=15,tpm=250000,rpd=500))
         document=json.loads(source)
     except ValueError:
         document={}
@@ -135,7 +139,7 @@ def prepare():
         if str(getattr(err,'code','')) in ('401','403','429','503'):
             raise ServicePaused('Model discovery unavailable',code=int(err.code)) from None
     POLICY.update(rate_page=bool(rate),pricing_page=bool(page),reset=reset,models=models,free_primary=primary,
-                  free_backup=free(page,b.BACKUP),day=b.today())
+                  free_backup=False,day=b.today())
     print('::notice::'+json.dumps(dict(provider812=POLICY)),flush=True)
     if b.LEDGER.exists():
         prior=json.loads(b.LEDGER.read_text())

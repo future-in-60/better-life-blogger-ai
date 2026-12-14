@@ -129,6 +129,7 @@ jobs:
           NEW_CATEGORY: ${{ inputs.new_category }}
           RESUME_REVIEW: "${{ inputs.resume_review }}"
           GEMINI_PRIMARY_CONFIRMATION: ${{ vars.GEMINI_PRIMARY_CONFIRMATION }}
+          GEMINI_VERIFIED_PROJECT_KEY: ${{ secrets.GEMINI_VERIFIED_PROJECT_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           IMAGE_REPO_TOKEN: ${{ inputs.delivery == 'draft' && secrets.IMAGE_REPO_TOKEN || '' }}
         run: python main.py

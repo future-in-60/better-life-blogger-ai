@@ -171,7 +171,7 @@ def _reserve(stage, estimate, model=PRIMARY):
         tokens=[row for row in state.get('tokens',[]) if row[0]>now-60]
         until=state.get('cooldown',0)
         if recent:
-            until=max(until,recent[-1]+6.01)
+            until=max(until,recent[-1]+6.1)
         if len(recent)>=rpm:
             until=max(until,recent[-rpm]+60)
         if sum(row[1] for row in tokens)+estimate>tpm:
