@@ -37,6 +37,11 @@ def compose(generate,root,fields,plan,question,title,rules):
         row=state.get('manuscripts',{}).get(identity(question),{})
         budget=min(22-state.get('run_calls',0),32-row.get('total',0),min(400,int(os.getenv('GEMINI_DAILY_CAP') or '400'))-sum(state['stages'].values()))
         count=1 if budget<=6 else (2 if budget<=9 or len(fields)<17 else 3)
+        from runtime812 import retry_pressure
+        if retry_pressure():
+            # Keep the same paragraph contracts and evidence, join only adjacent
+            # groups, preserving enough calls for independent audits and photos.
+            count=min(count,1 if budget<=10 else 2)
         while len(chunks)>count:
             i=min(range(len(chunks)-1),key=lambda j:len(chunks[j])+len(chunks[j+1]))
             chunks[i:i+2]=[chunks[i]+chunks[i+1]]

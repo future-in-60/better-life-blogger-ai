@@ -1089,5 +1089,33 @@
     "https://www.usda.gov/foodlossandwaste/consumers",
     "https://www.heart.org/en/healthy-living/healthy-eating/cooking-skills/shopping/healthy-food-shopping-tips",
     "https://www.eatright.org/food/planning/food-security-and-sustainability/10-easy-ways-to-reduce-food-waste"
+  ],
+  "familymeals": [
+    "https://www.helpguide.org/wellness/nutrition/cooking-at-home",
+    "https://www.helpguide.org/wellness/nutrition/healthy-food-for-kids",
+    "https://www.healthychildren.org/English/family-life/family-dynamics/Pages/Benefits-of-the-Family-Table.aspx",
+    "https://kidshealth.org/en/parents/family-meals.html",
+    "https://kidshealth.org/en/parents/habits.html",
+    "https://www.hopkinsmedicine.org/health/wellness-and-prevention/family-meals-more-than-good-nutrition",
+    "https://extension.umn.edu/family-relationships/importance-family-meals",
+    "https://nutritionsource.hsph.harvard.edu/healthy-eating-plate/kids-healthy-eating-plate/",
+    "https://www.eatright.org/food/planning/meals-and-snacks/eating-as-a-family",
+    "https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/nutrition-basics/family-meals",
+    "https://health.clevelandclinic.org/family-dinner",
+    "https://raisingchildren.net.au/school-age/nutrition-fitness/family-meals-healthy-eating/family-meals"
+  ],
+  "mediaplan": [
+    "https://www.healthychildren.org/English/fmp/Pages/MediaPlan.aspx",
+    "https://www.healthychildren.org/English/family-life/Media/Pages/How-to-Make-a-Family-Media-Use-Plan.aspx",
+    "https://www.mayoclinic.org/healthy-lifestyle/childrens-health/in-depth/screen-time/art-20047952",
+    "https://kidshealth.org/en/parents/screentime-bigkids.html",
+    "https://kidshealth.org/en/parents/screentime-teens.html",
+    "https://www.unicef.org/parenting/child-care/keep-your-child-safe-online",
+    "https://www.unicef.org/parenting/child-care/managing-screen-time",
+    "https://childmind.org/article/media-guidelines-for-kids-of-all-ages/",
+    "https://www.nhlbi.nih.gov/health/educational/wecan/reduce-screen-time/tips-to-reduce-screen-time.htm",
+    "https://medlineplus.gov/ency/patientinstructions/000355.htm",
+    "https://www.helpguide.org/mental-health/addiction/smartphone-addiction",
+    "https://raisingchildren.net.au/school-age/media-technology/screen-time-healthy-screen-use/healthy-screen-time-6-11-years"
   ]
 }

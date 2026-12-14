@@ -189,6 +189,10 @@ def room(stage):
             raise b.QuotaStop('No manuscript retry budget')
 
 
+def retry_pressure():
+    return POLICY.get('server_failures',0)>=2
+
+
 def dispatch(stage,send,sleep=time.sleep):
     SWITCHED.set(False)
     if POLICY.get('on_backup') and not secondary_ok(stage):
@@ -203,7 +207,19 @@ def dispatch(stage,send,sleep=time.sleep):
         if time.monotonic()-START>2700:
             raise ServicePaused('Insufficient runner time')
         try:
+            # During a burst do not immediately follow a recovered request
+            # with another one at the minimum RPM interval.
+            if i==0 and retry_pressure():
+                delay=POLICY.get('next_start',0)-time.monotonic()
+                if delay>0:
+                    room(stage)
+                    if time.monotonic()-START+delay>=2700:
+                        raise ServicePaused('Insufficient runner time')
+                    sleep(delay)
             result=send(model)
+            if retry_pressure():
+                POLICY['next_start']=time.monotonic()+min(60,15*POLICY['server_failures'])
+
             if backup:
                 POLICY['on_backup']=True
             return result
@@ -215,6 +231,7 @@ def dispatch(stage,send,sleep=time.sleep):
                 if code in ('429','401','403','400'):
                     raise ServicePaused('HTTP '+code+' stopped',code=int(code)) from None
                 raise
+            POLICY['server_failures']=POLICY.get('server_failures',0)+1
             delay=max(retry_after(exc),30*2**i)+random.uniform(0.2,3)
             if i<3 and POLICY.get('free_primary') and time.monotonic()-START+delay<2700:
                 try:

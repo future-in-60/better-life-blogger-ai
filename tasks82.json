@@ -1915,5 +1915,57 @@
       "supermarket produce",
       "shopping basket"
     ]
+  },
+  {
+    "guide": "familymeals",
+    "category": "Relationships",
+    "question": "How can busy families make shared meals a regular time to talk and reconnect?",
+    "intent": "Plan a realistic meal together, share preparation, keep mealtime conversation welcoming and manage distractions. Avoid causal promises.",
+    "terms85": [
+      "meal",
+      "family",
+      "families",
+      "dinner",
+      "table",
+      "talk",
+      "conversation",
+      "cook",
+      "shared",
+      "together"
+    ],
+    "photos85": [
+      "family dinner",
+      "family kitchen",
+      "dining table",
+      "family breakfast",
+      "family picnic",
+      "cooking together"
+    ]
+  },
+  {
+    "guide": "mediaplan",
+    "category": "Relationships",
+    "question": "How can parents and kids agree on a family screen time plan for everyday routines?",
+    "intent": "Agree together on device boundaries, screen-free times, shared viewing and parental modeling. Preserve age limits and exceptions without making medical claims.",
+    "terms85": [
+      "screen",
+      "family",
+      "media",
+      "device",
+      "digital",
+      "parent",
+      "child",
+      "time",
+      "phone",
+      "online"
+    ],
+    "photos85": [
+      "family tablet",
+      "family television",
+      "children computer",
+      "mother laptop",
+      "smartphone table",
+      "family board game"
+    ]
   }
 ]

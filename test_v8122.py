@@ -38,3 +38,34 @@ class Identity(unittest.TestCase):
         with patch.dict(p.os.environ,GEMINI_VERIFIED_PROJECT_KEY='sample'):
             self.assertEqual(p.verify('token'),'project_reference')
         self.get.assert_not_called()
+
+
+class BudgetPressure(unittest.TestCase):
+    import test_v897
+    setUp=test_v897.FollowUp.setUp
+
+    def test_skip_only_optional_depth(self):
+        import audit895, targeted884 as t
+        pages={url:'\n'.join('Study '+audit895.digest([url,i])+' for the course by scheduling reading and daily practice in advance.'
+                             for i in range(10)) for url in self.pages}
+        calls=[]
+        def generate(prompt,stage):
+            ids=[k for doc in audit895.payload(prompt)['documents'].values() for k in doc]
+            calls.append(stage)
+            return dict(status='READY FOR REVIEW',blockers=[],excerpts=ids[:29])
+        with patch.dict(rt.POLICY,server_failures=2):
+            rows=t.collect(self.q,pages,generate,[],True)
+        self.assertEqual(len(rows),18)
+        self.assertEqual(len(t.orgs(rows)),3)
+        self.assertEqual(calls,['source_check','excerpts'])
+        self.assertTrue(t.priorities())
+
+    def test_space_next_request_after_burst(self):
+        from test_v812 import Failure
+        sleep=Mock()
+        with patch.dict(rt.POLICY,free_primary=True),patch.object(rt,'room'):
+            send=Mock(side_effect=[Failure(503),Failure(503),1,2])
+            self.assertEqual(rt.dispatch('metadata',send,sleep),1)
+            self.assertEqual(rt.dispatch('outline89',send,sleep),2)
+            self.assertEqual(sleep.call_count,3)
+            self.assertGreater(sleep.call_args.args[0],29)

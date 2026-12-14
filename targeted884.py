@@ -54,6 +54,8 @@ def remaining(q):
 # Exclude broad matches such as "time" in a page about planners. These are
 # retrieval terms only; both semantic passes must still approve each excerpt.
 FOCUS = {
+    'familymeals': r'family meal|eat together|meal.?time|dinner|conversation|table|shared meal|eating together',
+    'mediaplan': r'screen|family media|device|digital|media use|tech.free|online|phone',
     'roommates': r'roommate|chore|clean|guest|quiet|visitor|noise|shared space',
     'notesmethod': r'notes?|cornell|cue column|summari|recall|recite',
     'houseplants': r'water|drain|moist|soil|dry|root rot',
@@ -325,6 +327,9 @@ def collect(q,pages,generate,log,reserve=False):
             if r.sufficient(rows) and len(orgs(rows))>=3:
                 # A single supplemental pass over already downloaded material.
                 # Prefer pending IDs, never resubmit previously screened excerpts.
+                from runtime812 import retry_pressure
+                if retry_pressure():
+                    break
                 if depth_audited or (reused>=15 and not requests) or not depth_budget(q):
                     break
                 if reserve:
