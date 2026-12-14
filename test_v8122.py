@@ -69,3 +69,11 @@ class BudgetPressure(unittest.TestCase):
             self.assertEqual(rt.dispatch('outline89',send,sleep),2)
             self.assertEqual(sleep.call_count,3)
             self.assertGreater(sleep.call_args.args[0],29)
+
+    def test_only_screen_underrepresented_institutions_when_volume_met(self):
+        from targeted884 import diversity_pool
+        rows=[dict(url=f'https://a{i%2}.edu/a',excerpt='distinct fact '*7+str(i)) for i in range(20)]
+        pool=[('https://a1.edu/b','more'),('https://other.edu/c','new source')]
+        self.assertEqual(diversity_pool(pool,rows),pool[1:])
+        self.assertEqual(diversity_pool(pool,rows[:12]),pool)
+        self.assertEqual(diversity_pool(pool[:1],rows),[])

@@ -21,6 +21,9 @@ details = [d for a in attempts for d in a.get('details', [])]
 summary = dict(
     viability=[(r['guide'],r['coverage'],r['pictures']) for r in read('preflight',[])],
     candidates=[(a.get('guide'),a.get('reachable_institutions'),a.get('approved_excerpts')) for a in attempts],
+    checked_coverage=[dict(guide=a.get("guide"),verified=d["verified"],institutions=d.get("institutions"),
+                           words=d.get("words"),distribution=d.get("distribution"),calls=d.get("calls"))
+                 for a in attempts for d in a.get("details",[]) if "verified" in d and "distribution" in d],
     recovery_input=read('recovery-input',{}),
     final_review=({} if read('pause',{}).get('next_stage')=='final-review' else read('review',{})),
     pause=read('pause', {}),

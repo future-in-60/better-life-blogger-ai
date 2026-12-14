@@ -966,7 +966,11 @@
     "https://www.mind.org.uk/information-support/types-of-mental-health-problems/anxiety-and-panic-attacks/self-care/",
     "https://health.clevelandclinic.org/how-to-stop-worrying",
     "https://www.cci.health.wa.gov.au/Resources/Looking-After-Yourself/Worry-and-Rumination",
-    "https://www.mentalhealth.org.uk/explore-mental-health/a-z-topics/anxiety"
+    "https://www.mentalhealth.org.uk/explore-mental-health/a-z-topics/anxiety",
+    "https://www.cci.health.wa.gov.au/-/media/CCI/Mental-Health-Professionals/Generalised-Anxiety-and-Worry/Generalised-Anxiety-Information-Sheets/GA-InfoSheet---03---Postpone-Your-Worry.pdf",
+    "https://www.mind.org.uk/information-support/types-of-mental-health-problems/anxiety-and-panic-attacks/self-care/what-can-i-do-to-help-myself/",
+    "https://www.mentalhealth.org.uk/explore-mental-health/publications/what-anxiety-and-what-can-we-do-about-it",
+    "https://www.betterhealth.vic.gov.au/health/conditionsandtreatments/anxiety-treatment-options"
   ],
   "childgrief": [
     "https://www.unicef.org/parenting/child-care/how-talk-your-children-about-death-loved-one",
@@ -1117,5 +1121,35 @@
     "https://medlineplus.gov/ency/patientinstructions/000355.htm",
     "https://www.helpguide.org/mental-health/addiction/smartphone-addiction",
     "https://raisingchildren.net.au/school-age/media-technology/screen-time-healthy-screen-use/healthy-screen-time-6-11-years"
+  ],
+  "coupletalk": [
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/relationships-and-communication",
+    "https://www.helpguide.org/relationships/communication/effective-communication",
+    "https://www.gottman.com/blog/listen-without-getting-defensive/",
+    "https://www.nhs.uk/every-mind-matters/lifes-challenges/maintaining-healthy-relationships-and-mental-wellbeing/",
+    "https://www.mentalhealth.org.uk/explore-mental-health/publications/top-tips-building-and-maintaining-healthy-relationships",
+    "https://www.helpguide.org/relationships/communication/nonverbal-communication",
+    "https://www.helpguide.org/relationships/social-connection/relationship-help",
+    "https://www.gottman.com/blog/softening-startup/",
+    "https://extension.usu.edu/relationships/research/communication-in-the-family",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/relationships-tips-for-success",
+    "https://health.clevelandclinic.org/active-listening",
+    "https://www.gottman.com/blog/the-four-horsemen-the-antidotes/",
+    "https://www.loveisrespect.org/resources/how-to-communicate-in-a-relationship/",
+    "https://www.apa.org/topics/marriage-relationships/healthy-relationships"
+  ],
+  "proteinchoices": [
+    "https://nutritionsource.hsph.harvard.edu/what-should-you-eat/protein/",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/protein",
+    "https://www.helpguide.org/wellness/nutrition/choosing-healthy-protein",
+    "https://medlineplus.gov/ency/article/002467.htm",
+    "https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/the-eatwell-guide/",
+    "https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/nutrition-basics/how-much-protein-do-you-need",
+    "https://www.myplate.gov/eat-healthy/protein-foods",
+    "https://www.nhs.uk/live-well/eat-well/food-types/meat-nutrition/",
+    "https://www.helpguide.org/wellness/nutrition/healthy-eating",
+    "https://www.health.harvard.edu/nutrition/what-are-the-best-sources-of-protein",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/vegetarian-and-vegan-eating",
+    "https://www.nhs.uk/live-well/eat-well/how-to-eat-a-balanced-diet/the-vegetarian-diet/"
   ]
 }

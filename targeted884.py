@@ -54,6 +54,8 @@ def remaining(q):
 # Exclude broad matches such as "time" in a page about planners. These are
 # retrieval terms only; both semantic passes must still approve each excerpt.
 FOCUS = {
+    'coupletalk': r'communicat|listen|understand|partner|conversat|feeling|express|ask|reflect|attent|clarif|respond|interrupt',
+    'proteinchoices': r'protein|lentil|legume|bean|nut[s ]|seed|dairy|tofu|soy|chickpea|fish|meat|egg',
     'familymeals': r'family meal|eat together|meal.?time|dinner|conversation|table|shared meal|eating together',
     'mediaplan': r'screen|family media|device|digital|media use|tech.free|online|phone',
     'roommates': r'roommate|chore|clean|guest|quiet|visitor|noise|shared space',
@@ -240,6 +242,14 @@ def audit_window(pending,rows,limit=AUDIT_LIMIT):
     return chosen
 
 
+def diversity_pool(pool,rows):
+    """Once volume is sufficient, spend screening calls on missing institutions."""
+    known=orgs(rows)
+    if len(rows)>=15 and len(known)<3 and sum(len(e['excerpt'].split()) for e in rows)>=180:
+        return [(u,t) for u,t in pool if institution(u) not in known]
+    return pool
+
+
 def potential(q,pages):
     pages,keys,cached,rows,_,old,seen,pending=restore(q,pages)
     pool=ranked(q,pages,rows,seen|{(x['url'],x['excerpt']) for x in cached})
@@ -353,7 +363,7 @@ def collect(q,pages,generate,log,reserve=False):
                 if slots<2:
                     break
                 skip = seen | {(x['url'],x['excerpt']) for x in cached+rows}
-                pool = ranked(q,pages,rows,skip)
+                pool = diversity_pool(ranked(q,pages,rows,skip),rows)
                 possible = rows+[dict(url=u,excerpt=t) for u,t in pool[:(slots//2)*48]]
                 if requests>=4 and len(rows)-reused<=1:
                     break

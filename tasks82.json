@@ -1967,5 +1967,57 @@
       "smartphone table",
       "family board game"
     ]
+  },
+  {
+    "guide": "coupletalk",
+    "category": "Relationships",
+    "question": "How can couples improve everyday communication and check that they understand each other?",
+    "intent": "Practice listening, speaking clearly and confirming meaning during ordinary conversations. Distinguish requests from assumptions. No clinical advice or promises.",
+    "terms85": [
+      "communication",
+      "listen",
+      "partner",
+      "relationship",
+      "understand",
+      "express",
+      "talk",
+      "attention",
+      "conversation",
+      "feelings"
+    ],
+    "photos85": [
+      "couple talking",
+      "friends talking",
+      "couple sitting",
+      "conversation",
+      "walking together",
+      "couple coffee"
+    ]
+  },
+  {
+    "guide": "proteinchoices",
+    "category": "Lifestyle",
+    "question": "Which everyday foods provide protein and how can you vary your protein sources across meals?",
+    "intent": "Compare beans, nuts, seeds, eggs, fish, dairy and other foods. Retain preparation cautions, serving context and dietary limitations without prescribing individual amounts.",
+    "terms85": [
+      "protein",
+      "bean",
+      "egg",
+      "fish",
+      "meat",
+      "lentil",
+      "nuts",
+      "plant",
+      "dairy",
+      "source"
+    ],
+    "photos85": [
+      "lentils",
+      "chickpeas",
+      "eggs",
+      "nuts",
+      "fish market",
+      "tofu"
+    ]
   }
 ]
