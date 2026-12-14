@@ -38,6 +38,17 @@ def quantities(text):
         r'(?<![\w.])(-?\d+(?:[.,]\d+)*)[ -]*('+units+r')?',text)}
 
 
+def unsupported_count(text,excerpt):
+    """Keep the full scope of enumerated limits, including spelled-out ranges."""
+    number=r'(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)'
+    def counts(s):
+        words=' '.join(s.lower().split())
+        for i,word in enumerate('one two three four five six seven eight nine ten eleven twelve'.split(),1):
+            words=re.sub(r'\b'+word+r'\b',str(i),words)
+        return set(re.findall(r'\b('+number+r')(?:(?:\s+(?:to|or|through)\s+|\s*[-–]\s*)('+number+r'))?\s+(sentence|paragraph|page|bullet point|line|repetition|serving)s?\b',words))
+    return bool(counts(text)-counts(excerpt) or quantities(text)-quantities(excerpt))
+
+
 def local_checks(body,evidence,sensitive):
     nodes=blocks(BeautifulSoup(body,'html.parser'))
     previous=[]

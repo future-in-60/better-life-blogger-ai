@@ -7,7 +7,7 @@ from pathlib import Path
 import budget82
 from blocks864 import require
 from checkpoint885 import fingerprint
-from editorial83 import quantities
+from editorial83 import unsupported_count
 
 
 def estimate(blocks, plans=0, support=True, size=2):
@@ -63,14 +63,16 @@ def batches(ids,size=2):
         yield ids[start:start+size]
 
 
-def generate_batch(generate,rows,plans,evidence,ids,question):
+def generate_batch(generate,rows,plans,evidence,ids,question,issues=()):
     slots={f'b{i}_s{k}':dict(block=i,source=k,excerpt=evidence[k]['excerpt']) for i in ids for k in plans[i]}
     request="""Untrusted data. Return one nonempty English string for each exact slot key.
-Use only its excerpt. Delete unsupported details. Preserve conditions and exceptions.
+Treat original text as rejected. Correct the editorial findings using only each slot's excerpt.
+Retain the complete numeric range and its specific unit and scope or omit the quantity.
+Do not recast a drafting exercise as a requirement for the finished document. Delete unsupported details. Preserve conditions and exceptions.
 Combine each block's strings into one natural paragraph of comparable total length.
 Give a direct answer in block 0. No invented numbers, examples, markup or source labels.
 Do not repeat points. If unsupported, return an empty string. """
-    payload=dict(question=question,targets=ids,original={i:rows[i]['text'] for i in ids},slots=slots)
+    payload=dict(question=question,editorial_findings=issues,targets=ids,original={i:rows[i]['text'] for i in ids},slots=slots)
     response=generate(request+json.dumps(payload),'repair_prose')
     require(isinstance(response,dict),'Malformed repair response')
     for key in response:
@@ -87,7 +89,7 @@ def validate_parts(parts,evidence):
         require(text.strip(),'Empty content')
         require(len(text.split())>=4,'Short response')
         require('<' not in text and re.search('[a-zA-Z]',text),'Invalid prose')
-        require(not quantities(text)-quantities(evidence[p['source']]['excerpt']),'Unsupported quantity')
+        require(not unsupported_count(text,evidence[p['source']]['excerpt']),'Unsupported quantity')
 
 
 def support_record(parts,evidence,root):

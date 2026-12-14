@@ -167,7 +167,7 @@ supported distinct claims even when multiple sources are needed. Only address th
         require(not edit_error(i,parts,plans[i],evidence),'Invalid saved replacement')
         validate_parts(parts,evidence)
     for batch in batches(missing):
-        groups=generate_batch(generate,rows,plans,evidence,batch,draft['question'])
+        groups=generate_batch(generate,rows,plans,evidence,batch,draft['question'],issues)
         for i in batch:
             parts=groups[i]
             try:

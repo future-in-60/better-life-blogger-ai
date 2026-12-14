@@ -84,3 +84,11 @@ class Pacific(unittest.TestCase):
         self.assertNotEqual(out['p3'],old['p3'])
         with self.assertRaises(ServicePaused):
             fix_quantity(old,fields,'new',0,lambda *_:{'p3':'Try 15 minutes.'},Path('.'),'key')
+
+    def test_scope(self):
+        from editorial83 import unsupported_count
+        source='Write three or four sentences describing the work.'
+        self.assertTrue(unsupported_count('Write two sentences.',source))
+        self.assertTrue(unsupported_count('Write four sentences.',source))
+        self.assertTrue(unsupported_count('Write three or four paragraphs.',source))
+        self.assertFalse(unsupported_count('Use three to four sentences.',source))

@@ -2073,5 +2073,63 @@
       "job interview",
       "work desk"
     ]
+  },
+  {
+    "guide": "letter",
+    "category": "Personal Growth",
+    "question": "How do you write a cover letter that connects your skills to an employer’s needs?",
+    "intent": "Select real examples, explain motivation and connect to the role without duplicating the resume.",
+    "terms85": [
+      "cover",
+      "letter",
+      "job",
+      "position",
+      "employer",
+      "application",
+      "hiring",
+      "qualifications",
+      "motivation",
+      "opening",
+      "closing",
+      "paragraph"
+    ],
+    "photos85": [
+      "writing letter",
+      "office desk",
+      "computer keyboard",
+      "job application",
+      "handwriting",
+      "writing notebook"
+    ]
+  },
+  {
+    "guide": "wholegrain",
+    "category": "Lifestyle",
+    "question": "How can you identify whole grains on food labels and use them in everyday meals?",
+    "intent": "Distinguish ingredient labels from color, compare refined and whole grains, and explain practical grain swaps.",
+    "terms85": [
+      "grain",
+      "wholegrain",
+      "refined",
+      "brown",
+      "rice",
+      "oats",
+      "wheat",
+      "barley",
+      "quinoa",
+      "bread",
+      "pasta",
+      "flour",
+      "ingredient",
+      "cereal"
+    ],
+    "photos85": [
+      "whole wheat bread",
+      "brown rice",
+      "rolled oats",
+      "barley grain",
+      "whole grain bread",
+      "quinoa salad"
+    ]
   }
 ]

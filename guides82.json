@@ -1181,5 +1181,36 @@
     "https://career.ucsd.edu/succeed/resume/index.html",
     "https://careerservices.princeton.edu/guides/resume",
     "https://careers.cornell.edu/channels/resumes/"
+  ],
+  "letter": [
+    "https://career.berkeley.edu/start-exploring/cover-letters/",
+    "https://careerservices.fas.harvard.edu/resources/create-a-strong-cover-letter/",
+    "https://capd.mit.edu/resources/how-to-write-an-effective-cover-letter/",
+    "https://capd.mit.edu/resources/cover-letter-samples/",
+    "https://careerservices.upenn.edu/channels/cover-letter/",
+    "https://careers.uw.edu/channels/cover-letters/",
+    "https://careercenter.georgetown.edu/major-career-guides/resumes-cover-letters/cover-letters/",
+    "https://career.vt.edu/job-search/presenting_yourself/cover-letters.html",
+    "https://careercenter.umich.edu/article/cover-letter-resources",
+    "https://career.ucsd.edu/succeed/cover-letter/index.html",
+    "https://careerservices.princeton.edu/guides/cover-letters",
+    "https://careers.cornell.edu/channels/cover-letters/",
+    "https://writing.wisc.edu/handbook/assignments/coverletters/",
+    "https://writingcenter.unc.edu/tips-and-tools/cover-letters/",
+    "https://owl.purdue.edu/owl/job_search_writing/job_search_letters/cover_letters_1_quick_tips/index.html"
+  ],
+  "wholegrain": [
+    "https://www.myplate.gov/eat-healthy/grains",
+    "https://nutritionsource.hsph.harvard.edu/what-should-you-eat/whole-grains/",
+    "https://medlineplus.gov/ency/patientinstructions/000108.htm",
+    "https://www.mayoclinic.org/healthy-lifestyle/nutrition-and-healthy-eating/in-depth/whole-grains/art-20047826",
+    "https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/nutrition-basics/whole-grains-refined-grains-and-dietary-fiber",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/cereals-and-wholegrain-foods",
+    "https://www.nhs.uk/live-well/eat-well/food-types/starchy-foods-and-carbohydrates/",
+    "https://health.clevelandclinic.org/whole-grains",
+    "https://www.eatright.org/food/food-groups/grains/what-is-a-whole-grain",
+    "https://www.health.harvard.edu/staying-healthy/whole-grains-hearty-options-for-a-healthy-diet",
+    "https://www.myplate.gov/tip-sheet/make-half-your-grains-whole-grains",
+    "https://extension.umn.edu/nutrition/whole-grains"
   ]
 }
