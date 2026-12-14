@@ -173,7 +173,14 @@ def generate_uncached(prompt, stage):
         except InvalidResponse as e:
             print(f"JSON validation: {stage}, attempt {i+1}: {e}", flush=True)
             if i==3 or stage in ('repair_parts','repair_choices','repair_blocks','repair_prose'): raise
-            prompt += "\nReturn exactly one JSON object matching the requested fields and types. No markdown. Correct: " + str(e)
+            correction="Return exactly one JSON object matching the requested fields and types. No markdown. "
+            if stage=='prose89':
+                if i>=1:
+                    raise ServicePaused('Invalid section response: '+str(e)) from None
+                start=prompt.index('{"slots":')
+                prompt=prompt[:start]+correction+"Use a nonempty point for every p key and omit repeated detail by leaving its field empty. "+prompt[start:]
+            else:
+                prompt += "\n"+correction+"Correct: "+str(e)
         except errors.APIError as e:
             raise
 

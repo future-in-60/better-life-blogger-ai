@@ -62,3 +62,19 @@ class PointPlan(unittest.TestCase):
         self.assertNotIn(5,[i for s in out['sections'] for i in s['sources']])
         out=g.outline_result(prompt,json.dumps(data))
         self.assertEqual(out['sections'][0]['points']['0'],'an independent point')
+
+
+class RetryStructure(unittest.TestCase):
+    def test_invalid_first_response_preserves_section_schema(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch, Mock
+        import main
+        schemas=[]
+        def invoke(client,stage,**kw):
+            schemas.append(kw['config'].response_json_schema)
+            return SimpleNamespace(text='{}' if len(schemas)==1 else
+                json.dumps(dict(p3='One choice.',detail_p3='Another detail.',use_p3='')),candidates=[])
+        with patch.object(main,'invoke_model',invoke),patch.object(main.budget82,'client',Mock()),patch.object(main,'save'):
+            result=main.generate_uncached('Section draft 8111. '+json.dumps(dict(slots=dict(p3={}))), 'prose89')
+        self.assertEqual(result,dict(p3='One choice. Another detail.'))
+        self.assertEqual(schemas[0],schemas[1])
