@@ -749,5 +749,40 @@
     "https://www.helpguide.org/mental-health/stress/relaxation-techniques-for-stress-relief",
     "https://health.clevelandclinic.org/types-of-yoga",
     "https://www.va.gov/WHOLEHEALTHLIBRARY/tools/yoga.asp"
+  ],
+  "connection": [
+    "https://www.gottman.com/blog/turn-toward-instead-of-away/",
+    "https://www.gottman.com/blog/build-love-maps/",
+    "https://www.gottman.com/blog/small-things-often/",
+    "https://www.gottman.com/blog/6-hours-a-week-to-a-better-relationship/",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/relationships-tips-for-success",
+    "https://www.helpguide.org/relationships/social-connection/relationship-help",
+    "https://www.nhs.uk/every-mind-matters/lifes-challenges/maintaining-healthy-relationships-and-mental-wellbeing/",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/relationships-and-communication",
+    "https://www.mentalhealth.org.uk/explore-mental-health/publications/top-tips-building-and-maintaining-healthy-relationships",
+    "https://www.loveisrespect.org/everyone-deserves-a-healthy-relationship/relationship-spectrum/",
+    "https://www.plannedparenthood.org/learn/relationships/healthy-relationships",
+    "https://health.clevelandclinic.org/what-is-a-healthy-relationship",
+    "https://www.helpguide.org/relationships/communication/effective-communication",
+    "https://www.thehotline.org/resources/healthy-relationships/",
+    "https://www.mentalhealth.org.uk/explore-mental-health/a-z-topics/relationships",
+    "https://www.loveisrespect.org/resources/healthy-relationships/"
+  ],
+  "loneliness": [
+    "https://www.nhs.uk/mental-health/feelings-symptoms-behaviours/feelings-and-symptoms/loneliness/",
+    "https://www.mentalhealth.org.uk/explore-mental-health/a-z-topics/loneliness",
+    "https://www.cdc.gov/social-connectedness/about/index.html",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/loneliness",
+    "https://www.nia.nih.gov/health/loneliness-and-social-isolation",
+    "https://www.helpguide.org/relationships/social-connection/making-good-friends",
+    "https://www.mayoclinic.org/healthy-lifestyle/adult-health/in-depth/friendships/art-20044860",
+    "https://www.apa.org/monitor/2023/06/cover-story-science-friendship",
+    "https://www.cdc.gov/social-connectedness/improving/index.html",
+    "https://www.nia.nih.gov/health/loneliness-and-social-isolation/loneliness-and-social-isolation-tips-staying-connected",
+    "https://www.nhs.uk/every-mind-matters/lifes-challenges/loneliness/",
+    "https://www.helpguide.org/relationships/social-connection/dealing-with-loneliness-and-shyness",
+    "https://www.health.harvard.edu/mind-and-mood/the-health-benefits-of-strong-relationships",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/friendship",
+    "https://www.mentalhealth.org.uk/explore-mental-health/publications/our-best-mental-health-tips"
   ]
 }

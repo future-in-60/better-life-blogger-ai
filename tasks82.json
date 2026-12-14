@@ -1059,5 +1059,65 @@
       "yoga instructor",
       "yoga pose"
     ]
+  },
+  {
+    "guide": "connection",
+    "category": "Relationships",
+    "question": "How can couples rebuild emotional closeness when they feel distant?",
+    "intent": "Help partners notice missed moments of connection, make time together and respond to each other with appreciation.",
+    "terms85": [
+      "connect",
+      "close",
+      "closeness",
+      "intimacy",
+      "couple",
+      "partner",
+      "relationship",
+      "together",
+      "time",
+      "affection",
+      "attention",
+      "appreciat",
+      "emotion",
+      "trust",
+      "share",
+      "support"
+    ],
+    "photos85": [
+      "couple talking",
+      "couple walking",
+      "holding hands",
+      "couple sitting",
+      "couple coffee",
+      "couple cooking"
+    ]
+  },
+  {
+    "guide": "loneliness",
+    "category": "Relationships",
+    "question": "How can you cope with loneliness and find social support after a life change?",
+    "intent": "Recognize loneliness, identify low-pressure opportunities for company and know when to seek further help.",
+    "terms85": [
+      "lonel",
+      "isolat",
+      "contact",
+      "connect",
+      "support",
+      "social",
+      "group",
+      "activit",
+      "people",
+      "community",
+      "volunteer",
+      "join"
+    ],
+    "photos85": [
+      "community center",
+      "coffee shop",
+      "community group",
+      "volunteers",
+      "walking group",
+      "phone call"
+    ]
   }
 ]

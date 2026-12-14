@@ -294,3 +294,15 @@ class ExampleLabel(unittest.TestCase):
         for unsafe in ('Hypothetical example. Wait 10 minutes.', 'Hypothetical example: ', '<a>test</a>'):
             with self.assertRaises(t.ServicePaused):
                 example_text(unsafe)
+
+
+class RelationshipIntents(unittest.TestCase):
+    def test_new_questions_are_distinct_and_have_trusted_source_candidates(self):
+        import auto82,json
+        root=t.Path(__file__).parent
+        tasks=json.loads((root/'tasks82.json').read_text())
+        guides=json.loads((root/'guides82.json').read_text())
+        for row in tasks[-2:]:
+            self.assertFalse(auto82.duplicate(row['question'],[x for x in tasks if x!=row]))
+            self.assertGreaterEqual(len({t.institution(u) for u in guides[row['guide']] if t.r.allowed(u)}),3)
+            self.assertGreaterEqual(len(set(row['photos85'])),6)
