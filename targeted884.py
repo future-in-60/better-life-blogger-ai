@@ -245,6 +245,12 @@ def audit_window(pending,rows,limit=AUDIT_LIMIT):
 def diversity_pool(pool,rows):
     """Once volume is sufficient, spend screening calls on missing institutions."""
     known=orgs(rows)
+    if 10<=len(rows)<15 and len(known)<3 and len(pool)>48:
+        missing=[(u,t) for u,t in pool if institution(u) not in known]
+        if missing:
+            # Reserve half of the next screen for as-yet unrepresented institutions.
+            priority=missing[:24]
+            return priority+[item for item in pool if item not in priority]
     if len(rows)>=15 and len(known)<3 and sum(len(e['excerpt'].split()) for e in rows)>=180:
         return [(u,t) for u,t in pool if institution(u) not in known]
     return pool
@@ -274,7 +280,8 @@ def potential(q,pages):
                  if e.get('stage')=='source_check' and e.get('status')=='response')
     weak=screened>=32 and not rows and not pending
     useful=[x for x in reachable if metrics.practical(x['excerpt'])]
-    return dict(prior=metrics.prior_yield(previous),practical_orgs=len(orgs(useful)),
+    screen=metrics.distribution(rows+reach_waiting+[x for x in reachable[:48] if metrics.practical(x["excerpt"])])
+    return dict(screen_depth=sum(n>=2 for n in screen.values()),prior=metrics.prior_yield(previous),practical_orgs=len(orgs(useful)),
                 explainable=sum(len(x['excerpt'].split())>=15 for x in useful),
                 practical_candidates=len(useful),low_yield=weak,verified=len(rows),institutions=len(orgs(rows)),remaining=len(pool),
                 stalled=stalled,one_audit_possible=one,
@@ -338,7 +345,7 @@ def collect(q,pages,generate,log,reserve=False):
                 # A single supplemental pass over already downloaded material.
                 # Prefer pending IDs, never resubmit previously screened excerpts.
                 from runtime812 import retry_pressure
-                if retry_pressure():
+                if retry_pressure() or (remaining(q)[0]>start and (len(rows)>=18 or not pending)):
                     break
                 if depth_audited or (reused>=15 and not requests) or not depth_budget(q):
                     break

@@ -2019,5 +2019,32 @@
       "fish market",
       "tofu"
     ]
+  },
+  {
+    "guide": "interviewprep",
+    "category": "Personal Growth",
+    "question": "How can you prepare for a job interview and practice answering questions with concrete examples?",
+    "intent": "Research the employer, match experience to requirements, rehearse answers and prepare questions without promising an outcome.",
+    "terms85": [
+      "interview",
+      "interviews",
+      "employer",
+      "interviewer",
+      "skills",
+      "practice",
+      "answer",
+      "question",
+      "experience",
+      "examples",
+      "star"
+    ],
+    "photos85": [
+      "job interview",
+      "business meeting",
+      "office desk",
+      "job application",
+      "video conference",
+      "writing notebook"
+    ]
   }
 ]

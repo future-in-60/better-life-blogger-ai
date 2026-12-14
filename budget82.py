@@ -39,6 +39,12 @@ def read():
     if LEDGER.exists():
         try:
             state = json.loads(LEDGER.read_text())
+            if 'days' in state:
+                import daily8123 as daily
+                daily.validate(state)
+                return daily.roll(state,day)
+            if LEDGER.with_name('daily8123').joinpath('head.json').exists():
+                raise QuotaStop('Stale budget checkpoint')
             if 'recent' not in state:
                 # The portable artifact omits the rolling window. Recover it from
                 # dispatch timestamps and token reservations before changing runs.
@@ -57,8 +63,14 @@ def read():
 
 
 def save(state):
-    atomic(LEDGER, state)
-    report={k:v for k,v in state.items() if k not in ('recent','runs','manuscripts')}
+    if 'days' in state:
+        from daily8123 import commit
+        commit(state)
+    else:
+        if LEDGER.with_name('daily8123').joinpath('head.json').exists():
+            raise QuotaStop('Stale budget checkpoint')
+        atomic(LEDGER, state)
+    report={k:v for k,v in state.items() if k not in ('recent','runs','manuscripts','days','reservations')}
     if _article.get():
         report['manuscript']=state.get('manuscripts',{}).get(_article.get()[0])
     atomic(REPORT, report)
@@ -167,6 +179,8 @@ def _reserve(stage, estimate, model=PRIMARY):
         if model==BACKUP and models.get(model,0)>=5:
             raise QuotaStop('Auxiliary model daily safety cap')
         now=time.time()
+        if 'days' in state and datetime.fromtimestamp(now,PACIFIC).date().isoformat()!=state['day']:
+            continue
         recent=[t for t in state['recent'] if t>now-60]
         tokens=[row for row in state.get('tokens',[]) if row[0]>now-60]
         until=state.get('cooldown',0)
@@ -193,6 +207,11 @@ def _reserve(stage, estimate, model=PRIMARY):
     if stage in RESEARCH:
         state['research_calls']+=1
     state['runs']['/'.join(state['run'])]=[state['run_calls'],state['research_calls']]
+    if 'days' in state:
+        rid='/'.join(state['run'])+'/'+str(state['run_calls'])
+        if rid in state['reservations']:
+            raise QuotaStop('Duplicate reservation')
+        state['reservations'][rid]=[now,stage,model]
     state.setdefault('starts',[]).append(now)
     state.update(recent=recent+[now],tokens=tokens+[[now,estimate]],rpm=rpm)
     state['stages'][stage]=state['stages'].get(stage,0)+1
@@ -211,7 +230,7 @@ def invoke(stage, func, *, estimate=0, model_id=PRIMARY, input_bytes=None, diagn
     with locked():
         state=_reserve(stage,estimate,model_id)
         import runtime812 as rt
-        record=dict(stage=stage,model_id=model_id,retry_index=rt.ATTEMPT.get(),
+        record=dict(stage=stage,model_id=model_id,at=(state.get("starts") or [None])[-1],day=state.get("day"),retry_index=rt.ATTEMPT.get(),
                     switch='persistent_503' if rt.SWITCHED.get() else None,attempt=state['run_calls'],prompt_bytes=input_bytes,
                     reserved_tpm=estimate,actual_input=None,actual_output=None,actual_total=None)
         def report():

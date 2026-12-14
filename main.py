@@ -228,7 +228,7 @@ def google_token():
 
 def main():
     token=None
-    save('run-info.json', {'version':'8.12.2','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.12.3','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
@@ -531,7 +531,7 @@ if __name__=='__main__':
         kind=('server' if code==503 else
               'quota' if isinstance(exc,budget82.QuotaStop) or code==429 else 'hold')
         rt.mark('RETRY_WAIT' if code in (429,503) else 'HOLD')
-        save('pause.json',dict(reason=str(exc),kind=kind,next_stage=pending.get('stage')))
+        save('pause.json',dict(reason=str(exc),kind=kind,operation=rt.ACTIVE_STAGE.get(),next_stage=pending.get('stage')))
         save('delivery.json',dict(status='HOLD',reason=str(exc),blogger_write_attempted=False))
         raise SystemExit('Paused: '+str(exc)) from None
     except InvalidResponse as e:

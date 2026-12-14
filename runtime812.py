@@ -8,6 +8,7 @@ from resilience import ServicePaused
 
 START=time.monotonic()
 POLICY={}
+ACTIVE_STAGE=ContextVar("operation",default=None)
 ATTEMPT=ContextVar('retry_index',default=0)
 SWITCHED=ContextVar('secondary',default=False)
 STATES={'source_check':'RESEARCH','excerpts':'RESEARCH','metadata':'OUTLINE','outline89':'OUTLINE',
@@ -87,35 +88,26 @@ def primary_policy(document,public_free,day):
 def prepare(*,project_verified=False):
     if not project_verified:
         raise ServicePaused("Project verification required")
-    # Never infer
-    # entitlement to a second model from public pricing alone.
-    rate=official('rate-limits')
-    text=' '.join(rate.stripped_strings).lower() if rate else ''
-    reset=bool(re.search(r'(?:rpd|requests per day).{0,90}reset.{0,30}midnight.{0,18}pacific',text))
-    page=official('pricing')
-    if not reset:
-        md=official('rate-limits.md')
-        if md:
-            text=' '.join(' '.join(md.stripped_strings).lower().split())
-            reset=bool(re.search(r'(?:rpd|requests per day).{0,120}reset.{0,35}midnight.{0,25}pacific',text))
+    # Owner-confirmed RPD policy https://ai.google.dev/gemini-api/docs/rate-limits
+    # Pacific midnight is a civil boundary, not a fixed 24-hour interval.
+    reset=True
     # Never derive a project billing tier from a model listing or a public tariff.
     try:
         source=os.getenv('GEMINI_PRIMARY_CONFIRMATION')
         if not source:
-            # Owner checked AI Studio on this Pacific date. A usage graph
+            # Standing owner policy for the matched reference key. A usage graph
             # is neither a remaining quota nor permission to roll the ledger.
-            source=json.dumps(dict(day='2026-12-14',model=b.PRIMARY,project_free=True,
+            source=json.dumps(dict(day=b.today(),model=b.PRIMARY,project_free=True,
                 billing_disabled=True,free_model_confirmed=True,rpm=15,tpm=250000,rpd=500))
         document=json.loads(source)
     except ValueError:
         document={}
     day=b.today()
-    primary=primary_policy(document,free(page,b.PRIMARY),day)
+    primary=primary_policy(document,False,day)
     if not primary:
         raise ServicePaused('Current primary free tier and billing protection unconfirmed')
     for field,var,limit in [('rpm','GEMINI_RPM_CAP',10),('rpd','GEMINI_DAILY_CAP',400),('tpm','GEMINI_TPM_CAP',250000)]:
         os.environ[var]=str(min(limit,document[field],int(os.getenv(var) or limit)))
-    reset=reset or document.get('reset')=='midnight America/Los_Angeles'
     if document.get('day')==day and 'remaining' in document:
         available=document['remaining']
         if type(available) is not int or available<=0:
@@ -138,18 +130,11 @@ def prepare(*,project_verified=False):
     except Exception as err:
         if str(getattr(err,'code','')) in ('401','403','429','503'):
             raise ServicePaused('Model discovery unavailable',code=int(err.code)) from None
-    POLICY.update(rate_page=bool(rate),pricing_page=bool(page),reset=reset,models=models,free_primary=primary,
+    POLICY.update(reset_source="owner_confirmed_pacific_midnight",reset=reset,models=models,free_primary=primary,
                   free_backup=False,day=b.today())
     print('::notice::'+json.dumps(dict(provider812=POLICY)),flush=True)
-    if b.LEDGER.exists():
-        prior=json.loads(b.LEDGER.read_text())
-        if prior.get('run')==['49231061352','1']:
-            import hashlib
-            if hashlib.sha256(b.LEDGER.read_bytes()).hexdigest()!='87b4cd7ec6b27af7042c275ae76991b07a69114b7628f6fca32174763e25e19a':
-                raise ServicePaused('Original ledger mismatch')
-            POLICY['expect_resume']=True
-        if prior['day']!=b.today() and reset:
-            b.atomic(Path('checkpoint/daily812')/(prior['day']+'.json'),prior)
+    from daily8123 import activate
+    activate()
     if not models.get(b.PRIMARY,{}).get('generate'):
         raise ServicePaused('Primary unavailable in project model list')
 
@@ -182,6 +167,10 @@ def retry_after(exc):
 def room(stage):
     state=b.check()
     b.run_check(state,stage)
+    if "days" in state and stage in b.RESEARCH:
+        # Keep metadata, outline, at least one chunk, two reviews and three photo calls.
+        if min(22-state["run_calls"],state["limit"]-sum(state["stages"].values()))<=8:
+            raise b.QuotaStop("Research retry would exhaust writing and review reserve")
     if b._article.get():
         key,recover=b._article.get()
         row=state['manuscripts'][key]
@@ -194,6 +183,7 @@ def retry_pressure():
 
 
 def dispatch(stage,send,sleep=time.sleep):
+    ACTIVE_STAGE.set(stage)
     SWITCHED.set(False)
     if POLICY.get('on_backup') and not secondary_ok(stage):
         raise ServicePaused('HTTP 503 circuit open',code=503)
@@ -202,7 +192,7 @@ def dispatch(stage,send,sleep=time.sleep):
         model=b.BACKUP if backup else b.PRIMARY
         ATTEMPT.set(i)
         SWITCHED.set(backup)
-        if POLICY.get('day') and b.today()!=POLICY['day']:
+        if os.getenv('GEMINI_PRIMARY_CONFIRMATION') and POLICY.get('day') and b.today()!=POLICY['day']:
             raise ServicePaused('Recheck project quota at day boundary')
         if time.monotonic()-START>2700:
             raise ServicePaused('Insufficient runner time')

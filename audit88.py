@@ -14,7 +14,7 @@ def snapshot():
     ledger=json.loads(budget82.LEDGER.read_text())
     rows=queue87.approvals()
     counts=ledger.get('manuscripts',{})
-    return dict(day=ledger['day'],total=sum(ledger['stages'].values()),
+    return dict(day=ledger['day'],daily={k:sum(v['stages'].values()) for k,v in ledger.get('days',{}).items()},total=sum(ledger['stages'].values()),
                 ledger_sha=hashlib.sha256(budget82.LEDGER.read_bytes()).hexdigest(),
                 manuscripts=len(counts),tracked_calls=sum(r['total'] for r in counts.values()),
                 history=[r['category'] for r in rows if r['kind']=='new'][-12:],
@@ -27,6 +27,23 @@ def receipt(root, path):
             or row['run']!=os.environ['GITHUB_RUN_ID'] or row!=queue87.approvals()[-1]):
         raise ValueError('Approval or digest mismatch')
     return dict(verified_digest=row['digest'],kind=row['kind'],category=row['category'])
+
+
+def readability(root):
+    import re
+    from bs4 import BeautifulSoup
+    doc=BeautifulSoup((root/'article.html').read_text(),'html.parser')
+    for tag in doc.select('figure,script,style'):
+        tag.decompose()
+    paragraphs=doc.select('article p')
+    text=[p.get_text(' ',strip=True) for p in paragraphs]
+    lengths=[len(s.split()) for p in text for s in re.split(r'(?<=[.!?])\s+',p) if s]
+    terms=lambda t:set(re.findall('[a-z]{5,}',t.casefold()))
+    topic=terms(doc.h1.get_text()) if doc.h1 else set()
+    return dict(paragraphs=len(text),linked=sum(bool(p.select_one('a[href]')) for p in paragraphs),
+                duplicates=len(text)-len(set(text)),headings=len(doc.select('article h2')),
+                sentences=len(lengths),over35=sum(n>35 for n in lengths),
+                lead_title_overlap=len(topic & terms(' '.join(text[:2]))),title_terms=len(topic))
 
 
 def model_totals(rows):
@@ -82,6 +99,7 @@ if __name__=='__main__':
         report.update(receipt(Path('exported'),Path('verdict/approval.json')))
         from runtime812 import mark
         mark('INSPECT',digest=report['verified_digest'])
+        report['readability']=readability(Path('exported'))
         mark('APPROVE',digest=report['verified_digest'])
         mark('READY_FOR_REVIEW',digest=report['verified_digest'])
     if phase!='end':

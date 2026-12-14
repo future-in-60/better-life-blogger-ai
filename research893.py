@@ -130,6 +130,7 @@ def portfolio(candidates):
         score=(counts['verified']>=13 and counts['institutions']>=3,
                not counts.get('stalled',False),not counts.get('low_yield',False),
                counts.get('one_audit_possible',False),
+               counts.get('screen_depth',3)>=3 or counts['institutions']>=3,
                min(15,counts['verified'])+2*min(3,counts['institutions']),
                min(3,counts['institutions']),min(3,item.get('usable',0)),
                min(15,counts['pending']+counts.get('reachable',counts['remaining'])),
