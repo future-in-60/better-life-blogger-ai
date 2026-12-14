@@ -5,6 +5,7 @@ import resume82
 from budget82 import atomic,PRIMARY
 from quality import audit,history
 from checkpoint885 import SHORT_RUN
+import checkpoint811
 from integrity87 import protect
 import budget82
 from research import allowed,sufficient
@@ -25,14 +26,18 @@ def digest(value):
 
 def validate(run,state,read):
     source=read('run-info')
+    interrupted=run==checkpoint811.ORIGIN
     short=run==SHORT_RUN and source['version']=='8.10.14'
     require(run!=SHORT_RUN or short,'short source version mismatch')
-    require(str(source['run_id'])==run and (source['version'].startswith(('8.5','8.6','8.7')) or source['version']=='8.8.4' or short),'source run/version mismatch')
+    require(str(source['run_id'])==run and (source['version'].startswith(('8.5','8.6','8.7')) or source['version']=='8.8.4' or short or interrupted),'source run/version mismatch')
     selection=read('selection')
     article=read('write')
     evidence=read('evidence-checked')
     modern=short or source['version']=='8.8.4'
-    if modern:
+    if interrupted:
+        modern=True
+        article,review=checkpoint811.validate(state,read)
+    elif modern:
         from checkpoint885 import validate as import884
         article,review=import884(run,state,read)
     else:
@@ -129,7 +134,7 @@ def recover_run(run,generate):
     progress=json.loads(path.read_text()) if path.exists() else dict(key=key,stage=state['stage'],draft=article,review=review,pending=list(review.get('rejected',[])),round=0)
     require(progress['key']==key,'recovery fingerprint mismatch')
     from checkpoint885 import ORIGINS
-    if (run in ORIGINS or run==SHORT_RUN) and path.exists():
+    if (run in ORIGINS or run in (SHORT_RUN,checkpoint811.ORIGIN)) and path.exists():
         from checkpoint885 import verify_progress
         verify_progress(folder,progress)
     initial=check_resume(run,folder,progress,evidence)
@@ -160,6 +165,21 @@ def recover_run(run,generate):
             write('claim-audit',progress['mapping'])
         elif (out/'claim-audit.json').exists():
             write('claim-audit',dict(status='HOLD',blockers=['Mapping invalidated by edit'],claims=[],rejected=[]))
+    if run==checkpoint811.ORIGIN:
+        from grounded89 import bindings
+        require(os.getenv('CHECKPOINT_RUN')==run and
+                (not progress['round'] or progress['stage']=='photos'), 'No further editing round')
+        expected=bindings(article,evidence)
+        candidate=checkpoint811.finish_example(article,evidence)
+        if progress['pending']:
+            require(progress['pending']==[20] and progress['draft']==article,'Unexpected edit scope')
+            save('review')
+            budget82.revision('new-1')
+            progress.update(draft=candidate,pending=[])
+            save('mapping')
+        require(progress['draft']['body']==candidate['body'] and
+                bindings(progress['draft'],evidence)==expected,'Example recovery mismatch')
+        write('bindings89',expected)
     if run==SHORT_RUN:
         from grounded89 import bindings
         from supplement86 import supplement
@@ -228,7 +248,7 @@ def recover_run(run,generate):
                 draft,mapping=editorial86.map_claims(generate,progress['draft'],evidence,allow_partial=True)
                 if mapping['status']!='READY FOR REVIEW' or mapping['blockers'] or mapping['rejected']:
                     break
-                if run==SHORT_RUN:
+                if run in (SHORT_RUN,checkpoint811.ORIGIN):
                     require(bindings(draft,evidence)==expected and sufficient(draft['evidence_log']),
                             'Short recovery lost assigned evidence')
                 protect(progress['draft'],draft,evidence)
@@ -265,7 +285,7 @@ def recover_run(run,generate):
             save('photos')
             break
         save('review')
-        if run==SHORT_RUN or not progress['pending'] or progress['round']-start_round>=2:
+        if run in (SHORT_RUN,checkpoint811.ORIGIN) or not progress['pending'] or progress['round']-start_round>=2:
             raise ServicePaused('Independent review HOLD')
     if 'mapping' not in progress:
         require((Path('previous')/'claim-audit.json').exists(),'Missing previous claim audit')

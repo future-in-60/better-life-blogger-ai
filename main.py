@@ -123,7 +123,7 @@ def generate_uncached(prompt, stage):
                     from grounded89 import outline_schema
                     schema=outline_schema(prompt)
                 if stage=='prose89':
-                    from writing811 import prose_schema
+                    from repair886 import prose_schema
                     schema=prose_schema(prompt)
                 if stage=='repair_prose':
                     from repair886 import prose_schema
@@ -156,10 +156,7 @@ def generate_uncached(prompt, stage):
                 if 'MAX_TOKENS' in info['finish']:
                     raise ServicePaused('Truncated repair response')
             try:
-                if stage=='prose89':
-                    from writing811 import assemble
-                    raw=assemble(prompt,raw)
-                return normalize(raw, 'excerpts' if stage=='repair_support' else stage)
+                return normalize(raw, 'section811' if stage=='prose89' and prompt.startswith('Section draft 8111.') else ('excerpts' if stage=='repair_support' else stage))
             except InvalidResponse as validation_error:
                 if stage.startswith('repair_'):
                     raise ServicePaused('Invalid structured repair response') from None
@@ -212,7 +209,7 @@ def probe_review():
 
 
 def main():
-    save('run-info.json', {'version':'8.11.0','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.11.1','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()

@@ -241,8 +241,9 @@ class Offline(unittest.TestCase):
                 return dict(sections=[dict(heading=h,sources=list(range(i,i+5)))
                                      for i,h in zip((0,5,10),('What matters?','Who decides?','When to meet?'))])
             if stage=='prose89':
-                return dict({f'p{i}':(chr(97+i)*4+' ')*54 for i in range(15)},
-                            example='Imagine choosing a place to meet your friend.')
+                slots=json.loads(prompt[prompt.index('{'):])['slots']
+                return {key:('Imagine choosing a place to meet your friend.' if key=='example'
+                             else (chr(97+int(key[1:]))*4+' ')*54) for key in slots}
             if stage=='claim_audit':
                 payload=json.loads(prompt[prompt.index('{'):])
                 claims=[dict(block=int(i),source=k,claim='test') for i,row in payload['blocks'].items()

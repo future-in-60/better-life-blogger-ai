@@ -18,8 +18,8 @@ def normalize(raw, stage):
             return arr('sections',dict) and all(isinstance(x.get('heading'),str) and
                 isinstance(x.get('sources'),list) and all(type(k) is int for k in x['sources']) for x in v['sections'])
         if stage=='example89': return s('example')
-        if stage=='prose89':
-            return s('example') and all((k=='example' or re.fullmatch('p[0-9]+',k)) and s(k) for k in v)
+        if stage in ('prose89','section811'):
+            return bool(v) and (stage=='section811' or s('example')) and all((k=='example' or re.fullmatch('p[0-9]+',k)) and s(k) for k in v)
         if stage=='repair_prose':
             return bool(v) and all(re.fullmatch(r'b[0-9]+_s[0-9]+',k) and isinstance(t,str) for k,t in v.items())
         if stage=='repair_choices':

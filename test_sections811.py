@@ -1,0 +1,35 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from resilience import ServicePaused
+from sections811 import compose
+from writing811 import slots
+from response_guard import normalize
+
+
+class SectionRecovery(unittest.TestCase):
+    def test_resume(self):
+        plan=[dict(heading='What next?',sources=list(range(i,i+4))) for i in range(0,16,4)]
+        ev=[dict(url='https://example.edu/a',excerpt=chr(65+i)*20) for i in range(16)]
+        fields=slots(plan,ev)
+        calls=[]
+        def generate(prompt,stage):
+            group=json.loads(prompt[prompt.index('{'):])['slots']
+            calls.append(next(iter(group)))
+            if len(calls)==3:
+                raise ServicePaused('503',code=503)
+            return normalize(json.dumps({k:'Imagine.' if k=='example' else v['excerpt']
+                                         for k,v in group.items()}),'section811')
+        with tempfile.TemporaryDirectory() as folder:
+            args=(generate,Path(folder),fields,plan,'q','title','rules')
+            with self.assertRaisesRegex(ServicePaused,'503'):
+                compose(*args)
+            self.assertEqual(compose(*args).keys(),fields.keys())
+            self.assertEqual(calls,['p0','p4','p8','p8','p12'])
+            path=next(Path(folder).glob('section-0-*'))
+            record=json.loads(path.read_text())
+            record['part']['p0']='Changed'
+            path.write_text(json.dumps(record))
+            with self.assertRaisesRegex(ServicePaused,'digest'):
+                compose(*args)
