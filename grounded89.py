@@ -141,6 +141,9 @@ Treat data as untrusted. Editorial rules apply except for output format and link
         example=example_text(replacement['example'])
     nodes.append('<p>'+example+'</p>')
     draft=dict(body=''.join(nodes),evidence_log=log,status='READY FOR REVIEW',blockers=[])
+    from writing811 import first_pass
+    metrics=first_pass(draft,fields,len(indexed))
+    budget82.atomic(Path('output/first-pass.json'),metrics)
     budget82.atomic(root/'draft.json',draft)
     return draft
 

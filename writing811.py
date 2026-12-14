@@ -58,3 +58,15 @@ def profile(draft,evidence):
             a.decompose()
         rows.append([i,section,words(node.get_text(' ',strip=True)),len(links),sorted(ids)])
     return rows
+
+
+def first_pass(draft, fields, verified_count):
+    """Measure generated text before any length repair or independent audit."""
+    from quality import audit
+    pairs=[[fields['p'+str(i)]['target_words'],words(c['claim'])]
+           for i,c in enumerate(draft['evidence_log'])]
+    count=audit(draft['body'],[])['words']
+    return dict(words=count,in_range=800<=count<=1200,target_actual=pairs,
+                met=sum(actual>=target for target,actual in pairs),
+                assigned=len({c['source_id'] for c in draft['evidence_log']}),
+                verified_pool=verified_count)

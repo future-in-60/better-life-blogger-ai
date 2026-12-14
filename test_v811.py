@@ -157,3 +157,20 @@ class Prewrite(unittest.TestCase):
         self.assertEqual(rows[0],[0,0,37,1,[0]])
         self.assertEqual(rows[-1][3:],[0,[]])
         self.assertEqual(rows[-2][1],4)
+
+
+class InitialMeasurement(unittest.TestCase):
+    def test_measure_before_extension(self):
+        from writing811 import first_pass
+        d,ev=fixture()
+        for i,c in enumerate(d['evidence_log']):
+            c['source_id']=i
+        fields={f'p{i}':dict(target_words=37 if i<5 else 55) for i in range(15)}
+        initial=first_pass(d,fields,18)
+        updated=supplement(extend,d,ev)
+        self.assertGreaterEqual(cp.audit(updated['body'],[])['words'],800)
+        self.assertEqual(initial['words'],641)
+        self.assertFalse(initial['in_range'])
+        self.assertEqual(initial['met'],5)
+        self.assertEqual((initial['assigned'],initial['verified_pool']),(15,18))
+        self.assertNotIn('https',json.dumps(initial))

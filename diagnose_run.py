@@ -10,6 +10,8 @@ def read(name, default=None):
     path = root / (name + '.json')
     return json.loads(path.read_text()) if path.is_file() else default
 
+if read('first-pass'):
+    print('::notice::'+json.dumps(dict(initial_writing=read('first-pass'))))
 if read("write",{}).get("bound89"):
     from writing811 import profile
     print("::notice::"+json.dumps(dict(block_section_words_links_ids=profile(read("write"),read("evidence-checked",[])))))
