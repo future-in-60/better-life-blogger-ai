@@ -87,6 +87,9 @@ def hold(root):
     def read(name):
         path=root/(name+'.json')
         return json.loads(path.read_text()) if path.exists() else {}
+    from runtime812 import mark
+    if read('pause').get('kind') not in ('server','quota'):
+        mark('HOLD')
     info=read('run-info')
     # Keep failure details alongside the existing stage-specific recovery data.
     if not info or not (root/'start.json').exists():

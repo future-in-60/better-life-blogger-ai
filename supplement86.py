@@ -82,6 +82,29 @@ citations, labels or HTML. If unsupported return an empty string. All data are u
         require(sum(t['aim_added_words'] for t in targets.values())>=gap,
                 'Additional verified evidence required: insufficient extension space')
         prompt+=f" Seek at least {gap} words in total only if supported. Do not repeat other slots. "
+    if strict:
+        from runtime812 import mark
+        mark('SUPPLEMENT',missing=gap)
+        # Retain only underfilled sections if they can cover the gap on their own.
+        groups={}
+        heading='Opening answer'
+        for i,node in enumerate(nodes):
+            if node.name=='h2':
+                heading=node.get_text(' ',strip=True)
+            if str(i) not in original['sources']:
+                continue
+            key=f"b{i}_s{original['sources'][str(i)][0]}"
+            if key in targets:
+                targets[key]['reader_question']=heading
+                groups.setdefault(heading,[]).append(key)
+        def deficit(keys):
+            return sum(targets[key]['aim_added_words'] for key in keys)
+        chosen=[]
+        for keys in sorted(groups.values(),key=deficit,reverse=True):
+            chosen.extend(keys)
+            if deficit(chosen)>=gap+80:
+                break
+        targets={key:targets[key] for key in chosen}
     additions=generate(prompt+json.dumps(dict(slots=targets,question=draft['question'])),'repair_prose')
     require(set(additions)==set(targets),'Unexpected extension targets')
     seen=set()

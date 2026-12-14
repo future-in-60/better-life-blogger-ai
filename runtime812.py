@@ -31,7 +31,7 @@ def official(path):
     try:
         r=requests.get('https://ai.google.dev/gemini-api/docs/'+path+'?hl=en',timeout=12)
         r.raise_for_status()
-        if r.url.startswith('https://ai.google.dev/'):
+        if r.url.startswith(('https://ai.google.dev/','https://developers.google.com/')):
             return BeautifulSoup(r.content,'html.parser')
     except requests.RequestException:
         pass
@@ -42,10 +42,10 @@ def free(page,model):
         return False
     for h in page.select('h2,h3'):
         name=h.get_text(' ',strip=True).lower().replace('-',' ')
-        if not name.startswith(model.replace('-',' ')) or 'image' in name or 'preview' in name:
+        if name!=model.replace('-',' ') or 'image' in name or 'preview' in name:
             continue
         table=h.find_next('table')
-        if not table or table.find_previous(['h2','h3'])!=h:
+        if not table or table.find_previous('h2')!=(h if h.name=='h2' else h.find_previous('h2')):
             continue
         rows=[[c.get_text(' ',strip=True).lower() for c in tr.select('th,td')] for tr in table.select('tr')]
         if rows and len(rows[0])>1 and 'free tier' in rows[0][1]:
@@ -61,10 +61,15 @@ def prepare():
     text=' '.join(rate.stripped_strings).lower() if rate else ''
     reset=bool(re.search(r'(?:rpd|requests per day).{0,90}reset.{0,30}midnight.{0,18}pacific',text))
     page=official('pricing')
+    if not reset:
+        md=official('rate-limits.md')
+        if md:
+            text=' '.join(' '.join(md.stripped_strings).lower().split())
+            reset=bool(re.search(r'(?:rpd|requests per day).{0,120}reset.{0,35}midnight.{0,25}pacific',text))
     models={}
     try:
         with b.client() as client:
-            for m in client.models.list():
+            for m in client.models.list(config={'page_size':1000}):
                 name=(m.name or '').split('/')[-1]
                 if name in (b.PRIMARY,b.BACKUP):
                     models[name]=dict(generate='generateContent' in (m.supported_actions or []),
@@ -74,7 +79,7 @@ def prepare():
     except Exception as err:
         if str(getattr(err,'code','')) in ('401','403','429','503'):
             raise ServicePaused('Model discovery unavailable',code=int(err.code)) from None
-    POLICY.update(reset=reset,models=models,free_primary=free(page,b.PRIMARY),
+    POLICY.update(rate_page=bool(rate),pricing_page=bool(page),reset=reset,models=models,free_primary=free(page,b.PRIMARY),
                   free_backup=free(page,b.BACKUP),day=b.today())
     print('::notice::'+json.dumps(dict(provider812=POLICY)),flush=True)
     if b.LEDGER.exists():
