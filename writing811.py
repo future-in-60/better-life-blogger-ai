@@ -13,10 +13,10 @@ def weight(row):
     text=row['excerpt']
     return 30+min(30,words(text))+min(8,4*len(set(cues(text))))
 
-def slots(plan,indexed):
+def slots(plan,indexed,*,include_example=True):
     order=[(s['heading'],k) for s in plan for k in s['sources']]
     weights=[weight(indexed[k]) for _,k in order]
-    overhead=sum(words(s['heading']) for s in plan)+57
+    overhead=sum(words(s['heading']) for s in plan)+(57 if include_example else 0)
     overhead+=sum(1+words(urlsplit(indexed[k]['url']).hostname.removeprefix('www.')) for _,k in order)
     require(overhead<300,'Excessive outline overhead')
     available=1000-overhead
@@ -30,7 +30,8 @@ def slots(plan,indexed):
         fields[f'p{i}']=dict(row,source_id=k,target_words=end-last,
             focus=heading if i else 'Direct answer',qualifiers=sorted(set(cues(row['excerpt']))))
         last=end
-    fields['example']='Imagined choice only, 55 words'
+    if include_example:
+        fields['example']='Imagined choice only, 55 words'
     return fields
 
 def needs_depth(rows):

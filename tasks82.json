@@ -1814,5 +1814,106 @@
       "student presentation",
       "lectern"
     ]
+  },
+  {
+    "guide": "roommates",
+    "category": "Relationships",
+    "question": "What should roommates agree on about shared chores, guests and quiet hours before moving in?",
+    "intent": "Prepare a roommate agreement covering shared spaces, cleaning duties, guests, schedules and how to revisit expectations.",
+    "terms85": [
+      "roommate",
+      "agree",
+      "clean",
+      "chores",
+      "guest",
+      "quiet",
+      "share",
+      "expectation",
+      "noise",
+      "visitors"
+    ],
+    "photos85": [
+      "college dormitory",
+      "student housing",
+      "shared kitchen",
+      "living room",
+      "students talking",
+      "cleaning supplies"
+    ]
+  },
+  {
+    "guide": "notesmethod",
+    "category": "Personal Growth",
+    "question": "How do you turn lecture notes into review questions with the Cornell note-taking method?",
+    "intent": "Set up the cue column, record key points, write questions and use the summary for self-review.",
+    "terms85": [
+      "note",
+      "cornell",
+      "record",
+      "cue",
+      "question",
+      "summary",
+      "review",
+      "lecture",
+      "recall"
+    ],
+    "photos85": [
+      "lecture notes",
+      "notebook pencil",
+      "university lecture",
+      "writing desk",
+      "library reading",
+      "student writing"
+    ]
+  },
+  {
+    "guide": "houseplants",
+    "category": "Hobbies",
+    "question": "How can beginners tell when a houseplant needs water and let excess water drain?",
+    "intent": "Use soil moisture, pot drainage, plant type and light to decide when to water indoor plants.",
+    "terms85": [
+      "houseplant",
+      "plant",
+      "water",
+      "soil",
+      "drain",
+      "moisture",
+      "pot",
+      "indoor",
+      "root"
+    ],
+    "photos85": [
+      "houseplants",
+      "watering can",
+      "indoor plants",
+      "potted plant",
+      "plant pot",
+      "window plants"
+    ]
+  },
+  {
+    "guide": "shoppinglist",
+    "category": "Lifestyle",
+    "question": "How do you build a grocery list around food you already have to reduce household waste?",
+    "intent": "Check supplies, plan quantities, use leftovers and buy only what will be used. Avoid unsupported savings claims.",
+    "terms85": [
+      "waste",
+      "shopping",
+      "list",
+      "grocery",
+      "plan",
+      "pantry",
+      "buy",
+      "meal",
+      "leftover"
+    ],
+    "photos85": [
+      "grocery list",
+      "shopping cart",
+      "pantry",
+      "kitchen cupboard",
+      "supermarket produce",
+      "shopping basket"
+    ]
   }
 ]

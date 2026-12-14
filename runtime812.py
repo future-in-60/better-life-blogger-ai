@@ -65,8 +65,27 @@ def free(page,model):
     return False
 
 
+def primary_policy(document,public_free,day):
+    """A dated operator confirmation applies only to this project's primary key."""
+    if not isinstance(document,dict) or document.get('model')!=b.PRIMARY:
+        return False
+    from datetime import date
+    try:
+        start=date.fromisoformat(document['day'])
+        end=date.fromisoformat(document.get('valid_until',document['day']))
+        if not start<=date.fromisoformat(day)<=end:
+            return False
+    except (KeyError,TypeError,ValueError):
+        return False
+    if document.get('project_free') is not True or document.get('billing_disabled') is not True:
+        return False
+    if not public_free and document.get('free_model_confirmed') is not True:
+        return False
+    return all(type(document.get(k)) is int and document[k]>0 for k in ('rpd','rpm','tpm'))
+
+
 def prepare():
-    # The project owner previously confirmed the free primary tier. Never infer
+    # Never infer
     # entitlement to a second model from public pricing alone.
     rate=official('rate-limits')
     text=' '.join(rate.stripped_strings).lower() if rate else ''
@@ -77,6 +96,31 @@ def prepare():
         if md:
             text=' '.join(' '.join(md.stripped_strings).lower().split())
             reset=bool(re.search(r'(?:rpd|requests per day).{0,120}reset.{0,35}midnight.{0,25}pacific',text))
+    # Never derive a project billing tier from a model listing or a public tariff.
+    try:
+        source=os.getenv('GEMINI_PRIMARY_CONFIRMATION')
+        if not source:
+            record=Path(__file__).with_name('primary-confirmation.json')
+            source=record.read_text() if record.is_file() else '{}'
+        document=json.loads(source)
+    except ValueError:
+        document={}
+    day=b.today()
+    primary=primary_policy(document,free(page,b.PRIMARY),day)
+    if not primary:
+        raise ServicePaused('Current primary free tier and billing protection unconfirmed')
+    for field,var,limit in [('rpm','GEMINI_RPM_CAP',10),('rpd','GEMINI_DAILY_CAP',400),('tpm','GEMINI_TPM_CAP',250000)]:
+        os.environ[var]=str(min(limit,document[field],int(os.getenv(var) or limit)))
+    reset=reset or document.get('reset')=='midnight America/Los_Angeles'
+    if document.get('day')==day and 'remaining' in document:
+        available=document['remaining']
+        if type(available) is not int or available<=0:
+            raise b.QuotaStop('Confirmed daily quota exhausted')
+        # This absolute ceiling stays fixed across runs, even with external project usage.
+        used=document.get('ledger_at_confirmation')
+        if type(used) is not int or used<0:
+            raise b.QuotaStop('Quota baseline missing')
+        os.environ['GEMINI_DAILY_CAP']=str(min(int(os.environ['GEMINI_DAILY_CAP']),used+available))
     models={}
     try:
         with b.client() as client:
@@ -90,7 +134,7 @@ def prepare():
     except Exception as err:
         if str(getattr(err,'code','')) in ('401','403','429','503'):
             raise ServicePaused('Model discovery unavailable',code=int(err.code)) from None
-    POLICY.update(rate_page=bool(rate),pricing_page=bool(page),reset=reset,models=models,free_primary=free(page,b.PRIMARY),
+    POLICY.update(rate_page=bool(rate),pricing_page=bool(page),reset=reset,models=models,free_primary=primary,
                   free_backup=free(page,b.BACKUP),day=b.today())
     print('::notice::'+json.dumps(dict(provider812=POLICY)),flush=True)
     if b.LEDGER.exists():
@@ -104,8 +148,7 @@ def prepare():
             b.atomic(Path('checkpoint/daily812')/(prior['day']+'.json'),prior)
     if not models.get(b.PRIMARY,{}).get('generate'):
         raise ServicePaused('Primary unavailable in project model list')
-    if b.LEDGER.exists() and prior.get('outages',{}).get(b.PRIMARY) and not POLICY['free_primary']:
-        raise ServicePaused('Post-outage free tier verification unavailable')
+
 
 
 def secondary_ok(stage):
@@ -151,6 +194,8 @@ def dispatch(stage,send,sleep=time.sleep):
         model=b.BACKUP if backup else b.PRIMARY
         ATTEMPT.set(i)
         SWITCHED.set(backup)
+        if POLICY.get('day') and b.today()!=POLICY['day']:
+            raise ServicePaused('Recheck project quota at day boundary')
         if time.monotonic()-START>2700:
             raise ServicePaused('Insufficient runner time')
         try:

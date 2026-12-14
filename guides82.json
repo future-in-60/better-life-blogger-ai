@@ -1053,5 +1053,41 @@
     "https://www.pitt.edu/~groups/speaking/Site/Preparation.html",
     "https://www.mind.org.uk/information-support/types-of-mental-health-problems/anxiety-and-panic-attacks/self-care/",
     "https://www.helpguide.org/mental-health/anxiety/social-anxiety-disorder"
+  ],
+  "roommates": [
+    "https://housing.uiowa.edu/roommates",
+    "https://housing.umich.edu/roommates/",
+    "https://housing.umn.edu/residents/roommates",
+    "https://housing.osu.edu/living-on-campus/roommates/",
+    "https://housing.wisc.edu/undergraduate/roommates/",
+    "https://housing.uoregon.edu/roommates",
+    "https://www.colorado.edu/living/housing/roommates",
+    "https://housing.illinois.edu/Roommates"
+  ],
+  "notesmethod": [
+    "https://lsc.cornell.edu/how-to-study/taking-notes/cornell-note-taking-system/",
+    "https://learningcenter.unc.edu/tips-and-tools/effective-note-taking-in-class/",
+    "https://success.oregonstate.edu/learning/note-taking",
+    "https://www.usu.edu/academic-support/note_taking/",
+    "https://academicsupport.uw.edu/study-skills/taking-notes/",
+    "https://www.bucks.edu/academics/tutoring/handouts/studyskills/notetaking/cornell/"
+  ],
+  "houseplants": [
+    "https://extension.umn.edu/planting-and-growing-guides/watering-houseplants",
+    "https://extension.umd.edu/resource/watering-indoor-plants/",
+    "https://extension.psu.edu/watering-houseplants",
+    "https://yardandgarden.extension.iastate.edu/how-to/how-water-houseplants",
+    "https://extension.missouri.edu/publications/g6510",
+    "https://extension.uga.edu/publications/detail.html?number=B1318",
+    "https://hgic.clemson.edu/factsheet/indoor-plants-watering/"
+  ],
+  "shoppinglist": [
+    "https://www.epa.gov/recycle/preventing-wasted-food-home",
+    "https://www.fda.gov/food/consumers/tips-reduce-food-waste",
+    "https://www.myplate.gov/eat-healthy/healthy-eating-budget/plan-your-meals",
+    "https://www.myplate.gov/eat-healthy/healthy-eating-budget/make-grocery-list",
+    "https://www.usda.gov/foodlossandwaste/consumers",
+    "https://www.heart.org/en/healthy-living/healthy-eating/cooking-skills/shopping/healthy-food-shopping-tips",
+    "https://www.eatright.org/food/planning/food-security-and-sustainability/10-easy-ways-to-reduce-food-waste"
   ]
 }

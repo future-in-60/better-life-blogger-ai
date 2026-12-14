@@ -48,12 +48,16 @@ def remaining(q):
     run = os.getenv('GITHUB_RUN_ID','local')+'/'+os.getenv('GITHUB_RUN_ATTEMPT','1')
     total,research = state.get('runs',{}).get(run,[0,0])
     used = state.get('manuscripts',{}).get(budget.identity(q),{}).get('total',0)
-    return research, max(0,min(12-research,22-total,32-used,400-sum(state['stages'].values())))
+    return research, max(0,min(12-research,22-total,32-used,min(400,int(os.getenv('GEMINI_DAILY_CAP') or '400'))-sum(state['stages'].values())))
 
 
 # Exclude broad matches such as "time" in a page about planners. These are
 # retrieval terms only; both semantic passes must still approve each excerpt.
 FOCUS = {
+    'roommates': r'roommate|chore|clean|guest|quiet|visitor|noise|shared space',
+    'notesmethod': r'notes?|cornell|cue column|summari|recall|recite',
+    'houseplants': r'water|drain|moist|soil|dry|root rot',
+    'shoppinglist': r'grocery|list|wast|plan|pantry|leftover|buy|shop',
     'partneranxiety': r'partner|someone|loved one|listen|support (?:them|a friend)|ask (?:them|how)|reassur|pressure|their (?:choice|decision)|help (?:them|someone)',
     'bullytalk': r'bull(?:y|ied|ies)|listen|report|child tells|take .*seriously|blame',
     'speaking': r'speech|speak|presentation|rehears|audience|practise|practice',
@@ -257,7 +261,10 @@ def potential(q,pages):
     screened=sum(e.get('items',0) for e in previous
                  if e.get('stage')=='source_check' and e.get('status')=='response')
     weak=screened>=32 and not rows and not pending
-    return dict(low_yield=weak,verified=len(rows),institutions=len(orgs(rows)),remaining=len(pool),
+    useful=[x for x in reachable if metrics.practical(x['excerpt'])]
+    return dict(prior=metrics.prior_yield(previous),practical_orgs=len(orgs(useful)),
+                explainable=sum(len(x['excerpt'].split())>=15 for x in useful),
+                practical_candidates=len(useful),low_yield=weak,verified=len(rows),institutions=len(orgs(rows)),remaining=len(pool),
                 stalled=stalled,one_audit_possible=one,
                 slots=slots,verified_by_org=metrics.distribution(rows),
                 waiting_by_org=metrics.distribution(waiting),untested_by_org=metrics.distribution(untested),
@@ -332,6 +339,10 @@ def collect(q,pages,generate,log,reserve=False):
             if slots<1:
                 break
             if not pending:
+                if not rows and not pending and metrics.prior_yield(events)['audited'] and any(
+                    e.get('stage')=='source_check' and e.get('status')=='response'
+                    and e.get('items',0)>=32 and e.get('selected',2)<=1 for e in events):
+                    break
                 if metrics.stalled(events):
                     break
                 if slots<2:
@@ -405,7 +416,7 @@ def collect(q,pages,generate,log,reserve=False):
         stats = dict(targeted=budget.identity(q)[:10],reused=reused,cap=cap,
                      calls=remaining(q)[0]-start,verified=len(rows),institutions=len(orgs(rows)),
                      words=sum(len(x['excerpt'].split()) for x in rows))
-        stats.update(restored_pending=restored,distribution=metrics.distribution(rows),pages=len(pages))
+        stats.update(yield_summary=metrics.prior_yield(events),restored_pending=restored,distribution=metrics.distribution(rows),pages=len(pages))
         for record in events:
             metrics.event(dict(targeted=stats['targeted'],**record))
         log.append(stats)

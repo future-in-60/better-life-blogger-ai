@@ -110,7 +110,11 @@ def verify(root):
         require(not read('review').get('blockers') and not read('review').get('rejected'), 'Outstanding review blockers')
         require(delivery['category']==selection['category'], 'Unexpected category')
         require(article.find('p') and len(article.p.get_text(strip=True))>=40, 'Missing opening answer')
-        require(re.search(r'hypothetical',article.get_text(' ',strip=True),re.I), 'Missing labeled hypothetical example')
+        # The editor checks meaning. A fictional preference is the only
+        # uncited prose allowed in a bound draft, and must carry its label.
+        if read('write').get('bound89'):
+            from grounded89 import bindings
+            bindings(dict(read('write'),body=article.decode_contents()),verified)
     return dict(words=result['words'], photos=len(hashes), institutions=sorted({institution(e['url']) for e in cited}),
                 title=delivery['title'], evidence=len(verified), cited=len({c['excerpt'] for c in cited}))
 

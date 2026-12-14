@@ -41,4 +41,4 @@ def matching(question, evidence, rules):
 
 
 def policy(selection):
-    return Path('editorial_prompt.txt').read_text()+'\nEditorial category: '+selection['category']+'. Reader task: '+(selection.get('intent') or selection['question'])+'. Begin with a concise, standalone answer. Use descriptive heading questions, local citations and a labeled hypothetical example. Reject duplicate search intent in previous previews.'
+    return Path('editorial_prompt.txt').read_text()+'\nEditorial category: '+selection['category']+'. Reader task: '+(selection.get('intent') or selection['question'])+'. Begin with a concise, standalone answer. Use descriptive heading questions and local citations. Examples are optional. Label any fictional scenario explicitly as Hypothetical example. Never predict outcomes. Cite all advice separately. Reject duplicate search intent in previous previews.'

@@ -38,13 +38,26 @@ def anchor_pattern(term):
     return re.compile(r'\b'+re.escape(term))
 
 
+def practical(text):
+    return bool(ACTION.search(text) or DETAIL.search(text))
+
+
+def prior_yield(events):
+    responses=[e for e in events if e.get('status')=='response' and e.get('request') is not None]
+    audited=sum(e.get('items',0) for e in responses if e['stage']=='excerpts')
+    verified=sum(e.get('new',0) for e in responses if e['stage']=='excerpts')
+    return dict(completed=len(responses),audited=audited,verified=verified,
+                conversion=verified/audited if audited else None,
+                per_response=verified/len(responses) if responses else None)
+
+
 def score(text,match,anchors):
     words=text.lower()
     hits=set(match.findall(words))
     if not hits:
         return 0
     direct=sum(bool(anchor_pattern(t).search(words)) for t in anchors)
-    return len(hits)+3*direct+2*bool(ACTION.search(words))+2*bool(DETAIL.search(words))
+    return 5*bool(direct and practical(words))+len(hits)+3*direct+2*bool(ACTION.search(words))+2*bool(DETAIL.search(words))
 
 
 def distribution(rows):
@@ -111,7 +124,7 @@ def portfolio(candidates):
             continue
         item['research893']=counts
         event(dict(guide=item.get('guide'),targeted=identity(item['question'])[:10],
-                   forecast=counts,usable=item.get('usable',0)))
+                   forecast=counts,usable=item.get('usable',0),photos=len(item.get('candidates85',[]))))
         if not counts['possible']:
             continue
         score=(counts['verified']>=13 and counts['institutions']>=3,
@@ -121,7 +134,10 @@ def portfolio(candidates):
                min(3,counts['institutions']),min(3,item.get('usable',0)),
                min(15,counts['pending']+counts.get('reachable',counts['remaining'])),
                min(4,counts.get('slots',12)),bool(counts['pending']),
+               int(counts.get('practical_orgs',0)>=3),
+               not bool(re.search(r'\b(anxiety|dementia|grief|bereavement|death|mental health|illness|bullying)\b',item['question'],re.I)),
                min(4,counts['potential_orgs']),-item.get('rotation',0),
+               min(18,counts.get('explainable',0)),
                sum(min(5,n) for n in counts.get('untested_by_org',{}).values()),
                min(90,counts['remaining']),
                item.get('usable',0),len(item.get('candidates85',[])))

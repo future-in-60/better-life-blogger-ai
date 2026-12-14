@@ -154,7 +154,8 @@ def pause_model(model):
 
 def _reserve(stage, estimate, model=PRIMARY):
     rpm=min(10,int(os.getenv('GEMINI_RPM_CAP') or '10'))
-    if rpm < 1 or estimate>250000:
+    tpm=min(250000,int(os.getenv('GEMINI_TPM_CAP') or '250000'))
+    if rpm < 1 or estimate>tpm:
         raise QuotaStop('Request outside minute budget')
     while True:
         state=check()
@@ -173,7 +174,7 @@ def _reserve(stage, estimate, model=PRIMARY):
             until=max(until,recent[-1]+6.01)
         if len(recent)>=rpm:
             until=max(until,recent[-rpm]+60)
-        if sum(row[1] for row in tokens)+estimate>250000:
+        if sum(row[1] for row in tokens)+estimate>tpm:
             until=max(until,tokens[0][0]+60)
         if until<=now:
             break
