@@ -103,6 +103,6 @@ def shortlist(items,memo,category):
                 score=(min(item.get('query_matches',0),3),min(len(candidates),10),min(report['hosts'],5),report['potential'])
                 qualified.append((score,dict(item,live85=pages,candidates85=candidates,usable=len(checked))))
         atomic(Path('output/preflight.json'),reports)
-        if len(qualified)>=3:
-            break
+        # Source and photo preflight cannot see previously exhausted evidence
+        # pools. Let portfolio compare every viable task in this category.
     return [x for _,x in sorted(qualified,key=lambda pair:pair[0],reverse=True)]

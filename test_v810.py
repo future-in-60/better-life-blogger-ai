@@ -284,3 +284,13 @@ class ShortDraft(unittest.TestCase):
         self.assertEqual(bindings(extended,ev),bindings(draft,ev))
         self.assertNotIn('detail ',draft['body'])
         self.assertEqual(extended['body'].count('Practice'),15)
+
+
+class ExampleLabel(unittest.TestCase):
+    def test_label_deduplicated_without_accepting_measurements(self):
+        from grounded89 import example_text
+        self.assertEqual(example_text('Hypothetical Example: Imagine choosing a class.'),
+                         'Hypothetical example. Imagine choosing a class.')
+        for unsafe in ('Hypothetical example. Wait 10 minutes.', 'Hypothetical example: ', '<a>test</a>'):
+            with self.assertRaises(t.ServicePaused):
+                example_text(unsafe)
