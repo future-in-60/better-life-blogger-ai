@@ -837,5 +837,69 @@
     "https://health.clevelandclinic.org/benefits-of-dancing",
     "https://www.hopkinsmedicine.org/health/conditions-and-diseases/sports-injuries/common-dance-injuries-and-prevention-tips",
     "https://www.hss.edu/health-library/move-better/dance-injury-prevention"
+  ],
+  "volunteerfit": [
+    "https://www.helpguide.org/mental-health/wellbeing/volunteering-and-its-surprising-benefits",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/volunteering",
+    "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/connectedness/",
+    "https://www.mentalhealth.org.uk/explore-mental-health/publications/doing-good-does-you-good",
+    "https://health.clevelandclinic.org/benefits-of-volunteering",
+    "https://www.nia.nih.gov/health/healthy-aging/participating-activities-you-enjoy-you-age",
+    "https://www.nps.gov/getinvolved/volunteer.htm",
+    "https://www.nps.gov/subjects/volunteer/how-to-apply.htm",
+    "https://americorps.gov/serve/volunteer"
+  ],
+  "teeth": [
+    "https://www.nhs.uk/live-well/healthy-teeth-and-gums/how-to-keep-your-teeth-clean/",
+    "https://www.nidcr.nih.gov/health-info/oral-hygiene",
+    "https://www.cdc.gov/oral-health/prevention/index.html",
+    "https://www.mayoclinic.org/healthy-lifestyle/adult-health/in-depth/dental/art-20045536",
+    "https://www.nia.nih.gov/health/teeth-and-mouth/taking-care-your-teeth-and-mouth",
+    "https://www.betterhealth.vic.gov.au/health/conditionsandtreatments/teeth-care",
+    "https://health.clevelandclinic.org/how-to-brush-your-teeth",
+    "https://health.clevelandclinic.org/should-you-floss-before-or-after-brushing",
+    "https://medlineplus.gov/ency/article/001957.htm"
+  ],
+  "hearing": [
+    "https://www.nidcd.nih.gov/health/noise-induced-hearing-loss",
+    "https://www.nidcd.nih.gov/health/hearing-protectors",
+    "https://www.cdc.gov/hearing-loss/prevention/index.html",
+    "https://www.betterhealth.vic.gov.au/health/conditionsandtreatments/noise-and-hearing-loss",
+    "https://www.who.int/news-room/questions-and-answers/item/deafness-and-hearing-loss-safe-listening",
+    "https://www.who.int/health-topics/hearing-loss/safe-listening",
+    "https://health.clevelandclinic.org/how-loud-is-too-loud",
+    "https://www.nhs.uk/conditions/hearing-loss/",
+    "https://www.nia.nih.gov/health/hearing-and-hearing-loss/hearing-loss-common-problem-older-adults"
+  ],
+  "careburnout": [
+    "https://www.helpguide.org/senior-health/caregiving/caregiver-stress-and-burnout",
+    "https://www.nia.nih.gov/health/caregiving/taking-care-yourself-tips-caregivers",
+    "https://www.nia.nih.gov/health/caregiving/what-respite-care",
+    "https://www.alz.org/help-support/caregiving/caregiver-health/caregiver-stress",
+    "https://www.nhs.uk/social-care-and-support/support-and-benefits-for-carers/carer-breaks-and-respite-care/",
+    "https://www.mayoclinic.org/healthy-lifestyle/stress-management/in-depth/caregiver-stress/art-20044784",
+    "https://www.betterhealth.vic.gov.au/health/servicesandsupport/carers-looking-after-yourself",
+    "https://www.womenshealth.gov/a-z-topics/caregiver-stress",
+    "https://medlineplus.gov/caregiverhealth.html"
+  ],
+  "siblings": [
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/sibling-rivalry",
+    "https://health.clevelandclinic.org/sibling-rivalry",
+    "https://www.mottchildren.org/posts/your-child/sibling-rivalry",
+    "https://www.healthychildren.org/English/family-life/family-dynamics/Pages/Sibling-Rivalry.aspx",
+    "https://kidshealth.org/en/parents/sibling-rivalry.html",
+    "https://raisingchildren.net.au/school-age/behaviour/friends-siblings/sibling-fighting",
+    "https://raisingchildren.net.au/school-age/behaviour/friends-siblings/handling-fights",
+    "https://raisingchildren.net.au/school-age/behaviour/friends-siblings/preventing-fights"
+  ],
+  "picnic": [
+    "https://www.fda.gov/food/buy-store-serve-safe-food/handling-food-safely-while-eating-outdoors",
+    "https://www.foodsafety.gov/keep-food-safe/food-safety-by-events-and-seasons/food-safety-summer",
+    "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/handling-food-safely-road",
+    "https://www.cdc.gov/food-safety/prevention/grill-safely.html",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/food-safety-when-cooking",
+    "https://extension.umn.edu/food-safety-basics/food-safety-picnics",
+    "https://extension.psu.edu/food-safety-for-picnics",
+    "https://www.eatright.org/food/home-food-safety/safe-cooking-and-prep/picnic-food-safety-tips"
   ]
 }

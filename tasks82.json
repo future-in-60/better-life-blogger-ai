@@ -1262,5 +1262,164 @@
       "tango",
       "dance studio"
     ]
+  },
+  {
+    "guide": "volunteerfit",
+    "category": "Personal Growth",
+    "question": "How do you find a volunteer role that fits your skills and the time you can commit?",
+    "intent": "Compare organizations, ask about training, and set realistic commitments before signing up.",
+    "terms85": [
+      "volunt",
+      "organiz",
+      "community",
+      "commitment",
+      "interest",
+      "opportun",
+      "skill",
+      "time",
+      "service"
+    ],
+    "photos85": [
+      "volunteers",
+      "volunteering",
+      "food bank",
+      "community service",
+      "beach cleanup",
+      "food drive",
+      "community garden"
+    ]
+  },
+  {
+    "guide": "teeth",
+    "category": "Lifestyle",
+    "question": "Which everyday brushing and flossing habits help adults care for their teeth and gums?",
+    "intent": "Compare toothbrush and interdental options, sequence and technique. Distinguish professional guidance and avoid individualized treatment claims.",
+    "terms85": [
+      "brush",
+      "gum",
+      "floss",
+      "tooth",
+      "teeth",
+      "dental",
+      "plaque",
+      "fluoride",
+      "mouth",
+      "clean"
+    ],
+    "photos85": [
+      "toothbrush",
+      "dental floss",
+      "toothpaste",
+      "electric toothbrush",
+      "brushing teeth",
+      "toothbrushes"
+    ]
+  },
+  {
+    "guide": "hearing",
+    "category": "Hobbies",
+    "question": "How can music fans protect their hearing at concerts and when using headphones?",
+    "intent": "Choose listening levels, distance, breaks and ear protection. Preserve the stated context of any exposure limit.",
+    "terms85": [
+      "hear",
+      "ear",
+      "music",
+      "loud",
+      "listen",
+      "sound",
+      "volume",
+      "noise",
+      "exposure",
+      "headphone",
+      "protect"
+    ],
+    "photos85": [
+      "headphones",
+      "earplugs",
+      "concert audience",
+      "music concert",
+      "earphones",
+      "concert stage"
+    ]
+  },
+  {
+    "guide": "careburnout",
+    "category": "Personal Growth",
+    "question": "How can you recognize caregiver burnout and make room for respite and self-care?",
+    "intent": "Recognize strain, plan practical respite and decide when to seek professional help, without diagnosing the reader.",
+    "terms85": [
+      "caregiv",
+      "caring",
+      "respite",
+      "support",
+      "break",
+      "stress",
+      "burnout",
+      "help",
+      "time",
+      "health"
+    ],
+    "photos85": [
+      "caregiver",
+      "elderly couple",
+      "conversation",
+      "walking park",
+      "grandmother",
+      "people talking"
+    ]
+  },
+  {
+    "guide": "siblings",
+    "category": "Relationships",
+    "question": "How can parents respond to sibling rivalry and help children get along?",
+    "intent": "Distinguish routine disagreements from situations needing intervention, explain fair rules and avoid comparisons.",
+    "terms85": [
+      "sibling",
+      "rival",
+      "fight",
+      "child",
+      "brother",
+      "sister",
+      "parent",
+      "conflict",
+      "jealous",
+      "attention"
+    ],
+    "photos85": [
+      "brothers",
+      "sisters",
+      "siblings",
+      "children playing",
+      "family games",
+      "board game",
+      "family reading"
+    ]
+  },
+  {
+    "guide": "picnic",
+    "category": "Hobbies",
+    "question": "How do you pack and serve food safely at an outdoor picnic?",
+    "intent": "Plan cold storage, serving and transport. Keep jurisdiction and temperature or time conditions attached to guidance.",
+    "terms85": [
+      "picnic",
+      "cooler",
+      "food",
+      "outdoor",
+      "hot",
+      "pack",
+      "cold",
+      "ice",
+      "temperature",
+      "grill",
+      "serve"
+    ],
+    "photos85": [
+      "picnic basket",
+      "picnic table",
+      "picnic lunch",
+      "picnic blanket",
+      "cooler box",
+      "picnic park"
+    ]
   }
 ]
