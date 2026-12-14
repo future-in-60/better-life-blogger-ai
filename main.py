@@ -123,7 +123,7 @@ def generate_uncached(prompt, stage):
                     from grounded89 import outline_schema
                     schema=outline_schema(prompt)
                 if stage=='prose89':
-                    from repair886 import prose_schema
+                    from writing811 import prose_schema
                     schema=prose_schema(prompt)
                 if stage=='repair_prose':
                     from repair886 import prose_schema
@@ -156,6 +156,9 @@ def generate_uncached(prompt, stage):
                 if 'MAX_TOKENS' in info['finish']:
                     raise ServicePaused('Truncated repair response')
             try:
+                if stage=='prose89':
+                    from writing811 import assemble
+                    raw=assemble(prompt,raw)
                 return normalize(raw, 'section811' if stage=='prose89' and prompt.startswith('Section draft 8111.') else ('excerpts' if stage=='repair_support' else stage))
             except InvalidResponse as validation_error:
                 if stage.startswith('repair_'):

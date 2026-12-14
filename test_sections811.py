@@ -26,7 +26,7 @@ class SectionRecovery(unittest.TestCase):
             with self.assertRaisesRegex(ServicePaused,'503'):
                 compose(*args)
             self.assertEqual(compose(*args).keys(),fields.keys())
-            self.assertEqual(calls,['p0','p4','p8','p8','p12'])
+            self.assertEqual(calls,['p0','p8','p12','p12'])
             path=next(Path(folder).glob('section-0-*'))
             record=json.loads(path.read_text())
             record['part']['p0']='Changed'

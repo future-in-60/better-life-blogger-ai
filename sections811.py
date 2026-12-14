@@ -11,23 +11,43 @@ from editorial83 import quantities
 PREFIX='Section draft 8111. '
 
 
+def groups(plan):
+    # Join the lightest adjacent sections, preserving the original HTML order.
+    parts=[list(s['sources']) for s in plan]
+    while len(parts)>3:
+        i=min(range(len(parts)-1),key=lambda j:len(parts[j])+len(parts[j+1]))
+        parts[i:i+2]=[parts[i]+parts[i+1]]
+    return parts
+
+
 def compose(generate,root,fields,plan,question,title,rules):
     written={}
     position=0
     prior=[]
-    for n,section in enumerate(plan):
+    chunks=groups(plan)
+    if os.getenv('GITHUB_ACTIONS')=='true':
+        from repair887 import preflight
+        from budget82 import _article,identity
+        # Restoration may have already completed some of the chunks.
+        fresh=_article.get()==(identity(question),False)
+        if fresh:
+            preflight(question,dict(prose=len(chunks),claims=1,editor=1,photos=3),fresh=True)
+    for n,chunk in enumerate(chunks):
         group={}
-        for source in section['sources']:
+        for source in chunk:
             key=f'p{position}'
             require(fields[key]['source_id']==source,'Outline drift')
             group[key]=fields[key]
             position+=1
         target=sum(row['target_words'] for row in group.values())
-        if n==len(plan)-1:
+        if n==len(chunks)-1:
             group['example']=fields['example']
-        prompt=PREFIX+f"""Draft only section {n+1} of {len(plan)}. Aim for {target} English words
+        prompt=PREFIX+f"""Draft only group {n+1} of {len(chunks)}. Aim for {target} English words
 of factual prose in this section, excluding links, headings and the example. For each p key
-write a complete paragraph near target_words, typically three connected sentences.
+write a complete paragraph near target_words. Write the reader's decision in pN, a second
+sentence explaining the source's concrete detail in detail_pN, then a sentence applying the
+condition or explaining a relevant contrast in use_pN. These form ONE paragraph. Each sentence
+should do different work. The latter two fields may be empty if support is insufficient.
 Lead with the answer in p0 only. Explain a specific decision, then unpack the detail that
 makes it useful and how its limits affect the choice. Each p key has exactly one permitted
 excerpt. A planned_detail is only a hint, never evidence. Use only that excerpt. Never extrapolate, pad, invent numbers or offer promises.

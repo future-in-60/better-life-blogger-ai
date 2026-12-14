@@ -198,10 +198,10 @@ class ScopedDraft(unittest.TestCase):
         import writing811 as w
         from response_guard import InvalidResponse
         prompt=json.dumps(dict(slots=dict(p0={},p1={},example='choice')))
-        sample=dict(p0='Point.',apply_p0='Condition.',p1='Choice.',apply_p1='',example='Imagine.')
+        sample=dict(p0='Point.',detail_p0='Condition.',use_p0='',use_p1='',p1='Choice.',detail_p1='',example='Imagine.')
         self.assertEqual(json.loads(w.assemble(prompt,json.dumps(sample))),
                          dict(p0='Point. Condition.',p1='Choice.',example='Imagine.'))
-        for bad in (dict(sample,apply_p2='Unbound.'),dict(sample,apply_p1='Choice.'),
-                    dict(sample,p0=''),dict(sample,apply_p0=None)):
+        for bad in (dict(sample,detail_p2='Unbound.'),dict(sample,detail_p1='Choice.'),
+                    dict(sample,p0=''),dict(sample,detail_p0=None)):
             with self.assertRaises(InvalidResponse):
                 w.assemble(prompt,json.dumps(bad))

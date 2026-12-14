@@ -57,8 +57,6 @@ if 'blockers' in summary['final_review']:
     summary['final_review']['blockers']=[str(b)[:240] for b in summary['final_review']['blockers'][:5]]
 summary['overlap_count']=len(read('overlaps',[]))
 coverage=summary.pop('viability')
-for i in range(0,len(coverage),6):
-    print('::notice::'+json.dumps(dict(viability=coverage[i:i+6]),separators=(',',':')))
 def compact():
     return json.dumps(summary,separators=(',',':'))
 if len(compact())>3900:
@@ -79,6 +77,9 @@ if (root/'recovery-input.json').exists():
         run_calls=budget.get('run_calls'),day_total=sum(budget.get('stages',{}).values()),
         pause=summary['pause'],words=summary['words'],cited=summary['cited'],
         verified=summary['evidence'],photos=summary['photos'])))
+
+for i in range(0,len(coverage),6):
+    print('::notice::'+json.dumps(dict(viability=coverage[i:i+6]),separators=(',',':')))
 
 if sys.argv[1]=='output' and __import__('os').getenv('EDITOR_MODE') in ('AUTO','WRITE'):
     if (summary['status']=='HOLD' and read('delivery',{}).get('pending_inspect') is True

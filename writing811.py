@@ -80,7 +80,8 @@ def prose_schema(prompt):
     for key in schema['required']:
         fields[key]=dict(type='string')
         if key!='example':
-            fields['apply_'+key]=dict(type='string')
+            for prefix in ('detail_','use_'):
+                fields[prefix+key]=dict(type='string')
     return dict(type='object',properties=fields,required=list(fields),additionalProperties=False)
 
 
@@ -100,10 +101,14 @@ def assemble(prompt,raw):
         raise InvalidResponse('Prose slot mismatch')
     out={}
     for key,text in parts.items():
-        if key.startswith('apply_'):
+        if key.startswith(('detail_','use_')):
             continue
-        detail=parts.get('apply_'+key,'').strip()
-        if detail and (not text.strip() or detail.casefold() in text.casefold()):
-            raise InvalidResponse('Missing or repeated factual point')
-        out[key]=(text.strip()+' '+detail).strip()
+        sentences=[text.strip()]
+        for prefix in ('detail_','use_'):
+            detail=parts.get(prefix+key,'').strip()
+            if detail:
+                if not text.strip() or detail.casefold() in ' '.join(sentences).casefold():
+                    raise InvalidResponse('Missing or repeated factual point')
+                sentences.append(detail)
+        out[key]=' '.join(sentences)
     return json.dumps(out)
