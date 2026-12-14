@@ -302,7 +302,7 @@ class RelationshipIntents(unittest.TestCase):
         root=t.Path(__file__).parent
         tasks=json.loads((root/'tasks82.json').read_text())
         guides=json.loads((root/'guides82.json').read_text())
-        for row in tasks[-19:]:
+        for row in tasks[-24:]:
             self.assertFalse(auto82.duplicate(row['question'],[x for x in tasks if x!=row]))
             self.assertGreaterEqual(len({t.institution(u) for u in guides[row['guide']] if t.r.allowed(u)}),3)
             self.assertGreaterEqual(len(set(row['photos85'])),6)

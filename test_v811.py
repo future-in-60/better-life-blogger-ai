@@ -150,6 +150,21 @@ class Prewrite(unittest.TestCase):
         self.assertEqual(calls,[('source_check',30),('excerpts',18),('excerpts',11)])
         self.assertEqual(len(ev),16)
 
+    def test_optional_reserve_excludes_first_batch(self):
+        import targeted884 as t
+        import audit895
+        pages={url:'\n'.join('Study '+audit895.digest([url,i])+' for the course by scheduling reading and daily practice in advance.'
+                            for i in range(10)) for url in self.pages}
+        stages=[]
+        def ask(prompt,stage):
+            ids=[k for doc in audit895.payload(prompt)['documents'].values() for k in doc]
+            stages.append(stage)
+            return dict(status='READY FOR REVIEW',blockers=[],excerpts=ids[:29])
+        rows=t.collect(self.q,pages,ask,[],True)
+        self.assertEqual(stages,['source_check','excerpts','excerpts'])
+        self.assertEqual(len(rows),24)
+        self.assertEqual(len({r['excerpt'] for r in rows}),24)
+
     def test_profile(self):
         import writing811
         d,e=fixture()

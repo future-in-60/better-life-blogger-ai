@@ -1581,5 +1581,136 @@
       "handwriting",
       "desk"
     ]
+  },
+  {
+    "guide": "childgrief",
+    "category": "Relationships",
+    "question": "How do you explain a death to a child and answer their questions honestly?",
+    "intent": "Use age-appropriate language, notice different reactions and avoid confusing euphemisms. Do not give clinical advice.",
+    "terms85": [
+      "child",
+      "grief",
+      "grieving",
+      "young",
+      "death",
+      "die",
+      "dead",
+      "bereave",
+      "funeral",
+      "parent",
+      "loss"
+    ],
+    "photos85": [
+      "family reading",
+      "mother child",
+      "father child",
+      "family talking",
+      "child drawing",
+      "holding hands"
+    ]
+  },
+  {
+    "guide": "partneranxiety",
+    "category": "Relationships",
+    "question": "How can you support a partner experiencing anxiety without taking over their decisions?",
+    "intent": "Explore practical responses, how to ask what is helpful, and the distinction between support and pressure.",
+    "terms85": [
+      "anxiety",
+      "anxious",
+      "fear",
+      "help",
+      "support",
+      "friend",
+      "family",
+      "person",
+      "panic",
+      "ask",
+      "listen"
+    ],
+    "photos85": [
+      "couple talking",
+      "friends walking",
+      "conversation",
+      "couple sitting",
+      "friends talking",
+      "holding hands"
+    ]
+  },
+  {
+    "guide": "strength",
+    "category": "Hobbies",
+    "question": "How do you begin strength training with bodyweight exercises or resistance bands?",
+    "intent": "Choose equipment, learn form and plan safe progress, distinguishing population-specific guidance.",
+    "terms85": [
+      "strength",
+      "muscle",
+      "training",
+      "resistance",
+      "band",
+      "weights",
+      "repetition",
+      "exercise",
+      "lift",
+      "rest"
+    ],
+    "photos85": [
+      "resistance band",
+      "strength training",
+      "push ups",
+      "squats",
+      "dumbbells",
+      "weight training"
+    ]
+  },
+  {
+    "guide": "stretch",
+    "category": "Hobbies",
+    "question": "What is the difference between warming up and stretching before recreational exercise?",
+    "intent": "Compare preparation and cool-down steps, stretch technique and timing. Do not promise injury prevention.",
+    "terms85": [
+      "stretch",
+      "warm",
+      "exercise",
+      "muscle",
+      "activity",
+      "cool",
+      "movement",
+      "pain",
+      "flexibility"
+    ],
+    "photos85": [
+      "stretching",
+      "warm up",
+      "leg stretch",
+      "runners",
+      "exercise class",
+      "yoga mat"
+    ]
+  },
+  {
+    "guide": "fat",
+    "category": "Lifestyle",
+    "question": "Which cooking oils and everyday foods can replace saturated fat in meals?",
+    "intent": "Distinguish fat types and compare practical food swaps. Preserve conditions and product differences.",
+    "terms85": [
+      "fat",
+      "saturated",
+      "unsaturated",
+      "oils",
+      "cooking",
+      "butter",
+      "foods",
+      "replace",
+      "meat",
+      "cholesterol"
+    ],
+    "photos85": [
+      "olive oil",
+      "vegetable oil",
+      "avocado",
+      "almonds",
+      "salmon",
+      "walnuts"
+    ]
   }
 ]

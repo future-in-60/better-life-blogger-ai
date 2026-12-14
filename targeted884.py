@@ -262,7 +262,7 @@ def depth_budget(q):
     return min(22-state.get('runs',{}).get(run,[0])[0],32-used,daily-sum(state['stages'].values()))>=12
 
 
-def collect(q,pages,generate,log):
+def collect(q,pages,generate,log,reserve=False):
     depth_audited=False
     pages,keys,cached,rows,path,old,seen,pending=restore(q,pages)
     restored=len(pending)
@@ -305,8 +305,14 @@ def collect(q,pages,generate,log):
         from writing811 import needs_depth
         while True:
             if r.sufficient(rows) and len(orgs(rows))>=3:
-                # One pending audit at most, never a new crawl or source selection.
-                if depth_audited or not pending or not needs_depth(rows) or not depth_budget(q):
+                # A single supplemental pass over already downloaded material.
+                # Prefer pending IDs, never resubmit previously screened excerpts.
+                if depth_audited or not depth_budget(q):
+                    break
+                if reserve:
+                    if len(rows)>=21 or remaining(q)[1]<(1 if pending else 2):
+                        break
+                elif not pending or not needs_depth(rows):
                     break
                 depth_audited=True
             if len(rows)>=5 and len(orgs(rows))>=2:

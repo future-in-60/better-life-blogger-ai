@@ -129,7 +129,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 if not brief and item.get('live85'):
                     from targeted884 import collect
                     try:
-                        evidence=collect(q,pages,generate,log)
+                        evidence=collect(q,pages,generate,log,strict)
                     except InvalidResponse:
                         log.append(dict(reason='invalid batch response'))
                 else:

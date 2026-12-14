@@ -967,5 +967,57 @@
     "https://health.clevelandclinic.org/how-to-stop-worrying",
     "https://www.cci.health.wa.gov.au/Resources/Looking-After-Yourself/Worry-and-Rumination",
     "https://www.mentalhealth.org.uk/explore-mental-health/a-z-topics/anxiety"
+  ],
+  "childgrief": [
+    "https://www.unicef.org/parenting/child-care/how-talk-your-children-about-death-loved-one",
+    "https://www.nhs.uk/mental-health/children-and-young-adults/advice-for-parents/children-and-bereavement/",
+    "https://kidshealth.org/en/parents/death.html",
+    "https://www.helpguide.org/mental-health/grief/helping-someone-who-is-grieving",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/grief-and-children",
+    "https://childmind.org/article/helping-children-deal-grief/",
+    "https://www.healthychildren.org/English/healthy-living/emotional-wellness/Building-Resilience/Pages/How-to-Talk-to-Children-About-Death.aspx",
+    "https://www.cancer.org/cancer/end-of-life-care/grief-and-loss/grieving-process/helping-children-grieve.html"
+  ],
+  "partneranxiety": [
+    "https://www.mind.org.uk/information-support/types-of-mental-health-problems/anxiety-and-panic-attacks/for-friends-and-family/",
+    "https://www.hopkinsmedicine.org/health/conditions-and-diseases/anxiety-disorders/how-to-help-someone-with-anxiety",
+    "https://www.nhs.uk/every-mind-matters/supporting-others/helping-other-people/",
+    "https://www.betterhealth.vic.gov.au/health/conditionsandtreatments/anxiety-disorders",
+    "https://health.clevelandclinic.org/how-to-help-someone-with-anxiety",
+    "https://www.mentalhealth.org.uk/explore-mental-health/a-z-topics/anxiety",
+    "https://www.helpguide.org/mental-health/anxiety/anxiety-disorders-and-anxiety-attacks",
+    "https://www.nimh.nih.gov/health/publications/generalized-anxiety-disorder-gad"
+  ],
+  "strength": [
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/resistance-training-health-benefits",
+    "https://www.nhs.uk/live-well/exercise/strength-and-flexibility-exercises/strength-exercises/",
+    "https://www.nhs.uk/live-well/exercise/strength-and-flexibility-exercises/how-to-improve-strength-and-flexibility/",
+    "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/strength-training/art-20046670",
+    "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842",
+    "https://www.cdc.gov/physical-activity-basics/adding-adults/index.html",
+    "https://www.heart.org/en/healthy-living/fitness/fitness-basics/strength-and-resistance-training-exercise",
+    "https://www.helpguide.org/wellness/fitness/how-to-start-exercising-and-stick-to-it",
+    "https://www.health.harvard.edu/exercise-and-fitness/strength-training-6-ways-to-get-more-from-your-workout"
+  ],
+  "stretch": [
+    "https://www.nhs.uk/live-well/exercise/running-and-aerobic-exercises/how-to-warm-up-before-exercising/",
+    "https://www.nhs.uk/live-well/exercise/running-and-aerobic-exercises/how-to-stretch-after-exercising/",
+    "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/stretching/art-20047931",
+    "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/exercise/art-20045517",
+    "https://www.heart.org/en/healthy-living/fitness/fitness-basics/warm-up-cool-down",
+    "https://www.health.harvard.edu/staying-healthy/the-importance-of-stretching",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/exercise-safety",
+    "https://medlineplus.gov/ency/patientinstructions/000859.htm"
+  ],
+  "fat": [
+    "https://www.nhs.uk/live-well/eat-well/food-types/different-fats-nutrition/",
+    "https://www.nhs.uk/live-well/eat-well/how-to-eat-a-balanced-diet/eat-less-saturated-fat/",
+    "https://nutritionsource.hsph.harvard.edu/what-should-you-eat/fats-and-cholesterol/types-of-fat/",
+    "https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/fats/saturated-fats",
+    "https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/fats/healthy-cooking-oils",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/fats-and-oils",
+    "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+    "https://medlineplus.gov/ency/patientinstructions/000838.htm",
+    "https://www.helpguide.org/wellness/nutrition/choosing-healthy-fats"
   ]
 }
