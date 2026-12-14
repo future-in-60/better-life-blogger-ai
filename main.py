@@ -205,7 +205,7 @@ def probe_review():
 
 
 def main():
-    save('run-info.json', {'version':'8.10.14','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.11.0','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
@@ -381,10 +381,9 @@ def main():
                 resume82.record(brief,'review',verified,result,rules=rules)
             if (not revision and quality['words']<800 and len(issues)==1
                     and issues[0].startswith('Article below 800 words')):
-                from supplement86 import expand,extend_short_blocks
+                from supplement86 import supplement
                 budget82.revision('new-0')
-                extend=extend_short_blocks if quality['words']<600 else expand
-                expanded=extend(generate,result,verified)
+                expanded=supplement(generate,result,verified)
                 expanded['body']=editorial83.deduplicate(clean(expanded['body'],allowed))
                 result=protect(result,expanded,verified)
                 # Re-run every local gate, claim mapping and editorial review on the full draft.

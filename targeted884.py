@@ -240,7 +240,17 @@ def potential(q,pages):
                 reachable=len(reachable),potential_orgs=len(orgs(possible)),pending=len(pending),possible=feasible)
 
 
+def depth_budget(q):
+    # Keep room for metadata, outline, prose, two reviews and three image requests.
+    state=budget.read()
+    run=os.getenv('GITHUB_RUN_ID','local')+'/'+os.getenv('GITHUB_RUN_ATTEMPT','1')
+    used=state.get('manuscripts',{}).get(budget.identity(q),{}).get('total',0)
+    daily=min(400,int(os.getenv('GEMINI_DAILY_CAP') or 400))
+    return min(22-state.get('runs',{}).get(run,[0])[0],32-used,daily-sum(state['stages'].values()))>=9
+
+
 def collect(q,pages,generate,log):
+    depth_audited=False
     pages,keys,cached,rows,path,old,seen,pending=restore(q,pages)
     restored=len(pending)
     start,left = remaining(q)
@@ -279,7 +289,13 @@ def collect(q,pages,generate,log):
             events.append(record)
         return result
     try:
-        while not (r.sufficient(rows) and len(orgs(rows))>=3):
+        from writing811 import needs_depth
+        while True:
+            if r.sufficient(rows) and len(orgs(rows))>=3:
+                # One pending audit at most, never a new crawl or source selection.
+                if depth_audited or not pending or not needs_depth(rows) or not depth_budget(q):
+                    break
+                depth_audited=True
             if len(rows)>=5 and len(orgs(rows))>=2:
                 cap=left
             slots = min(cap-max(requests,remaining(q)[0]-start),remaining(q)[1])

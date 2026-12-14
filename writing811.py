@@ -1,0 +1,60 @@
+"""Allocate space, never infer support from a writing budget."""
+import re
+from urllib.parse import urlsplit
+from blocks864 import require
+
+def words(text):
+    return len(re.findall(r"\b[\w'-]+\b",text))
+
+def cues(text):
+    return re.findall(r'\b(?:unless|except|only|before|after|when|if|avoid|instead|may|should|can)\b',text.lower())
+
+def weight(row):
+    text=row['excerpt']
+    return 30+min(30,words(text))+min(8,4*len(set(cues(text))))
+
+def slots(plan,indexed):
+    order=[(s['heading'],k) for s in plan for k in s['sources']]
+    weights=[weight(indexed[k]) for _,k in order]
+    overhead=sum(words(s['heading']) for s in plan)+57
+    overhead+=sum(1+words(urlsplit(indexed[k]['url']).hostname.removeprefix('www.')) for _,k in order)
+    require(overhead<300,'Excessive outline overhead')
+    available=1000-overhead
+    fields={}
+    total=sum(weights)
+    cumulative=last=0
+    for i,((heading,k),w) in enumerate(zip(order,weights)):
+        cumulative+=w
+        end=round(available*cumulative/total)
+        row=indexed[k]
+        fields[f'p{i}']=dict(row,source_id=k,target_words=end-last,
+            focus=heading if i else 'Direct answer',qualifiers=sorted(set(cues(row['excerpt']))))
+        last=end
+    fields['example']='Imagined choice only, 55 words'
+    return fields
+
+def needs_depth(rows):
+    # Only a scheduling hint. Never count pending excerpts as support.
+    return len(rows)<18 and sum(words(e['excerpt']) for e in rows)<15*18
+
+
+def profile(draft,evidence):
+    """Count actual block lengths and local assignments without emitting manuscript text."""
+    from bs4 import BeautifulSoup
+    from editorial83 import blocks
+    index={(e['url'],e['excerpt']):i for i,e in enumerate(evidence)}
+    log=draft.get('evidence_log',[])
+    section=0
+    rows=[]
+    for i,node in enumerate(blocks(BeautifulSoup(draft['body'],'html.parser'))):
+        if node.name=='h2':
+            section+=1
+        if node.name!='p':
+            continue
+        links=[a.get('href') for a in node.find_all('a')]
+        ids={index.get((c['url'],c['excerpt']),-1) for c in log
+             if c.get('block')==i and c['url'] in links}
+        for a in node.find_all('a'):
+            a.decompose()
+        rows.append([i,section,words(node.get_text(' ',strip=True)),len(links),sorted(ids)])
+    return rows

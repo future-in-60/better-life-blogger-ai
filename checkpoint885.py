@@ -11,6 +11,10 @@ from quality import audit
 from research import dedupe, sufficient
 from source_first import institution
 
+SHORT_RUN='49199497805'
+SHORT_ORIGIN=('c3203b5e8da8f1e774029a45ecf1a788154323b5','loneliness',641,15,
+              '6d14cf6015552cf25b87457bb47e177b5aab1dd6cdc3e9d89aee86c93f718e77')
+
 # End-of-run ledger hashes from the original workflow notices, not portable reports.
 ORIGINS = {
     '49105134679': ('a05217b7c7510d6a66902e7c6d6f990e1cce7e35','birds',1059,18,
@@ -50,8 +54,8 @@ def validate_usage(run,question,read,expected):
 
 def validate(run,state,read):
     from main import clean
-    require(run in ORIGINS,'Unregistered 8.8.4 origin')
-    commit,guide,words,count,ledger = ORIGINS[run]
+    require(run in ORIGINS or run==SHORT_RUN,'Unregistered origin')
+    commit,guide,words,count,ledger = SHORT_ORIGIN if run==SHORT_RUN else ORIGINS[run]
     selection = read('selection')
     require(read('run-info')['commit']==commit and selection['guide']==guide,'Origin mismatch')
     q = selection['question']
@@ -74,7 +78,18 @@ def validate(run,state,read):
     require(hold==json.loads(Path('source86/last-hold84.json').read_text())
             and hold['delivery']['status']=='HOLD' and not hold['delivery']['blogger_write_attempted'],
             'HOLD snapshot mismatch')
-    if guide=='birds':
+    if run==SHORT_RUN:
+        from grounded89 import bindings
+        require(q=='How can you cope with loneliness and find social support after a life change?'
+                and draft.get('bound89') and len(bindings(draft,evidence)['sources'])==15
+                and len({institution(e['url']) for e in log})==4
+                and last['stage']=='repair_parts' and not last.get('error')
+                and prior==dict(total=9,recovery=0,rounds=['new-0'])
+                and hold['pause']==read('pause') and hold['pause']['reason']=='No supported extension'
+                and not hold['review'] and not state.get('review') and not state.get('findings')
+                and not draft['blockers'],'Unexpected short draft checkpoint')
+        review={}
+    elif guide=='birds':
         require(last['stage']=='claim_audit' and last.get('error')=='503'
                 and hold['pause']==read('pause') and hold['pause']['kind']=='server'
                 and not hold['review'] and not state.get('review') and not state.get('findings')

@@ -4,6 +4,7 @@ from pathlib import Path
 import resume82
 from budget82 import atomic,PRIMARY
 from quality import audit,history
+from checkpoint885 import SHORT_RUN
 from integrity87 import protect
 import budget82
 from research import allowed,sufficient
@@ -24,11 +25,13 @@ def digest(value):
 
 def validate(run,state,read):
     source=read('run-info')
-    require(str(source['run_id'])==run and (source['version'].startswith(('8.5','8.6','8.7')) or source['version']=='8.8.4'),'source run/version mismatch')
+    short=run==SHORT_RUN and source['version']=='8.10.14'
+    require(run!=SHORT_RUN or short,'short source version mismatch')
+    require(str(source['run_id'])==run and (source['version'].startswith(('8.5','8.6','8.7')) or source['version']=='8.8.4' or short),'source run/version mismatch')
     selection=read('selection')
     article=read('write')
     evidence=read('evidence-checked')
-    modern=source['version']=='8.8.4'
+    modern=short or source['version']=='8.8.4'
     if modern:
         from checkpoint885 import validate as import884
         article,review=import884(run,state,read)
@@ -126,7 +129,7 @@ def recover_run(run,generate):
     progress=json.loads(path.read_text()) if path.exists() else dict(key=key,stage=state['stage'],draft=article,review=review,pending=list(review.get('rejected',[])),round=0)
     require(progress['key']==key,'recovery fingerprint mismatch')
     from checkpoint885 import ORIGINS
-    if run in ORIGINS and path.exists():
+    if (run in ORIGINS or run==SHORT_RUN) and path.exists():
         from checkpoint885 import verify_progress
         verify_progress(folder,progress)
     initial=check_resume(run,folder,progress,evidence)
@@ -157,6 +160,36 @@ def recover_run(run,generate):
             write('claim-audit',progress['mapping'])
         elif (out/'claim-audit.json').exists():
             write('claim-audit',dict(status='HOLD',blockers=['Mapping invalidated by edit'],claims=[],rejected=[]))
+    if run==SHORT_RUN:
+        from grounded89 import bindings
+        from supplement86 import supplement
+        from repair887 import preflight
+        expected=bindings(article,evidence)
+        require(os.getenv('CHECKPOINT_RUN')==run and not progress['pending']
+                and (not progress['round'] or (progress['stage']=='photos' and progress.get('extended811'))),
+                'Short recovery requires explicit request and an unused review')
+        require(not progress.get('extension_hold'),'Additional verified evidence required')
+        require(bindings(progress['draft'],evidence)==expected,'Changed evidence assignment')
+        if progress.get('extended811'):
+            require(progress['stage'] in ('mapping','final-review','photos','review')
+                    and digest(progress['draft']['body'])==progress.get('extension_sha256'),
+                    'Changed extension checkpoint')
+        else:
+            require(progress['draft']==article,'Changed original')
+            save('review')
+            preflight(question,dict(extension=1,claim_audit=1,block_review=1,photos=3))
+            budget82.revision('extend811-'+run)
+            try:
+                proposal=supplement(generate,article,evidence)
+            except ServicePaused as exc:
+                if not getattr(exc,'code',None) and str(exc).startswith('Additional verified evidence'):
+                    progress['extension_hold']=True
+                    save('review')
+                raise
+            progress.update(draft=protect(article,proposal,evidence),extended811=True,
+                            extension_sha256=digest(proposal['body']))
+            save('mapping')
+        write('bindings89',expected)
     save(progress['stage'])
     print('::notice::Validated source '+run+' stage '+progress['stage']+' preserved='+str(len(originals)))
     start_round=progress['round']
@@ -195,6 +228,9 @@ def recover_run(run,generate):
                 draft,mapping=editorial86.map_claims(generate,progress['draft'],evidence,allow_partial=True)
                 if mapping['status']!='READY FOR REVIEW' or mapping['blockers'] or mapping['rejected']:
                     break
+                if run==SHORT_RUN:
+                    require(bindings(draft,evidence)==expected and sufficient(draft['evidence_log']),
+                            'Short recovery lost assigned evidence')
                 protect(progress['draft'],draft,evidence)
                 log=draft['evidence_log']
                 words=audit(draft['body'],log)['words']
@@ -229,7 +265,7 @@ def recover_run(run,generate):
             save('photos')
             break
         save('review')
-        if not progress['pending'] or progress['round']-start_round>=2:
+        if run==SHORT_RUN or not progress['pending'] or progress['round']-start_round>=2:
             raise ServicePaused('Independent review HOLD')
     if 'mapping' not in progress:
         require((Path('previous')/'claim-audit.json').exists(),'Missing previous claim audit')
