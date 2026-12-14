@@ -2046,5 +2046,32 @@
       "video conference",
       "writing notebook"
     ]
+  },
+  {
+    "guide": "resumetailor",
+    "category": "Personal Growth",
+    "question": "How can you tailor a resume to a job description and describe your experience clearly?",
+    "intent": "Compare requirements to actual skills and write truthful achievement statements. Do not promise hiring outcomes.",
+    "terms85": [
+      "resume",
+      "job",
+      "experience",
+      "skills",
+      "employer",
+      "position",
+      "action",
+      "verbs",
+      "accomplishments",
+      "bullet",
+      "education"
+    ],
+    "photos85": [
+      "job application",
+      "writing notebook",
+      "office desk",
+      "computer keyboard",
+      "job interview",
+      "work desk"
+    ]
   }
 ]

@@ -69,3 +69,18 @@ class Pacific(unittest.TestCase):
             t=datetime(2026,m,day,tzinfo=b.PACIFIC).timestamp()
             self.assertEqual(d.day_of(t),d.day_of(t+3600*h-1))
             self.assertNotEqual(d.day_of(t),d.day_of(t+3600*h))
+
+    def test_only_reject_quantity_slot(self):
+        from sections811 import fix_quantity
+        from resilience import ServicePaused
+        self.start()
+        fields={'p3':dict(excerpt='Practice with a friend.'),'p6':dict(excerpt='Bring a resume.')}
+        old={'p3':'Practice for 30 minutes.','p6':'Bring a resume.'}
+        def correct(prompt,stage):
+            self.assertEqual(list(json.loads(prompt[prompt.index('{'):])['slots']),['p3'])
+            return {'p3':'Practice with a friend.'}
+        out=fix_quantity(old,fields,'new',0,correct,Path('.'),'key')
+        self.assertEqual(out['p6'],old['p6'])
+        self.assertNotEqual(out['p3'],old['p3'])
+        with self.assertRaises(ServicePaused):
+            fix_quantity(old,fields,'new',0,lambda *_:{'p3':'Try 15 minutes.'},Path('.'),'key')
