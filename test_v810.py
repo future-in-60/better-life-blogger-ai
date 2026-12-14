@@ -262,3 +262,25 @@ class ResumeEvidence(unittest.TestCase):
             self.assertEqual(b._article.get(),(b.identity(q),True))
             self.assertIsNone(tr.prepare([]))
             self.assertEqual(b.read()['manuscripts'][b.identity(q)]['total'],1)
+
+
+class ShortDraft(unittest.TestCase):
+    def test_append_only_preserves_factual_blocks(self):
+        import supplement86,json
+        from grounded89 import bindings
+        ev=[dict(url=f'https://school{i%3}.edu/page',excerpt='Detail '+str(i)) for i in range(15)]
+        body=''
+        log=[]
+        for i,row in enumerate(ev):
+            if i%5==0:
+                body+='<h2>What next?</h2>'
+            original='Practice '+('a '*21)
+            body+=f"""<p>{original}<a href="{row['url']}">link</a></p>"""
+            log.append(dict(row,block=i+i//5+1,claim=original))
+        draft=dict(body=body+'<p>Hypothetical example. Imagine a choice.</p>',question='test',evidence_log=log)
+        def gen(prompt,stage):
+            return {k:'detail '+('b '*34) for k in json.loads(prompt[prompt.index('{'):])['slots']}
+        extended=supplement86.extend_short_blocks(gen,draft,ev)
+        self.assertEqual(bindings(extended,ev),bindings(draft,ev))
+        self.assertNotIn('detail ',draft['body'])
+        self.assertEqual(extended['body'].count('Practice'),15)

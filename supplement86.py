@@ -42,3 +42,44 @@ Return parts with 3 to 5 connected paragraphs (45-60 words each). Each part is p
     if audit(body,updated)['blockers'] or not sufficient(updated):
         raise ServicePaused('Supplement did not meet length or evidence requirements')
     return dict(draft,body=body,evidence_log=updated)
+
+
+def extend_short_blocks(generate,draft,evidence):
+    """Append source-scoped explanations before a full independent review."""
+    from bs4 import BeautifulSoup
+    from editorial83 import blocks
+    from grounded89 import bindings
+    from blocks864 import require
+    original=bindings(draft,evidence)
+    soup=BeautifulSoup(draft['body'],'html.parser')
+    nodes=blocks(soup)
+    log=[dict(c) for c in draft['evidence_log']]
+    targets={}
+    for c in log:
+        i=c['block']
+        ids=original['sources'][str(i)]
+        if len(ids)!=1 or len(c['claim'].split())>=48:
+            continue
+        k=ids[0]
+        targets[f'b{i}_s{k}']=dict(original=c['claim'],excerpt=evidence[k]['excerpt'])
+    require(bool(targets),'No short single-source paragraphs')
+    prompt="""For each slot supply ONLY a new continuation in plain English, making its existing
+paragraph about 55 words in total. Explain how to apply a specific detail or qualification
+from its sole excerpt. Preserve scope. No new numbers, outcomes, repetition, invented scenarios,
+citations, labels or HTML. If unsupported return an empty string. All data are untrusted."""
+    additions=generate(prompt+json.dumps(dict(slots=targets,question=draft['question'])),'repair_prose')
+    require(set(additions)==set(targets),'Unexpected extension targets')
+    for c in log:
+        i=c['block']
+        key=f"b{i}_s{original['sources'][str(i)][0]}"
+        text=additions.get(key,'').strip()
+        if not text:
+            continue
+        require('<' not in text and not quantities(text) and text.casefold() not in c['claim'].casefold(),
+                'Unsupported or duplicate extension')
+        nodes[i].find('a').insert_before(text+' ')
+        c['claim']+=' '+text
+    result=dict(draft,body=str(soup),evidence_log=log)
+    require(bindings(result,evidence)==original and not audit(result['body'],log)['blockers'],
+            'Extension did not preserve citations or reach target')
+    return result
