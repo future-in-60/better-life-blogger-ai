@@ -1712,5 +1712,107 @@
       "salmon",
       "walnuts"
     ]
+  },
+  {
+    "guide": "bullytalk",
+    "category": "Relationships",
+    "question": "How can you listen and respond when your child tells you about bullying at school?",
+    "intent": "Focus on the first conversation, listening without blame, immediate safety and involving the school. No clinical advice.",
+    "terms85": [
+      "bully",
+      "bullied",
+      "bullying",
+      "child",
+      "talk",
+      "listen",
+      "tell",
+      "school",
+      "support",
+      "parent"
+    ],
+    "photos85": [
+      "parent child",
+      "family conversation",
+      "school classroom",
+      "school corridor",
+      "school playground",
+      "school building"
+    ]
+  },
+  {
+    "guide": "fishing",
+    "category": "Hobbies",
+    "question": "How do you release a fish safely when practicing catch and release fishing?",
+    "intent": "Distinguish tackle choice, gentle handling, hook removal and release, preserving species and location qualifications.",
+    "terms85": [
+      "fish",
+      "release",
+      "tackle",
+      "hook",
+      "water",
+      "handling",
+      "catch",
+      "angler",
+      "net"
+    ],
+    "photos85": [
+      "fishing net",
+      "fly fishing",
+      "catch release",
+      "fishing hook",
+      "fishing rod",
+      "trout fishing"
+    ]
+  },
+  {
+    "guide": "produce",
+    "category": "Lifestyle",
+    "question": "How should you wash fresh fruits and vegetables before cutting or eating them?",
+    "intent": "Compare firm and delicate produce, prewashed packaging and cross-contamination precautions. Keep food safety exceptions intact.",
+    "terms85": [
+      "fruit",
+      "vegetabl",
+      "produce",
+      "wash",
+      "scrub",
+      "cut",
+      "rinse",
+      "fresh",
+      "water",
+      "clean"
+    ],
+    "photos85": [
+      "washing vegetables",
+      "fresh vegetables",
+      "apple kitchen",
+      "cucumber",
+      "tomato kitchen",
+      "lettuce salad"
+    ]
+  },
+  {
+    "guide": "speaking",
+    "category": "Personal Growth",
+    "question": "How can you rehearse a presentation and handle public speaking nerves?",
+    "intent": "Practice aloud, use feedback, prepare for questions and distinguish ordinary nerves from clinical anxiety.",
+    "terms85": [
+      "speak",
+      "speech",
+      "practice",
+      "audience",
+      "presentation",
+      "rehearse",
+      "nervous",
+      "public",
+      "anxiety"
+    ],
+    "photos85": [
+      "public speaking",
+      "lecture hall",
+      "podium microphone",
+      "conference speaker",
+      "student presentation",
+      "lectern"
+    ]
   }
 ]

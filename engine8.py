@@ -75,9 +75,9 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
         def candidates():
             from research893 import portfolio
             available=[]
-            for category in order(approvals(),os.getenv('NEW_CATEGORY')):
+            for priority_index,category in enumerate(order(approvals(),os.getenv('NEW_CATEGORY'))):
                 if ranked:
-                    available.extend(shortlist(ranked,memo,category))
+                    available.extend(dict(item,rotation=priority_index) for item in shortlist(ranked,memo,category))
             yield from portfolio(available)
         items=candidates()
     else:

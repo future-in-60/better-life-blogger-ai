@@ -40,6 +40,17 @@ def official(path):
 def free(page,model):
     if not page:
         return False
+    # Some provider documentation is served as Markdown instead of HTML.
+    if not page.select('table'):
+        text=page.get_text()
+        body=re.search(r'^##[ \t]+'+re.escape(model).replace(r'\-',r'[ -]')+r'[ \t]*$(.*?)(?=^## |\Z)',text,re.I|re.M|re.S)
+        if not body:
+            return False
+        table=body[1].split('### Batch')[0].lower()
+        rows=[[cell.strip() for cell in line.strip().strip('|').split('|')] for line in table.splitlines() if '|' in line]
+        return (any(len(row)>1 and row[1]=='free tier' for row in rows)
+                and all(any(len(row)>1 and row[0].startswith(k) and row[1]=='free of charge'
+                            for row in rows) for k in ('input','output')))
     for h in page.select('h2,h3'):
         name=h.get_text(' ',strip=True).lower().replace('-',' ')
         if name!=model.replace('-',' ') or 'image' in name or 'preview' in name:
@@ -91,17 +102,21 @@ def prepare():
             POLICY['expect_resume']=True
         if prior['day']!=b.today() and reset:
             b.atomic(Path('checkpoint/daily812')/(prior['day']+'.json'),prior)
-    if models and not models.get(b.PRIMARY,{}).get('generate'):
+    if not models.get(b.PRIMARY,{}).get('generate'):
         raise ServicePaused('Primary unavailable in project model list')
+    if b.LEDGER.exists() and prior.get('outages',{}).get(b.PRIMARY) and not POLICY['free_primary']:
+        raise ServicePaused('Post-outage free tier verification unavailable')
 
 
 def secondary_ok(stage):
     import standby83
     m=POLICY.get('models',{}).get(b.BACKUP,{})
-    if not (stage in standby83.ALLOWED and POLICY.get('free_backup') and m.get('generate')
+    if not (stage in (standby83.ALLOWED | {'outline89','prose89','block_review','claim_audit'}) and POLICY.get('free_backup') and m.get('generate')
             and m['input']>=32768 and m['output']>=8192 and standby83.passed()):
         return False
     trial=json.loads(standby83.TRIAL.read_text())
+    if stage not in trial.get('tested_stages',[]):
+        return False
     return all(trial.get(k) is True for k in ('free_standard','project_free','english','structured','editorial'))
 
 
@@ -129,7 +144,9 @@ def room(stage):
 
 def dispatch(stage,send,sleep=time.sleep):
     SWITCHED.set(False)
-    for i in range(5):
+    if POLICY.get('on_backup') and not secondary_ok(stage):
+        raise ServicePaused('HTTP 503 circuit open',code=503)
+    for i in range(4 if POLICY.get('on_backup') else 0,5):
         backup=i==4
         model=b.BACKUP if backup else b.PRIMARY
         ATTEMPT.set(i)
@@ -137,7 +154,10 @@ def dispatch(stage,send,sleep=time.sleep):
         if time.monotonic()-START>2700:
             raise ServicePaused('Insufficient runner time')
         try:
-            return send(model)
+            result=send(model)
+            if backup:
+                POLICY['on_backup']=True
+            return result
         except (ServicePaused,b.QuotaStop):
             raise
         except Exception as exc:
@@ -154,6 +174,7 @@ def dispatch(stage,send,sleep=time.sleep):
                     b.pause_model(model)
                     raise
                 mark('RETRY_WAIT',attempt=i+1,wait=round(delay),stage=stage)
+                print('::notice::'+json.dumps(dict(stage=stage,code=503,retry=i+1,seconds=round(delay))))
                 sleep(delay)
                 continue
             b.pause_model(model)

@@ -29,6 +29,35 @@ def receipt(root, path):
     return dict(verified_digest=row['digest'],kind=row['kind'],category=row['category'])
 
 
+def model_totals(rows):
+    # Transport success is distinct from a semantic or editorial approval.
+    counts={}
+    seen=set()
+    for row in rows:
+        number=row['attempt']
+        if number in seen:
+            raise ValueError('Duplicate usage record')
+        seen.add(number)
+        item=counts.setdefault(row['model_id'],dict(requests=0,responses=0,tokens=0,
+            missing_tokens=0,errors={},retries=0,retry_responses=0,fallback_calls=0))
+        item['requests']+=1
+        error=row.get('error')
+        if error:
+            item['errors'][error]=item['errors'].get(error,0)+1
+        else:
+            item['responses']+=1
+        if row.get('switch'):
+            item['fallback_calls']+=1
+        elif row.get('retry_index'):
+            item['retries']+=1
+            item['retry_responses']+=int(not error)
+        if row.get('actual_total') is None:
+            item['missing_tokens']+=1
+        else:
+            item['tokens']+=row['actual_total']
+    return counts
+
+
 if __name__=='__main__':
     phase=sys.argv[1]
     report=dict(phase=phase,**snapshot())
@@ -43,11 +72,17 @@ if __name__=='__main__':
             path=Path('output')/(name+'.jsonl')
             if path.exists():
                 rows=[json.loads(line) for line in path.read_text().splitlines()]
+                if name=='usage':
+                    totals=model_totals(rows)
+                    budget82.atomic(Path('checkpoint/models812')/(os.getenv('GITHUB_RUN_ID','local')+'-'+os.getenv('GITHUB_RUN_ATTEMPT','1')+'.json'),totals)
+                    print('::notice::'+json.dumps(dict(model_totals=totals)))
                 for i in range(0,len(rows),6):
                     print('::notice::'+json.dumps({name+'_records':rows[i:i+6]}))
     if phase=='approved':
         report.update(receipt(Path('exported'),Path('verdict/approval.json')))
         from runtime812 import mark
+        mark('INSPECT',digest=report['verified_digest'])
         mark('APPROVE',digest=report['verified_digest'])
+        mark('READY_FOR_REVIEW',digest=report['verified_digest'])
     if phase!='end':
         print('::notice::'+json.dumps(report))

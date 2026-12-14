@@ -27,7 +27,8 @@ def priorities():
     for path in ROOT.glob('*/current.json'):
         row=json.loads(path.read_text())
         if (0<=time.time()-row['created']<7*86400 and
-                (row['pending'] or row['verified'] or (not row['seen'] and not row['calls']))):
+                (row['pending'] or row['verified'] or (not row['seen'] and not row['calls'])
+                 or (row.get('events') or [{}])[-1].get('status')=='interrupted')):
             waiting.add(row['question'])
     if not db.REGISTRY.exists():
         return waiting
@@ -53,6 +54,11 @@ def remaining(q):
 # Exclude broad matches such as "time" in a page about planners. These are
 # retrieval terms only; both semantic passes must still approve each excerpt.
 FOCUS = {
+    'partneranxiety': r'partner|someone|loved one|listen|support (?:them|a friend)|ask (?:them|how)|reassur|pressure|their (?:choice|decision)|help (?:them|someone)',
+    'bullytalk': r'bull(?:y|ied|ies)|listen|report|child tells|take .*seriously|blame',
+    'speaking': r'speech|speak|presentation|rehears|audience|practise|practice',
+    'fishing': r'release|fish|hook|tackle|angler|gills',
+    'produce': r'produce|vegetable|fruit|rinse|pre.?washed|scrub',
     'breaks': r'distract|breaks?\b|focus|concentrat|interrupt|attention|notification|multitask|pomodoro|rest period',
     'outdoorwalk': r'walk|stroll|pedometer|footpath|hiking|hike|trail|outdoor',
     'goals': r'goal|habit|setback|relaps|routine|motivat|progress|barrier|obstacle|action plan',
@@ -246,7 +252,12 @@ def potential(q,pages):
     first=rows+[dict(url=u,excerpt=t) for u,t in audit_window(pending,rows).values()]
     one=bool(slots and pending and len(first)>=15 and len(orgs(first))>=3
              and sum(len(x['excerpt'].split()) for x in first)>=180)
-    return dict(verified=len(rows),institutions=len(orgs(rows)),remaining=len(pool),
+    # Interrupted batches have unknown yield. Count only completed screens.
+    previous=old.get('events',[]) if old.get('keys')==keys else []
+    screened=sum(e.get('items',0) for e in previous
+                 if e.get('stage')=='source_check' and e.get('status')=='response')
+    weak=screened>=32 and not rows and not pending
+    return dict(low_yield=weak,verified=len(rows),institutions=len(orgs(rows)),remaining=len(pool),
                 stalled=stalled,one_audit_possible=one,
                 slots=slots,verified_by_org=metrics.distribution(rows),
                 waiting_by_org=metrics.distribution(waiting),untested_by_org=metrics.distribution(untested),

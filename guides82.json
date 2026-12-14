@@ -1019,5 +1019,39 @@
     "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
     "https://medlineplus.gov/ency/patientinstructions/000838.htm",
     "https://www.helpguide.org/wellness/nutrition/choosing-healthy-fats"
+  ],
+  "bullytalk": [
+    "https://www.stopbullying.gov/prevention/how-to-talk-to-kids",
+    "https://www.stopbullying.gov/respond/support-kids-involved",
+    "https://www.unicef.org/parenting/child-care/bullying",
+    "https://kidshealth.org/en/parents/bullies.html",
+    "https://raisingchildren.net.au/school-age/behaviour/bullying/bullying-school-age-children",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/bullying",
+    "https://www.helpguide.org/relationships/bullying/dealing-with-bullying"
+  ],
+  "fishing": [
+    "https://www.nps.gov/subjects/fishing/how-to-safely-catch-and-release.htm",
+    "https://www.fisheries.noaa.gov/national/recreational-fishing/catch-and-release-fishing-best-practices",
+    "https://www.mass.gov/info-details/catch-and-release-fishing",
+    "https://www.maine.gov/ifw/fishing-boating/fishing/fishing-resources/catch-and-release.html",
+    "https://www.michigan.gov/dnr/things-to-do/fishing/catch-and-release",
+    "https://www.pa.gov/agencies/fishandboat/fishing/fishing-tips/catch-and-release.html"
+  ],
+  "produce": [
+    "https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-produce-safely",
+    "https://www.fda.gov/consumers/consumer-updates/7-tips-cleaning-fruits-vegetables",
+    "https://www.cdc.gov/food-safety/foods/fruits-and-vegetables.html",
+    "https://www.fns.usda.gov/fs/produce-safety",
+    "https://extension.umn.edu/preserving-and-preparing/washing-fresh-fruits-and-vegetables",
+    "https://extension.colostate.edu/topic-areas/nutrition-food-safety-health/guide-to-washing-fresh-produce-9-380/",
+    "https://www.eatright.org/food/home-food-safety/wash-and-separate/fruit-and-vegetable-safety"
+  ],
+  "speaking": [
+    "https://professional.dce.harvard.edu/blog/10-tips-for-improving-your-public-speaking-skills/",
+    "https://www.mayoclinic.org/diseases-conditions/specific-phobias/expert-answers/fear-of-public-speaking/faq-20058416",
+    "https://www.rochester.edu/college/speakingcenter/resources/anxiety.html",
+    "https://www.pitt.edu/~groups/speaking/Site/Preparation.html",
+    "https://www.mind.org.uk/information-support/types-of-mental-health-problems/anxiety-and-panic-attacks/self-care/",
+    "https://www.helpguide.org/mental-health/anxiety/social-anxiety-disorder"
   ]
 }

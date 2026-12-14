@@ -503,7 +503,6 @@ def main():
             from queue87 import stage
             stage(Path('output'))
         verify(Path('output'))
-        if automatic: rt.mark("READY_FOR_REVIEW")
         if not automatic:
             remember(brief,result.get('category'),title)
     if delivery=='draft':
