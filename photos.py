@@ -164,6 +164,10 @@ def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(
         (r'hurricane|storm surge', ['hurricane shutters','storm surge','hurricane evacuation','hurricane damage','hurricane preparedness','hurricane shelter','evacuation route','tropical storm','storm clouds']),
         (r'water use|water saving|leaks|water waste', ['dripping faucet','kitchen tap','water meter','shower head','faucet aerator','kitchen sink','water tap','leaking tap','bathroom sink']),
         (r'lightning|thunderstorm', ['lightning','thunderstorm','lightning bolt','storm clouds','thundercloud','lightning strike']),
+        (r'loneliness|social support|social isolation|social connections', [
+            'friends talking','support group','friends walking','people talking','friends together',
+            'conversation','friends laughing','people chatting','group discussion','talking together',
+            'friendship','counseling','friends coffee','community meeting','listening','talking']),
         (r'friend|conversation|relationship|boundaries|disagreement', ['friends talking','conversation','people talking','friends laughing','couple talking','friends walking','friends together','couple sitting','people chatting','friends coffee','talking','friendship','couple walking','discussion','conversation park']),
         (r'goal|habit|focused work|workday|priority|prioritiz', ['weekly planner','notebook','writing','journal writing','calendar','desk','handwriting','office desk','open notebook','writing notes','time management']),
         (r'flood', ['flooded road','flood warning','road closed flood','floodwaters','sandbags','flooded street','flash flood','river flooding','flood damage','flood barrier']),

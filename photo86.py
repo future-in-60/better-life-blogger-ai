@@ -19,6 +19,9 @@ def finish(draft,selection,originals,excluded,folder):
         saved=json.loads((previous/'records.json').read_text())
         if len(saved)>len(originals):
             originals=list(retained(previous,saved))
+            if selection['guide']=='loneliness':
+                # The broad location queries already ran. Prefer interactions on resume.
+                extra=[]
     def persist(records):
         previous.mkdir(parents=True,exist_ok=True)
         for m in records:
