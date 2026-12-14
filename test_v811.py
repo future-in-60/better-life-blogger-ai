@@ -165,6 +165,19 @@ class Prewrite(unittest.TestCase):
         self.assertEqual(len(rows),24)
         self.assertEqual(len({r['excerpt'] for r in rows}),24)
 
+    def test_skip_optional_pass_after_complete_checkpoint(self):
+        import targeted884 as t
+        import audit895
+        pages={url:'\n'.join('Study '+audit895.digest([url,i])+' for the course by scheduling reading and daily practice in advance.'
+                            for i in range(10)) for url in self.pages}
+        def ask(prompt,stage):
+            ids=[k for doc in audit895.payload(prompt)['documents'].values() for k in doc]
+            return dict(status='READY FOR REVIEW',blockers=[],excerpts=ids[:29])
+        rows=t.collect(self.q,pages,ask,[])
+        self.assertEqual(len(rows),18)
+        restored=t.collect(self.q,pages,self.fail,[],True)
+        self.assertEqual({r['excerpt'] for r in rows},{r['excerpt'] for r in restored})
+
     def test_profile(self):
         import writing811
         d,e=fixture()

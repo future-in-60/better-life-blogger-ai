@@ -307,7 +307,7 @@ def collect(q,pages,generate,log,reserve=False):
             if r.sufficient(rows) and len(orgs(rows))>=3:
                 # A single supplemental pass over already downloaded material.
                 # Prefer pending IDs, never resubmit previously screened excerpts.
-                if depth_audited or not depth_budget(q):
+                if depth_audited or (reused>=15 and not requests) or not depth_budget(q):
                     break
                 if reserve:
                     if len(rows)>=21 or remaining(q)[1]<(1 if pending else 2):
