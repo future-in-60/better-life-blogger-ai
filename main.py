@@ -122,7 +122,10 @@ def generate_uncached(prompt, stage):
                 if stage=='outline89':
                     from grounded89 import outline_schema
                     schema=outline_schema(prompt)
-                if stage in ('repair_prose','prose89'):
+                if stage=='prose89':
+                    from writing811 import prose_schema
+                    schema=prose_schema(prompt)
+                if stage=='repair_prose':
                     from repair886 import prose_schema
                     schema=prose_schema(prompt)
                 if stage=='repair_choices':
@@ -152,7 +155,11 @@ def generate_uncached(prompt, stage):
                 print('::notice::'+json.dumps(info))
                 if 'MAX_TOKENS' in info['finish']:
                     raise ServicePaused('Truncated repair response')
-            try: return normalize(raw, 'excerpts' if stage=='repair_support' else stage)
+            try:
+                if stage=='prose89':
+                    from writing811 import assemble
+                    raw=assemble(prompt,raw)
+                return normalize(raw, 'excerpts' if stage=='repair_support' else stage)
             except InvalidResponse as validation_error:
                 if stage.startswith('repair_'):
                     raise ServicePaused('Invalid structured repair response') from None
@@ -386,6 +393,10 @@ def main():
                 expanded=supplement(generate,result,verified)
                 expanded['body']=editorial83.deduplicate(clean(expanded['body'],allowed))
                 result=protect(result,expanded,verified)
+                # The next call may fail before map_claims returns. Persist the
+                # candidate separately from the untouched first-pass snapshot.
+                resume82.record(brief,'review',verified,result,rules=rules)
+                save('write.json',result)
                 # Re-run every local gate, claim mapping and editorial review on the full draft.
                 continue
             if not 800<=quality['words']<=1200:

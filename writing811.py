@@ -70,3 +70,40 @@ def first_pass(draft, fields, verified_count):
                 met=sum(actual>=target for target,actual in pairs),
                 assigned=len({c['source_id'] for c in draft['evidence_log']}),
                 verified_pool=verified_count)
+
+
+def prose_schema(prompt):
+    """Ask for one sourced point and an optional application in the same call."""
+    from repair886 import prose_schema as plain
+    schema=plain(prompt)
+    fields={}
+    for key in schema['required']:
+        fields[key]=dict(type='string')
+        if key!='example':
+            fields['apply_'+key]=dict(type='string')
+    return dict(type='object',properties=fields,required=list(fields),additionalProperties=False)
+
+
+def assemble(prompt,raw):
+    import json
+    from response_guard import InvalidResponse
+    def unique(rows):
+        if len(dict(rows))!=len(rows):
+            raise InvalidResponse('Duplicate prose slot')
+        return dict(rows)
+    try:
+        parts=json.loads(raw or '',object_pairs_hook=unique)
+    except (ValueError,TypeError):
+        raise InvalidResponse('Malformed prose') from None
+    if (not isinstance(parts,dict) or set(parts)!=set(prose_schema(prompt)['required'])
+            or not all(isinstance(text,str) for text in parts.values())):
+        raise InvalidResponse('Prose slot mismatch')
+    out={}
+    for key,text in parts.items():
+        if key.startswith('apply_'):
+            continue
+        detail=parts.get('apply_'+key,'').strip()
+        if detail and (not text.strip() or detail.casefold() in text.casefold()):
+            raise InvalidResponse('Missing or repeated factual point')
+        out[key]=(text.strip()+' '+detail).strip()
+    return json.dumps(out)

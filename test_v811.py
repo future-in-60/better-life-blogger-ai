@@ -191,3 +191,17 @@ class PlanCoverage(unittest.TestCase):
             with self.assertRaises(ServicePaused):
                 grounded89.evidence_plan(gen,'','q',{},offered)
             self.assertEqual(gen.call_count,2)
+
+
+class ScopedDraft(unittest.TestCase):
+    def test_join_only_matched_application(self):
+        import writing811 as w
+        from response_guard import InvalidResponse
+        prompt=json.dumps(dict(slots=dict(p0={},p1={},example='choice')))
+        sample=dict(p0='Point.',apply_p0='Condition.',p1='Choice.',apply_p1='',example='Imagine.')
+        self.assertEqual(json.loads(w.assemble(prompt,json.dumps(sample))),
+                         dict(p0='Point. Condition.',p1='Choice.',example='Imagine.'))
+        for bad in (dict(sample,apply_p2='Unbound.'),dict(sample,apply_p1='Choice.'),
+                    dict(sample,p0=''),dict(sample,apply_p0=None)):
+            with self.assertRaises(InvalidResponse):
+                w.assemble(prompt,json.dumps(bad))
