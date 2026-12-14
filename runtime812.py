@@ -1,0 +1,193 @@
+"""Bound dispatch, provider evidence and content-free transitions for AUTO."""
+import json,os,random,re,time
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+from contextvars import ContextVar
+import budget82 as b
+from resilience import ServicePaused
+
+START=time.monotonic()
+POLICY={}
+ATTEMPT=ContextVar('retry_index',default=0)
+SWITCHED=ContextVar('secondary',default=False)
+STATES={'source_check':'RESEARCH','excerpts':'RESEARCH','metadata':'OUTLINE','outline89':'OUTLINE',
+        'prose89':'WRITING','repair_prose':'SUPPLEMENT','repair_parts':'SUPPLEMENT',
+        'claim_audit':'CLAIM_AUDIT','block_review':'EDITORIAL_REVIEW','visual':'IMAGE_SELECTION',
+        'photo_plan':'IMAGE_SELECTION'}
+
+
+def mark(state,**counts):
+    if not os.getenv('GITHUB_RUN_ID'):
+        return
+    root=Path('checkpoint/transitions812')/os.environ['GITHUB_RUN_ID']/os.getenv('GITHUB_RUN_ATTEMPT','1')
+    entry=dict(state=state,at=int(time.time()),**counts)
+    b.atomic(root/f'{len(list(root.glob("*.json"))):05}.json',entry)
+    b.atomic(Path('output/state812.json'),entry)
+
+
+def official(path):
+    import requests
+    from bs4 import BeautifulSoup
+    try:
+        r=requests.get('https://ai.google.dev/gemini-api/docs/'+path+'?hl=en',timeout=12)
+        r.raise_for_status()
+        if r.url.startswith('https://ai.google.dev/'):
+            return BeautifulSoup(r.content,'html.parser')
+    except requests.RequestException:
+        pass
+
+
+def free(page,model):
+    if not page:
+        return False
+    for h in page.select('h2,h3'):
+        name=h.get_text(' ',strip=True).lower().replace('-',' ')
+        if not name.startswith(model.replace('-',' ')) or 'image' in name or 'preview' in name:
+            continue
+        table=h.find_next('table')
+        if not table or table.find_previous(['h2','h3'])!=h:
+            continue
+        rows=[[c.get_text(' ',strip=True).lower() for c in tr.select('th,td')] for tr in table.select('tr')]
+        if rows and len(rows[0])>1 and 'free tier' in rows[0][1]:
+            return all(any(len(row)>1 and row[0].startswith(k) and 'free of charge' in row[1]
+                       for row in rows) for k in ('input','output'))
+    return False
+
+
+def prepare():
+    # The project owner previously confirmed the free primary tier. Never infer
+    # entitlement to a second model from public pricing alone.
+    rate=official('rate-limits')
+    text=' '.join(rate.stripped_strings).lower() if rate else ''
+    reset=bool(re.search(r'(?:rpd|requests per day).{0,90}reset.{0,30}midnight.{0,18}pacific',text))
+    page=official('pricing')
+    models={}
+    try:
+        with b.client() as client:
+            for m in client.models.list():
+                name=(m.name or '').split('/')[-1]
+                if name in (b.PRIMARY,b.BACKUP):
+                    models[name]=dict(generate='generateContent' in (m.supported_actions or []),
+                        input=m.input_token_limit or 0,output=m.output_token_limit or 0)
+                if len(models)==2:
+                    break
+    except Exception as err:
+        if str(getattr(err,'code','')) in ('401','403','429','503'):
+            raise ServicePaused('Model discovery unavailable',code=int(err.code)) from None
+    POLICY.update(reset=reset,models=models,free_primary=free(page,b.PRIMARY),
+                  free_backup=free(page,b.BACKUP),day=b.today())
+    print('::notice::'+json.dumps(dict(provider812=POLICY)),flush=True)
+    if b.LEDGER.exists():
+        prior=json.loads(b.LEDGER.read_text())
+        if prior.get('run')==['49231061352','1']:
+            import hashlib
+            if hashlib.sha256(b.LEDGER.read_bytes()).hexdigest()!='87b4cd7ec6b27af7042c275ae76991b07a69114b7628f6fca32174763e25e19a':
+                raise ServicePaused('Original ledger mismatch')
+            POLICY['expect_resume']=True
+        if prior['day']!=b.today() and reset:
+            b.atomic(Path('checkpoint/daily812')/(prior['day']+'.json'),prior)
+    if models and not models.get(b.PRIMARY,{}).get('generate'):
+        raise ServicePaused('Primary unavailable in project model list')
+
+
+def secondary_ok(stage):
+    import standby83
+    m=POLICY.get('models',{}).get(b.BACKUP,{})
+    if not (stage in standby83.ALLOWED and POLICY.get('free_backup') and m.get('generate')
+            and m['input']>=32768 and m['output']>=8192 and standby83.passed()):
+        return False
+    trial=json.loads(standby83.TRIAL.read_text())
+    return all(trial.get(k) is True for k in ('free_standard','project_free','english','structured','editorial'))
+
+
+def retry_after(exc):
+    headers=getattr(getattr(exc,'response',None),'headers',{}) or {}
+    value=headers.get('Retry-After',headers.get('retry-after',''))
+    try:
+        return max(0,int(value))
+    except (ValueError,TypeError):
+        try:
+            return max(0,parsedate_to_datetime(value).timestamp()-time.time())
+        except (ValueError,TypeError,OverflowError,AttributeError):
+            return 0
+
+
+def room(stage):
+    state=b.check()
+    b.run_check(state,stage)
+    if b._article.get():
+        key,recover=b._article.get()
+        row=state['manuscripts'][key]
+        if row['total']>=32 or (recover and row['recovery']>=12):
+            raise b.QuotaStop('No manuscript retry budget')
+
+
+def dispatch(stage,send,sleep=time.sleep):
+    SWITCHED.set(False)
+    for i in range(5):
+        backup=i==4
+        model=b.BACKUP if backup else b.PRIMARY
+        ATTEMPT.set(i)
+        SWITCHED.set(backup)
+        if time.monotonic()-START>2700:
+            raise ServicePaused('Insufficient runner time')
+        try:
+            return send(model)
+        except (ServicePaused,b.QuotaStop):
+            raise
+        except Exception as exc:
+            code=str(getattr(exc,'code',''))
+            if code!='503':
+                if code in ('429','401','403','400'):
+                    raise ServicePaused('HTTP '+code+' stopped',code=int(code)) from None
+                raise
+            delay=max(retry_after(exc),30*2**i)+random.uniform(0.2,3)
+            if i<3 and POLICY.get('free_primary') and time.monotonic()-START+delay<2700:
+                try:
+                    room(stage)
+                except b.QuotaStop:
+                    b.pause_model(model)
+                    raise
+                mark('RETRY_WAIT',attempt=i+1,wait=round(delay),stage=stage)
+                sleep(delay)
+                continue
+            b.pause_model(model)
+            if i==3 and secondary_ok(stage) and retry_after(exc)==0:
+                room(stage)
+                continue
+            raise ServicePaused('HTTP 503 circuit open',code=503) from None
+
+
+def resume_outline(question,indexed,rules):
+    from checkpoint885 import fingerprint
+    if b._article.get()!=(b.identity(question),True):
+        return
+    base=Path('checkpoint/new89')/b.identity(question)
+    folders=[d for d in base.glob('*') if list(d.glob('section-*.json'))]
+    if not folders and not POLICY.get('expect_resume'):
+        return
+    if len(folders)!=1:
+        raise ServicePaused('HOLD ambiguous section origin')
+    root=folders[0]
+    outline=json.loads((root/'outline.json').read_text())
+    plan=outline['plan']
+    # The legacy writer stored metadata under the old prompt digest, not its title.
+    for path in Path('checkpoint').glob('?'*64+'.json'):
+        try:
+            value=json.loads(path.read_text())
+        except ValueError:
+            continue
+        if not isinstance(value,dict) or not value.get('title'):
+            continue
+        if fingerprint([plan,indexed,value,rules])==root.name:
+            POLICY['resume_root']=root
+            return value,plan
+    raise ServicePaused('HOLD missing metadata or changed source order')
+
+
+def unframe(raw):
+    if isinstance(raw,str):
+        match=re.fullmatch(r'\s*```(?:json)?\s*(\{.*\})\s*```\s*',raw,re.S|re.I)
+        if match:
+            return match[1]
+    return raw

@@ -15,7 +15,7 @@ def eligible(state,detail):
         return False
     if (detail.get('question')!=q or detail.get('stage')!='writing' or
             pause.get('kind')!='server' or pause.get('next_stage')!='writing'
-            or pause.get('reason')!='HTTP 503 paused without retry'
+            or pause.get('reason') not in ('HTTP 503 paused without retry','HTTP 503 circuit open')
             or any(detail.get(k) for k in ('review','blockers','error'))):
         return False
     origin=detail.get('run',{}).get('run_id')

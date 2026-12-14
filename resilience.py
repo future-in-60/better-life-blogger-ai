@@ -80,6 +80,9 @@ def cached(stage,prompt,model,call):
         except (OSError,ValueError,AttributeError):
             pass
     value=call()
+    from runtime812 import SWITCHED
+    if SWITCHED.get():
+        return value
     if value.get('status','READY FOR REVIEW')!='READY FOR REVIEW' or value.get('blockers'):
         return value
     p.parent.mkdir(exist_ok=True)

@@ -109,6 +109,7 @@ if __name__=='__main__':
         import os
         from queue87 import digest
         print('::notice::'+json.dumps(inspect_result(Path('exported'))))
+        print('::notice::'+json.dumps(dict(state='INSPECT',digest=digest(Path('exported')))))
         if os.getenv('GITHUB_OUTPUT'):
             with open(os.environ['GITHUB_OUTPUT'],'a') as f:
                 print('digest='+digest(Path('exported')),file=f)

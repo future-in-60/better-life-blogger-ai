@@ -43,6 +43,10 @@ def read():
                 # The portable artifact omits the rolling window. Recover it from
                 # dispatch timestamps and token reservations before changing runs.
                 state['recent']=sorted(set(state.get('starts',[])) | {r[0] for r in state.get('tokens',[])})
+            if os.getenv('GITHUB_ACTIONS')=='true' and state['day']!=day:
+                from runtime812 import POLICY
+                if not POLICY.get('reset') or state['day']>day:
+                    return state
             if state['day'] == day:
                 return state
         except (ValueError, KeyError, TypeError) as e:
@@ -205,7 +209,9 @@ def invoke(stage, func, *, estimate=0, model_id=PRIMARY, input_bytes=None, diagn
     from resilience import quota_kind
     with locked():
         state=_reserve(stage,estimate,model_id)
-        record=dict(stage=stage,attempt=state['run_calls'],prompt_bytes=input_bytes,
+        import runtime812 as rt
+        record=dict(stage=stage,model_id=model_id,retry_index=rt.ATTEMPT.get(),
+                    switch='persistent_503' if rt.SWITCHED.get() else None,attempt=state['run_calls'],prompt_bytes=input_bytes,
                     reserved_tpm=estimate,actual_input=None,actual_output=None,actual_total=None)
         def report():
             if diagnostics:

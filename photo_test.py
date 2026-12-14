@@ -30,7 +30,10 @@ def request_batch(items, title):
         if event['code']==503 and not event['retry']:
             budget82.pause_model(budget82.PRIMARY)
         print('::notice::visual '+json.dumps(event))
-    response=retry(lambda:budget82.invoke('visual',send,estimate=4096*(1+len(items))),report)
+    import runtime812 as rt
+    def attempt(model):
+        return budget82.invoke('visual',send,model_id=model,estimate=4096*(1+len(items)))
+    response=rt.dispatch('visual',attempt) if rt.POLICY else retry(lambda:attempt(budget82.PRIMARY),report)
     ids=json.loads(response.text or '{}').get('approved')
     if not isinstance(ids,list) or not all(type(i) is int and 0<=i<len(items) for i in ids):
         raise ValueError('Malformed visual review')

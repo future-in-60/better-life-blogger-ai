@@ -47,5 +47,7 @@ if __name__=='__main__':
                     print('::notice::'+json.dumps({name+'_records':rows[i:i+6]}))
     if phase=='approved':
         report.update(receipt(Path('exported'),Path('verdict/approval.json')))
+        from runtime812 import mark
+        mark('APPROVE',digest=report['verified_digest'])
     if phase!='end':
         print('::notice::'+json.dumps(report))

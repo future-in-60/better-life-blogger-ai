@@ -1,4 +1,5 @@
 import audit895
+import runtime812 as rt
 import os, json, re, html, time, datetime, urllib.parse, xml.etree.ElementTree as ET
 from zoneinfo import ZoneInfo
 import requests
@@ -57,12 +58,15 @@ def generate(prompt, stage):
     if stage in ('repair_plan','repair_blocks','repair_choices','repair_prose','repair_support'):
         return generate_uncached(prompt,stage)
     from resilience import cached
+    rt.SWITCHED.set(False)
     value = cached(stage,prompt,os.getenv("GEMINI_MODEL","gemini-3.5-flash-lite"),lambda: generate_uncached(prompt,stage))
 
     if stage in ('excerpts','source_check') and prompt.startswith(audit895.VERDICT_PREFIX):
         audit895.validate(prompt,value)
     elif stage=='excerpts' and prompt.startswith('Research 893.'):
         audit895.validate(prompt,value)
+    if rt.POLICY:
+        rt.mark(rt.STATES.get(stage,'WRITING'),step=stage)
     return value
 
 from collections import Counter
@@ -135,8 +139,8 @@ def generate_uncached(prompt, stage):
                     config=types.GenerateContentConfig(response_mime_type='application/json',
                         max_output_tokens=1024 if stage=="repair_parts" else (2048 if stage in ("source_check","excerpts") else 8192),temperature=.4,
                         **({'response_json_schema':schema} if schema else {})))
-            result=retry(lambda:send(budget82.PRIMARY), record,
-                         fallback=lambda:standby83.fallback(stage,send))
+            result=rt.dispatch(stage,send) if rt.POLICY else retry(
+                lambda:send(budget82.PRIMARY),record,fallback=lambda:standby83.fallback(stage,send))
             if stage in ('source_check','excerpts') and prompt.startswith(audit895.VERDICT_PREFIX):
                 decision=audit895.verdicts(prompt,result)
                 if stage=='source_check':
@@ -146,7 +150,7 @@ def generate_uncached(prompt, stage):
                 audit895.validate_raw(prompt,result)
             if stage=='outline89':
                 from grounded89 import outline_result
-                return outline_result(prompt,result.text)
+                return outline_result(prompt,rt.unframe(result.text))
             raw=result.text
             if stage in ('repair_blocks','repair_prose'):
                 from repair887 import diagnostics
@@ -158,7 +162,7 @@ def generate_uncached(prompt, stage):
             try:
                 if stage=='prose89':
                     from writing811 import assemble
-                    raw=assemble(prompt,raw)
+                    raw=assemble(prompt,rt.unframe(raw))
                 return normalize(raw, 'section811' if stage=='prose89' and prompt.startswith('Section draft 8111.') else ('excerpts' if stage=='repair_support' else stage))
             except InvalidResponse as validation_error:
                 if stage.startswith('repair_'):
@@ -219,7 +223,7 @@ def probe_review():
 
 
 def main():
-    save('run-info.json', {'version':'8.11.1','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.12.0','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
@@ -229,6 +233,8 @@ def main():
         if delivery!='preview' or os.getenv('ARTICLE_BRIEF','').strip():
             save('delivery.json',dict(status='HOLD',reason='AUTO requires preview and automatic selection',blogger_write_attempted=False))
             return
+        if os.getenv('GITHUB_ACTIONS')=='true':
+            rt.prepare()
         with budget82.locked():
             budget82.check_service(budget82.check(),budget82.PRIMARY)
     if os.getenv('CHECKPOINT_RUN'):
@@ -284,6 +290,8 @@ def main():
         from interrupted810 import prepare
         from quality import history
         interrupted=prepare(existing+history())
+        if rt.POLICY.get('expect_resume') and not interrupted:
+            raise ServicePaused('HOLD unmatched interrupted writing checkpoint')
         start=begin()
         if interrupted:
             start.update(pending=interrupted[0],stage='writing',transport_resume=True)
@@ -483,6 +491,7 @@ def main():
         return
     save('article.html',body)
     if delivery=='preview':
+        rt.mark('HTML_BUILD')
         save('article.html', '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+html.escape(title)+'</title><meta name="description" content="'+html.escape(desc)+'"></head><body><article><h1>'+html.escape(title)+'</h1>'+body+'</article></body></html>')
         if automatic:
             result['category']=selected['category']
@@ -494,6 +503,7 @@ def main():
             from queue87 import stage
             stage(Path('output'))
         verify(Path('output'))
+        if automatic: rt.mark("READY_FOR_REVIEW")
         if not automatic:
             remember(brief,result.get('category'),title)
     if delivery=='draft':
@@ -512,6 +522,7 @@ if __name__=='__main__':
         code=getattr(exc,'code',None)
         kind=('server' if code==503 else
               'quota' if isinstance(exc,budget82.QuotaStop) or code==429 else 'hold')
+        rt.mark('RETRY_WAIT' if code in (429,503) else 'HOLD')
         save('pause.json',dict(reason=str(exc),kind=kind,next_stage=pending.get('stage')))
         save('delivery.json',dict(status='HOLD',reason=str(exc),blogger_write_attempted=False))
         raise SystemExit('Paused: '+str(exc)) from None
