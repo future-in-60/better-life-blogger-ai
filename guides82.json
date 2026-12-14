@@ -901,5 +901,71 @@
     "https://extension.umn.edu/food-safety-basics/food-safety-picnics",
     "https://extension.psu.edu/food-safety-for-picnics",
     "https://www.eatright.org/food/home-food-safety/safe-cooking-and-prep/picnic-food-safety-tips"
+  ],
+  "hearingtalk": [
+    "https://www.nia.nih.gov/health/hearing-and-hearing-loss/hearing-loss-common-problem-older-adults",
+    "https://www.nidcd.nih.gov/health/age-related-hearing-loss",
+    "https://www.nidcd.nih.gov/health/assistive-devices-people-hearing-voice-speech-or-language-disorders",
+    "https://www.nhs.uk/conditions/hearing-loss/",
+    "https://www.betterhealth.vic.gov.au/health/conditionsandtreatments/hearing-loss-communication-in-the-workplace",
+    "https://www.betterhealth.vic.gov.au/health/conditionsandtreatments/hearing-loss-communication-tips",
+    "https://www.helpguide.org/aging/healthy-aging/hearing-loss-and-hearing-aids",
+    "https://www.ucsfhealth.org/education/communicating-with-people-with-hearing-loss",
+    "https://www.hearinglink.org/living/partners-family-friends/communicating-with-people-with-hearing-loss/",
+    "https://rnid.org.uk/information-and-support/communication-tips/"
+  ],
+  "petloss": [
+    "https://www.helpguide.org/mental-health/grief/coping-with-losing-a-pet",
+    "https://health.clevelandclinic.org/grieving-the-loss-of-a-pet",
+    "https://www.vet.cornell.edu/impact/community-impact/pet-loss-support-hotline",
+    "https://vet.osu.edu/honoring-bond",
+    "https://www.avma.org/resources-tools/pet-owners/petcare/coping-loss-pet",
+    "https://www.bluecross.org.uk/advice/pet-loss-support",
+    "https://www.bluecross.org.uk/advice/pet-loss-support/children-and-pet-loss",
+    "https://www.apa.org/topics/grief/coping-death-pet",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/pets-and-people"
+  ],
+  "parentteen": [
+    "https://www.nhs.uk/mental-health/children-and-young-adults/advice-for-parents/talking-to-your-teenager/",
+    "https://www.cdc.gov/parenting-teens/communication/index.html",
+    "https://www.cdc.gov/parenting-teens/communication/talk-to-your-teen.html",
+    "https://www.helpguide.org/family/parenting/helping-a-teenager-with-depression",
+    "https://www.helpguide.org/family/parenting/helping-a-troubled-teen",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/teenagers-and-communication",
+    "https://www.unicef.org/parenting/child-care/11-tips-communicating-your-teen",
+    "https://raisingchildren.net.au/pre-teens/communicating-relationships/family-relationships/staying-connected",
+    "https://childmind.org/article/tips-communicating-with-teen/",
+    "https://kidshealth.org/en/parents/comm-teens.html"
+  ],
+  "salt": [
+    "https://www.cdc.gov/salt/reduce-sodium/index.html",
+    "https://www.cdc.gov/salt/about/index.html",
+    "https://www.nhs.uk/live-well/eat-well/food-types/salt-in-your-diet/",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/salt",
+    "https://nutritionsource.hsph.harvard.edu/salt-and-sodium/",
+    "https://www.who.int/news-room/fact-sheets/detail/salt-reduction",
+    "https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/sodium/how-to-reduce-sodium",
+    "https://www.fda.gov/food/nutrition-education-resources-materials/sodium-your-diet",
+    "https://medlineplus.gov/ency/patientinstructions/000109.htm"
+  ],
+  "caffeine": [
+    "https://www.fda.gov/food/food-additives-petitions/spilling-beans-how-much-caffeine-too-much",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/caffeine",
+    "https://medlineplus.gov/caffeine.html",
+    "https://nutritionsource.hsph.harvard.edu/caffeine/",
+    "https://www.mayoclinic.org/healthy-lifestyle/nutrition-and-healthy-eating/in-depth/caffeine/art-20045678",
+    "https://health.clevelandclinic.org/how-to-quit-caffeine",
+    "https://health.clevelandclinic.org/how-much-caffeine-is-too-much",
+    "https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/water-drinks-nutrition/"
+  ],
+  "worry": [
+    "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/tackling-your-worries/",
+    "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/problem-solving/",
+    "https://www.helpguide.org/mental-health/anxiety/how-to-stop-worrying",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/worrying",
+    "https://www.mind.org.uk/information-support/types-of-mental-health-problems/anxiety-and-panic-attacks/self-care/",
+    "https://health.clevelandclinic.org/how-to-stop-worrying",
+    "https://www.cci.health.wa.gov.au/Resources/Looking-After-Yourself/Worry-and-Rumination",
+    "https://www.mentalhealth.org.uk/explore-mental-health/a-z-topics/anxiety"
   ]
 }

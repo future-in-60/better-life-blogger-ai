@@ -55,8 +55,10 @@ class PointPlan(unittest.TestCase):
         data.update({'source_'+str(i):g.SECTIONS[i%4] for i in range(6)})
         data.update({'point_'+str(i):'an independent point' for i in range(6)})
         data.update(opening_source='source_0',source_5='omit')
-        with self.assertRaises(ServicePaused):
-            g.outline_result(prompt,json.dumps(data))
-        data['point_5']='exclude: duplicate'
+        out=g.outline_result(prompt,json.dumps(data))
+        self.assertNotIn(5,[i for s in out['sections'] for i in s['sources']])
+        data.update(point_5='exclude: duplicate',source_5='second')
+        out=g.outline_result(prompt,json.dumps(data))
+        self.assertNotIn(5,[i for s in out['sections'] for i in s['sources']])
         out=g.outline_result(prompt,json.dumps(data))
         self.assertEqual(out['sections'][0]['points']['0'],'an independent point')

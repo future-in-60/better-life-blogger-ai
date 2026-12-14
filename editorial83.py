@@ -4,7 +4,7 @@ import json
 from difflib import SequenceMatcher
 from bs4 import BeautifulSoup
 
-SENSITIVE=re.compile(r'\b(?:health|teeth|dental|hearing|picnic|burnout|dementia|grief|grieving|hydrated|breathing|danc[a-z]*|medical|exercise|fitness|sleep|nutrition|food|refrigerat\w*|illness|medication|disease|safety|loneliness|dating|yoga|mindfulness|sunscreen|swim\w*|stress|mental health|fiber|fibre|emergency|extreme heat|pregnan\w*|mental|anxiety|diet|allerg\w*|injur\w*|diabet\w*)\b',re.I)
+SENSITIVE=re.compile(r'\b(?:health|sodium|salt|caffeine|worry|teeth|dental|hearing|picnic|burnout|dementia|grief|grieving|hydrated|breathing|danc[a-z]*|medical|exercise|fitness|sleep|nutrition|food|refrigerat\w*|illness|medication|disease|safety|loneliness|dating|yoga|mindfulness|sunscreen|swim\w*|stress|mental health|fiber|fibre|emergency|extreme heat|pregnan\w*|mental|anxiety|diet|allerg\w*|injur\w*|diabet\w*)\b',re.I)
 TAGS=['h2','h3','p','li','tr']
 
 

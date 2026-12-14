@@ -69,11 +69,17 @@ def outline_result(prompt,text):
                 value=data[key]
                 require(isinstance(value,str) and value.strip(),'Missing evidence decision')
                 k=int(key[6:])
-                require((value.strip().lower().startswith('exclude:'))==(k in groups['omit']),
-                        'Contradictory outline decision')
+                if value.strip().lower().startswith('exclude') and k not in groups['omit']:
+                    require(opening!='source_'+str(k),'Excluded opening point')
+                    groups[data['source_'+str(k)]].remove(k)
+                    groups['omit'].append(k)
                 if k not in groups['omit']:
                     points[str(k)]=value.strip()
         print('::notice::'+json.dumps(dict(planned=len(points),excluded=len(groups['omit']))))
+    # At most 17 body points plus the opening. Trim only surplus points
+    # from the longest sections, never add a rejected assignment.
+    while sum(len(groups[name]) for name in SECTIONS)>17:
+        groups[max(SECTIONS,key=lambda name:len(groups[name]))].pop()
     sections=[]
     for name in SECTIONS:
         require(groups[name] and isinstance(data[name],str) and data[name].strip(),'Empty outline section')

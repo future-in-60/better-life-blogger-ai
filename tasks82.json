@@ -1421,5 +1421,165 @@
       "cooler box",
       "picnic park"
     ]
+  },
+  {
+    "guide": "hearingtalk",
+    "category": "Relationships",
+    "question": "How can you include a relative with hearing loss in conversations at family gatherings?",
+    "intent": "Make conversations accessible, ask about preferences, and adapt seating and turn-taking. No medical recommendations.",
+    "terms85": [
+      "hearing",
+      "hear",
+      "talk",
+      "understand",
+      "speech",
+      "sound",
+      "listen",
+      "conversation",
+      "speak",
+      "face",
+      "noise",
+      "communication"
+    ],
+    "photos85": [
+      "family dinner",
+      "conversation",
+      "people talking",
+      "elderly couple",
+      "hearing aid",
+      "grandmother"
+    ]
+  },
+  {
+    "guide": "petloss",
+    "category": "Relationships",
+    "question": "How can a family support each other after the loss of a beloved pet?",
+    "intent": "Explain different grieving styles, how to talk with children and how families can remember an animal together.",
+    "terms85": [
+      "pet",
+      "animal",
+      "grief",
+      "family",
+      "loss",
+      "child",
+      "grieving",
+      "death",
+      "dog",
+      "cat",
+      "mourn"
+    ],
+    "photos85": [
+      "dog owner",
+      "pet dog",
+      "cat owner",
+      "pet cat",
+      "family dog",
+      "dog portrait"
+    ]
+  },
+  {
+    "guide": "parentteen",
+    "category": "Relationships",
+    "question": "How can parents keep the conversation open when a teenager seems reluctant to talk?",
+    "intent": "Pick low-pressure moments, respond without judgement, and distinguish ordinary privacy from concerns requiring help.",
+    "terms85": [
+      "teen",
+      "parent",
+      "talk",
+      "listen",
+      "child",
+      "communicate",
+      "trust",
+      "question",
+      "young",
+      "conversation",
+      "adolescent"
+    ],
+    "photos85": [
+      "teenager",
+      "mother daughter",
+      "father son",
+      "family dinner",
+      "family walking",
+      "people talking"
+    ]
+  },
+  {
+    "guide": "salt",
+    "category": "Lifestyle",
+    "question": "How do you compare sodium on food labels and use less salt when cooking?",
+    "intent": "Compare serving sizes and food choices, explain flavor alternatives, and keep label systems country specific.",
+    "terms85": [
+      "sodium",
+      "salt",
+      "label",
+      "food",
+      "cook",
+      "flavor",
+      "serving",
+      "diet",
+      "seasoning",
+      "herbs"
+    ],
+    "photos85": [
+      "salt shaker",
+      "table salt",
+      "herbs",
+      "spices",
+      "food label",
+      "garlic"
+    ]
+  },
+  {
+    "guide": "caffeine",
+    "category": "Lifestyle",
+    "question": "How can you estimate the caffeine in your drinks and gradually cut back?",
+    "intent": "Identify hidden sources, compare labeled servings and make gradual substitutions. Keep individual limits and warnings in context.",
+    "terms85": [
+      "caffeine",
+      "coffee",
+      "tea",
+      "drink",
+      "beverage",
+      "withdraw",
+      "energy",
+      "sleep",
+      "cut",
+      "decaf"
+    ],
+    "photos85": [
+      "coffee cup",
+      "coffee beans",
+      "tea cup",
+      "black tea",
+      "espresso",
+      "iced coffee"
+    ]
+  },
+  {
+    "guide": "worry",
+    "category": "Personal Growth",
+    "question": "How can you tell a solvable problem from a hypothetical worry and set aside worry time?",
+    "intent": "Sort actionable concerns from what cannot be controlled and outline the steps of a practical worry routine.",
+    "terms85": [
+      "worry",
+      "worries",
+      "worrying",
+      "problem",
+      "thought",
+      "anxious",
+      "anxiety",
+      "control",
+      "solve",
+      "action"
+    ],
+    "photos85": [
+      "journal writing",
+      "writing notes",
+      "notebook",
+      "diary",
+      "handwriting",
+      "desk"
+    ]
   }
 ]
