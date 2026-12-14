@@ -63,6 +63,17 @@ FOCUS = {
 }
 
 
+def balanced_limit(unique,limit=24):
+    """Reserve space for institutions arriving late without changing source IDs in-place."""
+    if len(unique)<=limit:
+        return unique
+    groups=defaultdict(list)
+    for i,row in enumerate(unique):
+        groups[institution(row['url'])].append(i)
+    order=sorted((rank,i) for group in groups.values() for rank,i in enumerate(group))
+    return [unique[i] for i in sorted(i for _,i in order[:limit])]
+
+
 def ranked(q,pages,accepted,skip):
     from engine8 import tokens
     terms = set(tokens(q))
@@ -108,6 +119,8 @@ def ranked(q,pages,accepted,skip):
             del groups[org][:take]
             if not groups[org]:
                 del groups[org]
+    if len(accepted)>=15 and len(counts)<3:
+        return [(u,t) for u,t in result if institution(u) not in counts]
     return result
 
 
@@ -141,7 +154,7 @@ def restore(q,pages):
         live = {line.strip() for line in page.splitlines()} | (set(metrics.passages(page)) if key_is_context_checked(key) else set())
         cached.extend(dict(url=url,excerpt=t,checked=datetime.date.today().isoformat())
                       for t in texts if t in live and eligible(t) and not NAV.search(t))
-    rows = r.dedupe(cached)[:24]
+    rows = balanced_limit(r.dedupe(cached))
     path = ROOT/budget.identity(q)/'current.json'
     revalidate=path.with_name('revalidation.json').exists()
     if revalidate:
@@ -150,7 +163,7 @@ def restore(q,pages):
         prior=json.loads(path.read_text())
         permitted={(x['url'],x['excerpt']) for x in prior['verified']}
         cached=[x for x in cached if (x['url'],x['excerpt']) in permitted]
-        rows=r.dedupe(cached)[:24]
+        rows=balanced_limit(r.dedupe(cached))
     old = json.loads(path.read_text()) if path.exists() else {}
     seen, pending = set(), {}
     if (old.get('question')==q and (old.get('keys')==keys or old.get('pending_sha256'))
@@ -241,12 +254,12 @@ def potential(q,pages):
 
 
 def depth_budget(q):
-    # Keep room for metadata, outline, prose, two reviews and three image requests.
+    # Keep room for metadata, outline, four sections, two reviews and three photo calls.
     state=budget.read()
     run=os.getenv('GITHUB_RUN_ID','local')+'/'+os.getenv('GITHUB_RUN_ATTEMPT','1')
     used=state.get('manuscripts',{}).get(budget.identity(q),{}).get('total',0)
     daily=min(400,int(os.getenv('GEMINI_DAILY_CAP') or 400))
-    return min(22-state.get('runs',{}).get(run,[0])[0],32-used,daily-sum(state['stages'].values()))>=9
+    return min(22-state.get('runs',{}).get(run,[0])[0],32-used,daily-sum(state['stages'].values()))>=12
 
 
 def collect(q,pages,generate,log):
@@ -351,6 +364,7 @@ def collect(q,pages,generate,log):
             ids.difference_update(x.get('id') for x in result.get('rejections',[])
                                   if isinstance(x,dict) and isinstance(x.get('id'),str))
             before=len(rows)
+            prior_pairs={(x["url"],x["excerpt"]) for x in rows}
             print('::notice::'+json.dumps(dict(shortlist=len(group),accepted=len(ids & group.keys()))))
             prior_text=[' '.join(x['excerpt'].casefold().split()) for x in rows]
             for k,(url,t) in group.items():
@@ -359,12 +373,12 @@ def collect(q,pages,generate,log):
                     prior_text.append(' '.join(t.casefold().split()))
                     rows.append(dict(url=url,excerpt=t,checked=datetime.date.today().isoformat()))
             unique=r.dedupe(rows)
-            rows=unique[:24]
+            rows=balanced_limit(unique)
             events[-1].update(context_checks=len(group.keys() & contexts.keys()),accepted=len(ids),distribution=metrics.distribution(rows),duplicates=before+len(ids)-len(unique),
-                              overflow=len(unique)-len(rows),new=len(rows)-before,
+                              overflow=len(unique)-len(rows),new=sum((x["url"],x["excerpt"]) not in prior_pairs for x in rows),
                               rejections=metrics.rejection_counts(result,group,ids))
             for u,key in keys.items():
-                texts = [x['excerpt'] for x in rows if x['url']==u]
+                texts = list(dict.fromkeys(x['excerpt'] for x in cached+unique if x['url']==u))
                 if any((u,t) in group.values() for t in texts):
                     db.store(key,q,u,texts)
                     budget.atomic(ROOT/'context894'/key,True)

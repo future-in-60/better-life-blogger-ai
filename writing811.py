@@ -35,7 +35,7 @@ def slots(plan,indexed):
 
 def needs_depth(rows):
     # Only a scheduling hint. Never count pending excerpts as support.
-    return len(rows)<18 and sum(words(e['excerpt']) for e in rows)<15*18
+    return len(rows)<18
 
 
 def profile(draft,evidence):

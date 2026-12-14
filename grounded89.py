@@ -68,7 +68,7 @@ def outline_result(prompt,text):
 
 def evidence_plan(generate,prompt,question,meta,offered):
     allowed={e['id'] for e in offered}
-    prompt+=f" There are {len(allowed)} entries. At most {len(allowed)-15} omissions fit a viable outline. "
+    prompt+=f" There are {len(allowed)} entries. Select at most 18. At most {len(allowed)-15} omissions fit a viable outline. "
     prompt+="Consider distinct conditions and applications before omitting. Always omit unsupported or repetitive material. "
     data=dict(question=question,metadata=meta,sources=offered)
     for attempt in range(2):
@@ -77,7 +77,7 @@ def evidence_plan(generate,prompt,question,meta,offered):
         ids=[k for section in plan for k in section['sources']]
         require(all(type(k) is int and k in allowed for k in ids) and len(ids)==len(set(ids)),
                 'Invalid outline sources')
-        if len(ids)>=15:
+        if 15<=len(ids)<=18:
             return plan
         if attempt or len(plan)!=4:
             break
@@ -110,7 +110,7 @@ sources. Do not invent associations. If infeasible mark unsupported entries omit
     for group in by_org.values():
         group.sort(key=weight,reverse=True)
     from itertools import zip_longest
-    offered=[row for group in zip_longest(*by_org.values()) for row in group if row][:18]
+    offered=[row for group in zip_longest(*by_org.values()) for row in group if row][:24]
     plan=evidence_plan(generate,prompt,question,meta,offered)
     ids=[k for section in plan for k in section['sources']]
     selected=[indexed[k] for k in ids]

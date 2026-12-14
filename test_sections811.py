@@ -33,3 +33,15 @@ class SectionRecovery(unittest.TestCase):
             path.write_text(json.dumps(record))
             with self.assertRaisesRegex(ServicePaused,'digest'):
                 compose(*args)
+
+
+class InstitutionalCoverage(unittest.TestCase):
+    def test_new_institution_survives_overflow(self):
+        import targeted884 as t
+        rows=[dict(url=f'https://site{i%2}.edu',excerpt=str(i)) for i in range(24)]
+        last=dict(url='https://other.edu',excerpt='new')
+        result=t.balanced_limit(rows+[last])
+        self.assertEqual(len(result),24)
+        self.assertIn(last,result)
+        self.assertEqual(len(t.orgs(result)),3)
+        self.assertEqual(len(rows),24)
