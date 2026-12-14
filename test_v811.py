@@ -174,3 +174,20 @@ class InitialMeasurement(unittest.TestCase):
         self.assertEqual(initial['met'],5)
         self.assertEqual((initial['assigned'],initial['verified_pool']),(15,18))
         self.assertNotIn('https',json.dumps(initial))
+
+
+class PlanCoverage(unittest.TestCase):
+    def test_reconsider_without_automatic_inclusion(self):
+        import grounded89
+        from unittest.mock import Mock
+        offered=[dict(id=i) for i in range(16)]
+        def outline(n):
+            return dict(sections=[dict(heading='heading',sources=list(range(i,n,4))) for i in range(4)])
+        with patch('targeted884.depth_budget',return_value=True):
+            gen=Mock(side_effect=[outline(12),outline(15)])
+            result=grounded89.evidence_plan(gen,'','q',{},offered)
+            self.assertEqual(sum(len(s['sources']) for s in result),15)
+            gen=Mock(return_value=outline(12))
+            with self.assertRaises(ServicePaused):
+                grounded89.evidence_plan(gen,'','q',{},offered)
+            self.assertEqual(gen.call_count,2)
