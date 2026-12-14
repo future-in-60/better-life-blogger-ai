@@ -34,6 +34,17 @@ def eligible(state,detail):
             not (ROOT/'server810'/identity(q)).exists())
 
 
+def ordered_evidence(snapshot,question,live):
+    # Registry iteration follows page order, but source IDs follow acceptance order.
+    from audit895 import digest
+    record=json.loads(snapshot.read_text())
+    rows=record['verified']
+    if (record.get('question')!=question or record.get('verified_sha256')!=digest(rows)
+            or resume82.signature(rows)!=resume82.signature(live)):
+        return None
+    return rows
+
+
 def prepare(existing):
     from auto82 import duplicate,excluded,PRIOR
     from feasibility85 import shortlist
@@ -66,6 +77,12 @@ def prepare(existing):
         return None
     if not (len(orgs(rows))>=3 and r.sufficient(rows) and resume82.matching(q,rows,rules)):
         return None
+    origin=json.loads(detail.read_text())['run']['run_id']
+    snapshot=ROOT/'targeted884'/budget82.identity(q)/(origin+'-1.json')
+    if snapshot.exists():
+        rows=ordered_evidence(snapshot,q,rows)
+        if rows is None:
+            return None
     budget82.bind(q,recovery=True)
     budget82.atomic(ROOT/'server810'/budget82.identity(q),dict(run=os.getenv('GITHUB_RUN_ID'),sources=state['sources']))
     staged.clear()

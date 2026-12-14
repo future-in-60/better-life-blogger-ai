@@ -78,3 +78,17 @@ class RetryStructure(unittest.TestCase):
             result=main.generate_uncached('Section draft 8111. '+json.dumps(dict(slots=dict(p3={}))), 'prose89')
         self.assertEqual(result,dict(p3='One choice. Another detail.'))
         self.assertEqual(schemas[0],schemas[1])
+
+
+class OriginalOrder(unittest.TestCase):
+    def test_restore_ids_only_for_exact_live_set(self):
+        from interrupted810 import ordered_evidence
+        from audit895 import digest
+        rows=[dict(url='https://example.edu',excerpt=s) for s in ('B','A')]
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/'research.json'
+            path.write_text(json.dumps(dict(question='q',verified=rows,verified_sha256=digest(rows))))
+            self.assertEqual(ordered_evidence(path,'q',rows[::-1]),rows)
+            self.assertIsNone(ordered_evidence(path,'q',rows[:1]))
+            self.assertIsNone(ordered_evidence(path,'other',rows))
+            self.assertIsNone(ordered_evidence(path,'q',[rows[0],dict(rows[1],url='https://other.edu')]))
