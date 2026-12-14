@@ -45,3 +45,18 @@ class InstitutionalCoverage(unittest.TestCase):
         self.assertIn(last,result)
         self.assertEqual(len(t.orgs(result)),3)
         self.assertEqual(len(rows),24)
+
+
+class PointPlan(unittest.TestCase):
+    def test_omission_must_agree_with_decision(self):
+        import grounded89 as g
+        prompt=g.OUTLINE+json.dumps(dict(question='test',plan_points=True,sources=[dict(id=i) for i in range(6)]))
+        data={s:s+'?' for s in g.SECTIONS}
+        data.update({'source_'+str(i):g.SECTIONS[i%4] for i in range(6)})
+        data.update({'point_'+str(i):'an independent point' for i in range(6)})
+        data.update(opening_source='source_0',source_5='omit')
+        with self.assertRaises(ServicePaused):
+            g.outline_result(prompt,json.dumps(data))
+        data['point_5']='exclude: duplicate'
+        out=g.outline_result(prompt,json.dumps(data))
+        self.assertEqual(out['sections'][0]['points']['0'],'an independent point')

@@ -30,7 +30,7 @@ of factual prose in this section, excluding links, headings and the example. For
 write a complete paragraph near target_words, typically three connected sentences.
 Lead with the answer in p0 only. Explain a specific decision, then unpack the detail that
 makes it useful and how its limits affect the choice. Each p key has exactly one permitted
-excerpt. Use only that excerpt. Never extrapolate, pad, invent numbers or offer promises.
+excerpt. A planned_detail is only a hint, never evidence. Use only that excerpt. Never extrapolate, pad, invent numbers or offer promises.
 Respect audience, jurisdiction, prerequisites and exceptions. If the source is thin, be brief.
 Earlier text is for continuity only. Avoid repetition and contradictions across sections.
 Output plain text without links, headings or labels. Only if the example key is present,
