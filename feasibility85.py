@@ -47,7 +47,11 @@ def pictures(queries):
             continue
         if len(found)>=15:
             break
-    return list(found.values())
+    # Interleave subjects so one broad query cannot occupy all verified slots.
+    grouped={}
+    for q,p in found.values():
+        grouped.setdefault(q,[]).append((q,p))
+    return [group[i] for i in range(5) for group in grouped.values() if i<len(group)]
 
 
 def usable(candidates):

@@ -110,6 +110,7 @@ def refill(index,pool,prior):
     from auto82 import PRIOR,excluded
     prior=prior+[dict(question=q) for q in PRIOR+excluded()]
     active=Counter()
+    viable=Counter()
     for row in pool.values():
         task=row['task']
         if row['state'] not in TERMINAL:
@@ -117,13 +118,15 @@ def refill(index,pool,prior):
                 row['state']='HOLD' if row.get('run') else 'DUPLICATE'
             else:
                 active[task['category']]+=1
+                if row['state']=='RESEARCHABLE':
+                    viable[task['category']]+=1
     prior=prior+tasks_from_catalogue()+[r['task'] for r in pool.values()]
-    short={c for c in CATEGORIES if active[c]<5}
+    short={c for c in CATEGORIES if viable[c]<5}
     added=[]
     for _,cat,subject,urls in clusters(index):
         if cat not in short or active[cat]>=15:
             continue
-        q=f'How do I get started with {subject}?' if cat=='Hobbies' else f'What should I know about {subject}?'
+        q=f'{subject.capitalize()}: how do I start?' if cat=='Hobbies' else f'{subject.capitalize()}: what should I check?'
         if cat=='Personal Growth':
             q=f'How can I improve my {subject}?'
         if cat=='Relationships':
@@ -159,6 +162,7 @@ def prepare(prior):
     pool=load(POOL)
     added=refill(index,pool,prior)
     atomic(POOL,pool)
+    atomic(ROOT/'intake.json',dict(run=os.getenv('GITHUB_RUN_ID','local'),links=len(fresh),added=added))
     print('::notice::'+json.dumps(dict(topic814='intake',links=len(fresh),added=added,
           inventory=Counter(r['task']['category'] for r in pool.values() if r['state'] not in TERMINAL))))
     result=[]
@@ -179,6 +183,8 @@ def update(key,state,**metrics):
         return
     if state=='SOURCE_CHECKED':
         row['checks']=row.get('checks',0)+1
+        if row['checks']>=3 and metrics.get('hosts',0)<3:
+            state='EXHAUSTED'
     row.update(metrics,state=state)
     event=dict(topic814=key,state=state,run=os.getenv('GITHUB_RUN_ID','local'),**metrics)
     row.setdefault('events',[]).append(event)
@@ -200,6 +206,9 @@ def summary():
     rows=load(POOL)
     run=os.getenv('GITHUB_RUN_ID','local')
     selected={k:r for k,r in rows.items() if any(e['run']==run for e in r.get('events',[]))}
+    intake=load(ROOT/'intake.json')
+    if intake.get('run')==run:
+        print('::notice::'+json.dumps(dict(topic814='inventory',**intake,topics={k:rows[k]['subject'] for k in selected})))
     if selected:
         print('::notice::'+json.dumps(dict(topic814='funnel',statuses=Counter(r['state'] for r in selected.values()),
             eligible=[k for k,r in selected.items() if r.get('usable',0)>=3],

@@ -136,6 +136,18 @@ def search_queries(title, heading=''):
     if re.search(r'photograph|photo album',title,re.I): options=['family photographs','photograph album','archival photograph storage']+options 
     return list(dict.fromkeys(q for q in options if q and 2<=len(q.split())<=7))[:6]
 
+def priority_phrases(plans,title):
+    """Prefer article-specific scenes over single-word catalogue searches."""
+    def terms(s):
+        return {w.rstrip('s') for w in re.findall('[a-z]{4,}',s.lower())} - {
+            'when','where','about','should','from','with','your','what','their','without'}
+    context=terms(title)
+    def rank(pair):
+        words=terms(pair[0])
+        return (len(words & context),len(words)>=2)
+    return sorted(plans,key=rank,reverse=True)
+
+
 def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(),extra=(),on_approved=None):
     soup=BeautifulSoup(body,'html.parser'); targets=[None]+soup.find_all('h2')[:5]
     used=set(); seen=set(); records=[]; errors=[]; searches=[]; rejected=[]; queried=set()
@@ -197,6 +209,8 @@ def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(
     plans = [(q,i) for q,i in plans if 1<=len(q.split())<=3 and not re.search(r"\b(lives|overhauling|optimizing|aligning|habits)\b",q)]
     plans += [(q.split()[-1],i) for q,i in plans if len(q.split())>1]
     plans=[(q,i%len(targets)) for i,q in enumerate(list(extra)+[q for q,_ in staged])]+plans
+    if staged and not retained:
+        plans=priority_phrases(plans,title)
     occupied=set()
     visual_checks=0
     batch=getattr(verifier,'batch',None)
@@ -258,7 +272,7 @@ def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(
         flush(True)
     excluded=set(excluded)
     for query,section in plans:
-        if service_failed or len(records)>=3 or len(queried)>=20 or visual_checks>=(42 if retained else 24):
+        if service_failed or len(records)>=3 or len(queried)>=20 or visual_checks>=(42 if retained else (36 if records else 24)):
             break
         if query in queried:
             continue
@@ -295,7 +309,7 @@ def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(
                 if not batch or len(pending)>=6:
                     flush()
                     break
-                if len(pending)-before>=(5 if any(phrase==query for phrase,_ in staged) else 2):
+                if len(pending)-before>=(3 if any(phrase==query for phrase,_ in staged) else 2):
                     break
         except (requests.RequestException,ValueError,OSError,KeyError,TypeError) as e:
             errors.append(dict(query=query,stage='search',error=type(e).__name__))

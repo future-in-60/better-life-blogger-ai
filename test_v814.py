@@ -58,3 +58,9 @@ class Discovery(unittest.TestCase):
         with patch('targeted884.depth_budget',return_value=True),patch('grounded89.sufficient',return_value=True):
             plan=grounded89.evidence_plan(generate,'','q',{},offered)
             self.assertEqual(plan[3]['sources'],[3,7,11,15])
+
+    def test_scene_priority_without_metadata_approval(self):
+        from photos import priority_phrases
+        result=priority_phrases([('plate',0),('family meal',1),('family',2)],'How can I prepare a family meal?')
+        self.assertEqual(result[0],('family meal',1))
+        self.assertEqual(len(result),3)
