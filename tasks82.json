@@ -2870,5 +2870,65 @@
       "sparrow",
       "songbird"
     ]
+  },
+  {
+    "guide": "familyfood",
+    "category": "Relationships",
+    "question": "How can parents respond to picky eating without turning family meals into a battle?",
+    "intent": "Use calm communication and low-pressure shared meals. Preserve age limitations and source-specific advice on when to seek pediatric support.",
+    "terms85": [
+      "child",
+      "toddler",
+      "food",
+      "picky",
+      "fussy",
+      "eat",
+      "eating",
+      "meal",
+      "parent",
+      "pressure",
+      "new",
+      "refuse",
+      "try",
+      "offer",
+      "family"
+    ],
+    "photos85": [
+      "family meal",
+      "toddler",
+      "child eating",
+      "dinner table",
+      "parents",
+      "vegetables"
+    ]
+  },
+  {
+    "guide": "toddlerfeelings",
+    "category": "Relationships",
+    "question": "How can parents stay calm and respond to a toddler’s tantrum in the moment?",
+    "intent": "Distinguish preventing frustration, responding to distress, responding to unsafe behavior and reconnecting afterward. Preserve age and safety constraints.",
+    "terms85": [
+      "tantrum",
+      "toddler",
+      "parent",
+      "child",
+      "calm",
+      "upset",
+      "frustration",
+      "angry",
+      "feelings",
+      "emotion",
+      "behavior",
+      "behaviour",
+      "attention"
+    ],
+    "photos85": [
+      "toddler",
+      "family",
+      "parents",
+      "playground",
+      "mother child",
+      "father child"
+    ]
   }
 ]

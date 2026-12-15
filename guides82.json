@@ -1663,5 +1663,41 @@
     "https://www.fws.gov/story/providing-water-wildlife",
     "https://mdc.mo.gov/discover-nature/activities/bird-feeding/providing-water-birds",
     "https://www.birds.cornell.edu/k12/providing-water-for-birds/"
+  ],
+  "familyfood": [
+    "https://www.nhs.uk/baby/weaning-and-feeding/fussy-eaters/",
+    "https://www.nhs.uk/baby/weaning-and-feeding/what-to-feed-young-children/",
+    "https://www.cdc.gov/infant-toddler-nutrition/mealtime/picky-eaters.html",
+    "https://www.cdc.gov/infant-toddler-nutrition/mealtime/mealtime-routines-and-tips.html",
+    "https://www.healthychildren.org/English/ages-stages/toddler/nutrition/Pages/Picky-Eaters.aspx",
+    "https://www.healthychildren.org/English/ages-stages/toddler/nutrition/Pages/Winning-the-Food-Fights.aspx",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/children-fussy-eating",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/toddlers-and-fussy-eating",
+    "https://www.unicef.org/parenting/food-nutrition/feeding-your-baby-1-2-years",
+    "https://www.helpguide.org/wellness/nutrition/healthy-food-for-kids",
+    "https://www.mayoclinic.org/healthy-lifestyle/childrens-health/in-depth/childrens-health/art-20044948",
+    "https://raisingchildren.net.au/toddlers/nutrition-fitness/common-concerns/fussy-eating",
+    "https://www.myplate.gov/life-stages/preschoolers",
+    "https://www.myplate.gov/life-stages/toddlers",
+    "https://health.clevelandclinic.org/how-to-deal-with-picky-eaters",
+    "https://kidshealth.org/en/parents/toddler-meals.html"
+  ],
+  "toddlerfeelings": [
+    "https://www.nhs.uk/baby/babys-development/behaviour/temper-tantrums/",
+    "https://www.nhs.uk/baby/babys-development/behaviour/dealing-with-child-behaviour-problems/",
+    "https://www.nhs.uk/baby/babys-development/behaviour/helping-your-child-with-anger-issues/",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/tantrums",
+    "https://www.betterhealth.vic.gov.au/health/healthyliving/temper-tantrums",
+    "https://www.unicef.org/parenting/child-care/how-to-manage-tantrums",
+    "https://www.unicef.org/parenting/child-care/how-discipline-your-child-smart-and-healthy-way",
+    "https://www.cdc.gov/parenting-toddlers/ignoring/index.html",
+    "https://www.mayoclinic.org/healthy-lifestyle/infant-and-toddler-health/in-depth/tantrum/art-20047845",
+    "https://www.healthychildren.org/English/ages-stages/toddler/Pages/Temper-Tantrums.aspx",
+    "https://childmind.org/article/how-to-handle-tantrums-and-meltdowns/",
+    "https://childmind.org/article/why-do-kids-have-tantrums-and-meltdowns/",
+    "https://kidshealth.org/en/parents/tantrums.html",
+    "https://medlineplus.gov/ency/article/001922.htm",
+    "https://raisingchildren.net.au/toddlers/behaviour/crying-tantrums/tantrums",
+    "https://health.clevelandclinic.org/how-to-deal-with-toddler-tantrums"
   ]
 }
