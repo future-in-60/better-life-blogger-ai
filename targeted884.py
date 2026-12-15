@@ -395,6 +395,12 @@ def collect(q,pages,generate,log,reserve=False):
             if slots<1:
                 break
             if not pending:
+                # On a resumed low-yield topic stop after one completed empty
+                # audit instead of paying for a second screen of weaker matches.
+                if reused and len(rows)==reused and any(
+                        e.get('stage')=='excerpts' and e.get('status')=='response'
+                        and e.get('new')==0 for e in events):
+                    break
                 if not rows and not pending and metrics.prior_yield(events)['audited'] and any(
                     e.get('stage')=='source_check' and e.get('status')=='response'
                     and e.get('items',0)>=32 and e.get('selected',2)<=1 for e in events):

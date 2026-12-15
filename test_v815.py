@@ -116,3 +116,10 @@ class Protections(unittest.TestCase):
         row.update(state='EXHAUSTED')
         reconsider(row,{'q'})
         self.assertEqual(row['state'],'EXHAUSTED')
+
+    def test_new_host_must_cover_the_gap(self):
+        import re,topic814
+        phrase=re.compile('Watercolor')
+        lines=[f'Watercolor painting step {i} uses a different shade. Check the paper and allow the pigment to dry thoroughly before continuing.' for i in range(7)]
+        self.assertFalse(topic814.gap_supply(dict(verified=8),['\n'.join(lines[:4])]*2,phrase))
+        self.assertTrue(topic814.gap_supply(dict(verified=8),['\n'.join(lines)],phrase))

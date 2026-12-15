@@ -281,6 +281,19 @@ def sample(memo):
         # New supply is based on live page content, not recurring site inventories.
     atomic(ROOT/'sampled.json',seen)
 
+def gap_supply(row,pages,phrase):
+    # New host alone is not enough. Look for distinct actionable passages
+    # on the new pages before reopening the research budget.
+    from research893 import practical
+    from evidence_gate import eligible
+    seen=set()
+    for page in pages:
+        for line in research.units(page):
+            if phrase.search(line) and eligible(line) and practical(line):
+                seen.add(' '.join(line.casefold().split()))
+    return len(seen)>=max(2,15-row.get('verified',0))
+
+
 def broaden(pool,memo,prior):
     # A subject heading is only a lead. A page can be useful without having
     # the question in its URL. Find repeated topical mentions in fetched text.
@@ -310,6 +323,8 @@ def broaden(pool,memo,prior):
             continue
         new=research.diverse(ranked)[:6]
         if row.get('run') and not ({institution(u) for u in new}-{institution(u) for u in known}):
+            continue
+        if row.get('run') and not gap_supply(row,(accepted[u] for u in new),phrase):
             continue
         task['urls']=list(dict.fromkeys(task['urls']+new))
         row['checks']=0
