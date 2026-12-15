@@ -2245,5 +2245,63 @@
       "iced tea",
       "lemon water"
     ]
+  },
+  {
+    "guide": "herbpot",
+    "category": "Hobbies",
+    "question": "How can beginners grow culinary herbs in containers and harvest leaves for cooking?",
+    "intent": "Choose compatible herbs, containers, light and watering routines. Keep species and climate qualifications.",
+    "terms85": [
+      "herb",
+      "basil",
+      "parsley",
+      "mint",
+      "thyme",
+      "container",
+      "pot",
+      "harvest",
+      "soil",
+      "water",
+      "drainage",
+      "leaf",
+      "leaves",
+      "sun"
+    ],
+    "photos85": [
+      "potted herbs",
+      "basil plant",
+      "herb garden",
+      "rosemary plant",
+      "potted mint",
+      "parsley plant"
+    ]
+  },
+  {
+    "guide": "socialhelp",
+    "category": "Relationships",
+    "question": "How can you support a friend who is going through a difficult time without taking over?",
+    "intent": "Listen, ask what the friend wants and offer specific practical help. Respect limits and distinguish crisis guidance from ordinary support.",
+    "terms85": [
+      "friend",
+      "support",
+      "listen",
+      "someone",
+      "help",
+      "conversation",
+      "loved",
+      "talk",
+      "ask",
+      "offer",
+      "check",
+      "reach"
+    ],
+    "photos85": [
+      "friends talking",
+      "two friends",
+      "conversation coffee",
+      "people talking",
+      "walking together",
+      "holding hands"
+    ]
   }
 ]

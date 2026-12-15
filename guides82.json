@@ -1282,5 +1282,41 @@
     "https://www.myplate.gov/tip-sheet/make-better-beverage-choices",
     "https://health.clevelandclinic.org/how-to-cut-down-on-sugar",
     "https://medlineplus.gov/ency/patientinstructions/000335.htm"
+  ],
+  "herbpot": [
+    "https://extension.umn.edu/vegetables/growing-herbs",
+    "https://extension.umn.edu/vegetables/growing-basil",
+    "https://extension.illinois.edu/herbs/growing-herbs-containers",
+    "https://extension.illinois.edu/herbs/growing-herbs-indoors",
+    "https://extension.umd.edu/resource/growing-herbs-containers/",
+    "https://extension.psu.edu/growing-herbs-indoors",
+    "https://extension.psu.edu/growing-herbs-in-containers",
+    "https://yardandgarden.extension.iastate.edu/how-to/growing-herbs-containers",
+    "https://extension.missouri.edu/publications/g6470",
+    "https://extension.uga.edu/publications/detail.html?number=B1170",
+    "https://gardeningsolutions.ifas.ufl.edu/plants/edibles/herbs/herbs/",
+    "https://hort.extension.wisc.edu/articles/growing-herbs-containers/",
+    "https://hgic.clemson.edu/factsheet/herbs/",
+    "https://extension.unh.edu/blog/2019/01/can-i-grow-herbs-indoors-over-winter",
+    "https://extension.colostate.edu/topic-areas/yard-garden/growing-herbs-7-211/",
+    "https://extension.usu.edu/yardandgarden/research/basil-in-the-garden"
+  ],
+  "socialhelp": [
+    "https://www.nhs.uk/every-mind-matters/helping-others/how-to-help-others/",
+    "https://www.nhs.uk/every-mind-matters/helping-others/",
+    "https://www.mind.org.uk/information-support/helping-someone-else/supporting-someone-with-a-mental-health-problem/what-can-i-do-to-help/",
+    "https://www.mind.org.uk/information-support/helping-someone-else/supporting-someone-with-a-mental-health-problem/looking-after-yourself/",
+    "https://www.mentalhealth.org.uk/explore-mental-health/a-z-topics/friendship-and-mental-health",
+    "https://www.mentalhealth.org.uk/explore-mental-health/publications/how-support-someone-mental-health-problem",
+    "https://www.cdc.gov/howrightnow/talk/index.html",
+    "https://www.cdc.gov/mental-health/living-with/index.html",
+    "https://www.samhsa.gov/mental-health/what-is-mental-health/how-to-talk/friends-and-family-members",
+    "https://www.samhsa.gov/mental-health/how-to-talk/friends-and-family-members",
+    "https://www.nimh.nih.gov/health/find-help",
+    "https://www.helpguide.org/mental-health/depression/helping-someone-with-depression",
+    "https://www.helpguide.org/mental-health/wellbeing/making-good-friends",
+    "https://www.betterhealth.vic.gov.au/health/servicesandsupport/Supporting-a-person-with-a-mental-illness",
+    "https://www.unicef.org/parenting/mental-health/how-to-support-someone",
+    "https://health.clevelandclinic.org/how-to-help-someone-with-depression"
   ]
 }
