@@ -4,6 +4,9 @@ def schema_for(stage):
     def obj(fields,required=None): return {'type':'object','properties':fields,'required':list(fields) if required is None else required}
     common={'status':{'type':'string','enum':['READY FOR REVIEW','HOLD','NEEDS REVISION']},'blockers':array(string)}
     integer={'type':'integer'}
+    if stage=='topic814':
+        return obj(dict(ideas=array(obj(dict(category=string,question=string,ids=array(integer),
+                                            terms=array(string),photos=array(string))))))
     if stage=='outline89':
         return obj(dict(sections=array(obj(dict(heading=string,sources=array(integer))))))
     if stage=='example89':

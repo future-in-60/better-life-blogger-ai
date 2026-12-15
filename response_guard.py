@@ -14,6 +14,8 @@ def normalize(raw, stage):
         if not isinstance(v,dict): return False
         def s(k): return isinstance(v.get(k),str) and bool(v[k].strip())
         def arr(k,typ): return isinstance(v.get(k),list) and all(isinstance(x,typ) for x in v[k])
+        if stage=='topic814':
+            return arr('ideas',dict) and all(all(isinstance(r.get(k),list) for k in ('terms','ids','photos')) for r in v['ideas'])
         if stage=='outline89':
             return arr('sections',dict) and all(isinstance(x.get('heading'),str) and
                 isinstance(x.get('sources'),list) and all(type(k) is int for k in x['sources']) for x in v['sections'])

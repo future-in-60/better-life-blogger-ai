@@ -11,7 +11,7 @@ POLICY={}
 ACTIVE_STAGE=ContextVar("operation",default=None)
 ATTEMPT=ContextVar('retry_index',default=0)
 SWITCHED=ContextVar('secondary',default=False)
-STATES={'source_check':'RESEARCH','excerpts':'RESEARCH','metadata':'OUTLINE','outline89':'OUTLINE',
+STATES={'topic814':'RESEARCH','source_check':'RESEARCH','excerpts':'RESEARCH','metadata':'OUTLINE','outline89':'OUTLINE',
         'prose89':'WRITING','repair_prose':'SUPPLEMENT','repair_parts':'SUPPLEMENT',
         'claim_audit':'CLAIM_AUDIT','block_review':'EDITORIAL_REVIEW','visual':'IMAGE_SELECTION',
         'photo_plan':'IMAGE_SELECTION'}

@@ -15,7 +15,7 @@ BACKUP='gemini-3.1-flash-lite'
 PACIFIC = ZoneInfo('America/Los_Angeles')
 LEDGER = Path('checkpoint/gemini-budget.json')
 REPORT = Path('output/gemini-budget.json')
-RESEARCH = {'source_check', 'excerpts', 'queries', 'urls'}
+RESEARCH = {'source_check', 'excerpts', 'queries', 'urls', 'topic814'}
 
 
 class QuotaStop(RuntimeError):

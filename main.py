@@ -182,7 +182,7 @@ def generate_uncached(prompt, stage):
                 raise
         except InvalidResponse as e:
             print(f"JSON validation: {stage}, attempt {i+1}: {e}", flush=True)
-            if i==3 or stage in ('repair_parts','repair_choices','repair_blocks','repair_prose'): raise
+            if i==3 or stage in ('topic814','repair_parts','repair_choices','repair_blocks','repair_prose'): raise
             correction="Return exactly one JSON object matching the requested fields and types. No markdown. "
             if stage=='prose89':
                 if i>=1:

@@ -95,3 +95,14 @@ class Discovery(unittest.TestCase):
         body=''.join(f'<loc>https://{s}</loc>' for s in ['school.edu/music','school.edu/private/painting','foreign.edu/painting','school.edu/painting?id=token'])
         with patch('requests.get',side_effect=[response(policy),response(body)]):
             self.assertEqual(t.sitemap('school.edu'),{'https://school.edu/music':'music'})
+
+    def test_proposal_cannot_invent_or_approve_sources(self):
+        pages=[(url,['school','title',['painting','brush'],10]) for url in self.index]
+        idea=dict(question='How can I clean a brush between painting sessions?',category='Hobbies',
+                  terms=['brush','painting','invented'],photos=['brush','paint','brushes'],ids=[0,1,2])
+        pool={}
+        self.assertFalse(t.accept([dict(idea,ids=[0,1,999])],pages,pool,[],['Hobbies']))
+        key=t.accept([idea],pages,pool,[],['Hobbies'])[0]
+        self.assertEqual(pool[key]['state'],'DISCOVERED')
+        self.assertEqual(pool[key]['task']['terms85'],['brush','painting'])
+        self.assertFalse(t.accept([idea],pages,pool,[],['Hobbies']))

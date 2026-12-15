@@ -80,7 +80,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                     available.extend(dict(item,rotation=priority_index) for item in shortlist(ranked,memo,category))
             from topic814 import prepare,sample
             sample(memo)
-            discovered=prepare(unavailable,memo)
+            discovered=prepare(unavailable,memo,generate)
             for i,category in enumerate(order(approvals(),os.getenv('NEW_CATEGORY'))):
                 if not any(task['category']==category for task in discovered):
                     continue
