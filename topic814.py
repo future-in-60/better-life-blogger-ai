@@ -22,10 +22,10 @@ TERMINAL={'APPROVED','EXHAUSTED','DUPLICATE','HOLD'}
 # Classification vocabulary, not a question catalogue. Only phrases seen on
 # independent institutions' public pages can become reader tasks.
 FACETS={
-    'Relationships': 'friendships friends couples partners relationships communication listening conflict roommates marriage siblings relatives caregiving parenting grandparents boundaries conversation teamwork volunteering kindness',
-    'Personal Growth': 'learning memory planning study studying practice goals motivation organization productivity writing reading time management habit habits concentration mindfulness procrastination career feedback presentation speaking leadership negotiation networking',
-    'Hobbies': 'music instruments guitar piano painting drawing watercolor photography camera crafts sewing knitting pottery hiking cycling camping fishing kayaking paddling birding gardening flowers houseplants vegetables herbs trees lawn composting growing pruning planting wildlife astronomy',
-    'Lifestyle': 'home storage cleaning organizing cooking shopping kitchen clothing laundry meals food groceries eating nutrition waste safety recycling budget saving electricity energy weather shelter household water travel walking exercise sleep',
+    'Relationships': 'family disagreements friendships friends couples partners relationships communication listening conflict roommates marriage siblings relatives caregiving parenting grandparents boundaries conversation teamwork volunteering kindness',
+    'Personal Growth': 'workplace stress relaxation meditation focus concentration budgeting skills tests exams learning memory planning study studying practice goals motivation organization productivity writing reading time management habit habits concentration mindfulness procrastination career feedback presentation speaking leadership negotiation networking',
+    'Hobbies': 'backpacking biking canoeing composting camping swimming stargazing flowers roses orchids succulents perennials bulbs houseplants landscape lawns wildflowers hiking trails sewing quilting crafts crochet songbirds binoculars dance dancing music instruments guitar piano painting drawing watercolor photography camera crafts sewing knitting pottery hiking cycling camping fishing kayaking paddling birding gardening flowers houseplants vegetables herbs trees lawn composting growing pruning planting wildlife astronomy',
+    'Lifestyle': 'grocery appliances emergencies hydration leftovers fruit routine meal recreation home storage cleaning organizing cooking shopping kitchen clothing laundry meals food groceries eating nutrition waste safety recycling budget saving electricity energy weather shelter household water travel walking exercise sleep',
 }
 LEX={word:c for c,words in FACETS.items() for word in words.split()}
 COMMON=set('about your what where when more need with from their this does that have know tips guides guide resources health healthy advice information support better help ways best care other learn how into time home using children people safe and for the you can our are new how getting started starts articles prevention education services tools news research topics events programs should benefits extension related before after center resource products pages english article index university disease publications fact sheets files basics html aspx pages overview page make making'.split())
@@ -36,7 +36,7 @@ def capture(base,soup):
     if os.getenv('GITHUB_ACTIONS')!='true' or os.getenv('EDITOR_MODE')!='AUTO':
         return
     found={}
-    for tag in soup.select('a[href]')[:450]:
+    for tag in soup.select('a[href]')[:650]:
         try:
             href=tag['href']
             if not href or any(x in href for x in ('?','#','\\','@')):
@@ -86,6 +86,8 @@ def clusters(index):
         slug=urlsplit(url).path.strip('/').split('/')[-1].replace('-',' ')
         for text in (label,slug):
             tokens=re.findall('[a-z]+',text.lower())
+            if any(w in tokens for w in ('privacy','college','about','events','certificate','programs','research','university','services','office','training','school','news','college','articles','directory')):
+                continue
             for i,w in enumerate(tokens):
                 if w not in LEX:
                     continue
@@ -150,6 +152,36 @@ def refill(index,pool,prior):
 def tasks_from_catalogue():
     return json.loads(Path(__file__).with_name('tasks82.json').read_text())
 
+def sample(memo):
+    # When a pool is thin, visit a rotating slice of previously curated domains.
+    # Only collect link labels. No past excerpt becomes a verified fact here.
+    if os.getenv('GITHUB_ACTIONS')!='true':
+        return
+    from concurrent.futures import ThreadPoolExecutor
+    guides=json.loads(Path(__file__).with_name('guides82.json').read_text())
+    pool=load(POOL)
+    ready=Counter(row['task']['category'] for row in pool.values() if row['state']=='RESEARCHABLE')
+    seen=load(ROOT/'sampled.json')
+    used=set()
+    urls=[]
+    for category in CATEGORIES:
+        if ready[category]>=5:
+            continue
+        seeds=[url for task in tasks_from_catalogue() if task['category']==category
+               for url in guides[task['guide']] if research.allowed(url) and url not in memo]
+        start=len(urls)
+        for url in sorted(seeds,key=lambda u:seen.get(u,0)):
+            if institution(url) in used:
+                continue
+            used.add(institution(url))
+            seen[url]=seen.get(url,0)+1
+            urls.append(url)
+            if len(urls)-start>=8:
+                break
+    with ThreadPoolExecutor(max_workers=4) as workers:
+        memo.update(zip(urls,workers.map(research.fetch,urls)))
+    atomic(ROOT/'sampled.json',seen)
+
 def prepare(prior):
     known={u for urls in json.loads(Path(__file__).with_name('guides82.json').read_text()).values() for u in urls}
     index=load(INDEX)
@@ -186,7 +218,7 @@ def update(key,state,**metrics):
         if row['checks']>=3 and metrics.get('hosts',0)<3:
             state='EXHAUSTED'
     row.update(metrics,state=state)
-    event=dict(topic814=key,state=state,run=os.getenv('GITHUB_RUN_ID','local'),**metrics)
+    event=dict(metrics,topic814=key,state=state,run=os.getenv('GITHUB_RUN_ID','local'))
     row.setdefault('events',[]).append(event)
     atomic(POOL,pool)
     if state in ('RESEARCHING','WRITABLE','APPROVED','HOLD','TEMPORARY'):

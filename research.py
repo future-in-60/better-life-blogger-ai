@@ -43,9 +43,9 @@ def _fetch(url, diagnostics=None):
                 except Exception as e:
                     log.append({'url':url,'reason':'PDF extraction '+type(e).__name__}); return ''
             soup=BeautifulSoup(bytes(data),'html.parser')
-            for t in soup(['script','style','nav','footer','header']): t.decompose()
             from topic814 import capture
             capture(url,soup)
+            for t in soup(['script','style','nav','footer','header']): t.decompose()
             return structured_text(soup)
         except requests.RequestException as e:
             log.append({'url':url,'reason':type(e).__name__}); return ''

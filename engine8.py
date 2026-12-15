@@ -78,7 +78,8 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             for priority_index,category in enumerate(order(approvals(),os.getenv('NEW_CATEGORY'))):
                 if ranked:
                     available.extend(dict(item,rotation=priority_index) for item in shortlist(ranked,memo,category))
-            from topic814 import prepare
+            from topic814 import prepare,sample
+            sample(memo)
             discovered=prepare(unavailable)
             for i,category in enumerate(order(approvals(),os.getenv('NEW_CATEGORY'))):
                 if not any(task['category']==category for task in discovered):

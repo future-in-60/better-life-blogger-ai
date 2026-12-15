@@ -41,6 +41,9 @@ class Discovery(unittest.TestCase):
             t.update(key,'RESEARCHABLE',verified=0,usable=3)
             self.assertEqual(t.load(t.POOL)[key]['verified'],0)
             self.assertEqual(t.tasks()[0]['category'],'Hobbies')
+            t.update(key,'RESEARCHING',run=os.getenv('GITHUB_RUN_ID','local'))
+            row=t.load(t.POOL)[key]
+            self.assertEqual(row['run'],row['events'][-1]['run'])
             t.update(key,'EXHAUSTED')
             t.update(key,'APPROVED')
             self.assertEqual(t.load(t.POOL)[key]['state'],'EXHAUSTED')
