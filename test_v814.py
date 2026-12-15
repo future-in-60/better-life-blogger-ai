@@ -82,3 +82,16 @@ class Discovery(unittest.TestCase):
             self.assertIn(fresh,row['task']['urls'])
             self.assertEqual(row['state'],'DISCOVERED')
             self.assertEqual(row['verified'],10)
+
+    def test_public_inventory_respects_robots_and_host(self):
+        from unittest.mock import MagicMock
+        def response(text):
+            obj=MagicMock()
+            obj.__enter__.return_value=obj
+            obj.status_code=200
+            obj.iter_content.return_value=[text.encode()]
+            return obj
+        policy='User-agent: *\nDisallow: /private/\nSitemap: https://school.edu/index.xml'
+        body=''.join(f'<loc>https://{s}</loc>' for s in ['school.edu/music','school.edu/private/painting','foreign.edu/painting','school.edu/painting?id=token'])
+        with patch('requests.get',side_effect=[response(policy),response(body)]):
+            self.assertEqual(t.sitemap('school.edu'),{'https://school.edu/music':'music'})

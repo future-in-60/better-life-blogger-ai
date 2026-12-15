@@ -155,12 +155,13 @@ def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(
     if planner:
         try:
             proposed=planner(title,[t.get_text(' ',strip=True) for t in targets[1:]])
-            for item in proposed[:8]:
+            for item in proposed[:12]:
                 q=item.get('query',''); section=item.get('section',0)
                 if isinstance(q,str) and re.fullmatch(r'[A-Za-z][A-Za-z -]{2,50}',q) and 1<=len(q.split())<=3 and type(section) is int and 0<=section<len(targets): plans.append((q.lower(),section))
         except (QuotaStop,ServicePaused):
             raise
         except Exception as e: errors.append({'stage':'query_plan','error':type(e).__name__})
+    specific=list(plans)
     # Broad Commons collection terms complement specific model phrases.
     subjects = []
     if re.search(r'\b(seedlings?|seeds?|sowing|germination)\b',title,re.I):
@@ -210,7 +211,9 @@ def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(
     plans += [(q.split()[-1],i) for q,i in plans if len(q.split())>1]
     plans=[(q,i%len(targets)) for i,q in enumerate(list(extra)+[q for q,_ in staged])]+plans
     if staged and not retained:
-        plans=priority_phrases(plans,title)
+        # Ensure concrete subjects identified from the body reach the search
+        # even when high-traffic title keywords fill the first result pages.
+        plans=specific[:6]+priority_phrases(plans,title)+specific[6:]
     occupied=set()
     visual_checks=0
     batch=getattr(verifier,'batch',None)

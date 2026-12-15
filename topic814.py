@@ -152,6 +152,56 @@ def refill(index,pool,prior):
 def tasks_from_catalogue():
     return json.loads(Path(__file__).with_name('tasks82.json').read_text())
 
+def sitemap(host):
+    # Read public inventories advertised by this institution. No redirects,
+    # third-party hosts, recursive crawling, archives or private parameters.
+    import requests
+    from urllib.robotparser import RobotFileParser
+    agent='BetterLifeJournal'
+    def get(url,limit):
+        with requests.get(url,headers={'User-Agent':agent},stream=True,timeout=6,allow_redirects=False) as response:
+            if response.status_code!=200:
+                return ''
+            data=bytearray()
+            for chunk in response.iter_content(16384):
+                data.extend(chunk)
+                if len(data)>=limit:
+                    break
+            return data[:limit].decode('utf8','ignore')
+    def valid(url):
+        return research.allowed(url) and urlsplit(url).netloc==host and '?' not in url and '#' not in url
+    try:
+        robots=RobotFileParser()
+        robots.parse(get('https://'+host+'/robots.txt',256000).splitlines())
+        if robots.crawl_delay(agent) or robots.request_rate(agent):
+            return {}
+        def locations(url):
+            if not valid(url) or not robots.can_fetch(agent,url):
+                return []
+            return re.findall(r'<loc>\s*([^<\s]+)\s*</loc>',get(url,1500000))
+        url=next((u for u in robots.site_maps() or [] if valid(u) and u.endswith('.xml')),None)
+        if not url:
+            return {}
+        rows=locations(url)
+        nested=[u for u in rows if valid(u) and u.endswith('.xml') and not re.search('tag|categor|author|image|video',u)]
+        if nested:
+            rows=locations(min(nested,key=lambda u:not re.search('post|article|page',u)))
+        found={}
+        for u in rows:
+            if not valid(u) or not robots.can_fetch(agent,u):
+                continue
+            path=urlsplit(u).path
+            if not re.fullmatch(r'/[a-zA-Z0-9/_-]{5,160}',path) or IGNORE.search(path.lower()):
+                continue
+            label=path.strip('/').split('/')[-1].lower().replace('-',' ')
+            if set(words(label)) & LEX.keys():
+                found[u]=label
+            if len(found)>=300:
+                break
+        return found
+    except (ValueError,requests.RequestException,UnicodeError):
+        return {}
+
 def sample(memo):
     # When a pool is thin, visit a rotating slice of previously curated domains.
     # Only collect link labels. No past excerpt becomes a verified fact here.
@@ -180,6 +230,10 @@ def sample(memo):
                 break
     with ThreadPoolExecutor(max_workers=4) as workers:
         memo.update(zip(urls,workers.map(research.fetch,urls)))
+        hosts=sorted({urlsplit(u).netloc for u in urls if memo.get(u)},key=lambda h:seen.get(h,0))[:12]
+        for host,links in zip(hosts,workers.map(sitemap,hosts)):
+            seen[host]=seen.get(host,0)+1
+            _links.update(links)
     atomic(ROOT/'sampled.json',seen)
 
 def broaden(pool,memo,prior):
