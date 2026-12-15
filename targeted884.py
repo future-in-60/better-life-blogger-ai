@@ -93,10 +93,17 @@ def ranked(q,pages,accepted,skip):
     terms = set(tokens(q))
     anchors={w[:5] for w in terms if len(w)>=5 and w not in ('their','about','without','every','through','during','first')}
     focus=None
+    thematic=None
     from topic814 import tasks
     for task in json.loads(Path(__file__).with_name('tasks82.json').read_text())+tasks():
         if task['question']==q:
             terms.update(task.get('terms85') or [])
+            if task['guide'].startswith('auto'):
+                terms=set(task['terms85'])
+                anchors={w[:5] for w in terms}
+                thematic=re.compile(r'\b'+r'\s+'.join(re.escape(w.rstrip('s'))+'s?' for w in task['terms85'])+r'\b',re.I)
+                # On a page devoted to this subject, practical steps often omit
+                # the heading noun. Retain full context for both semantic checks.
             if task.get('guide') in FOCUS:
                 focus=re.compile(r'\b(?:'+FOCUS[task['guide']]+')',re.I)
             break
@@ -107,10 +114,13 @@ def ranked(q,pages,accepted,skip):
     pool = []
     previous=[' '.join(t.casefold().split()) for _,t in skip]
     for url,page in pages.items():
+        dedicated=thematic and len(thematic.findall(page))>=4 and thematic.search(page[:1400])
         for t in metrics.passages(page):
             if not eligible(t) or NAV.search(t) or (url,t) in skip:
                 continue
             score=metrics.score(t,match,anchors) if terms else 0
+            if dedicated and not score and metrics.practical(t) and len(t.split())>=12:
+                score=1
             if focus:
                 direct=focus.findall(t)
                 if not direct:

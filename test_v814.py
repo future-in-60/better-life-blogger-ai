@@ -67,3 +67,18 @@ class Discovery(unittest.TestCase):
         result=priority_phrases([('plate',0),('family meal',1),('family',2)],'How can I prepare a family meal?')
         self.assertEqual(result[0],('family meal',1))
         self.assertEqual(len(result),3)
+
+    def test_replenish_only_with_live_sources(self):
+        pool={}
+        key=t.refill(self.index,pool,[])[0]
+        row=pool[key]
+        row.update(state='EXHAUSTED',verified=10,run='prior')
+        fresh='https://another.edu/practical'
+        with patch('targeted884.priorities',return_value={row['task']['question']}):
+            t.broaden(pool,{fresh:'one unrelated page'},[])
+            self.assertEqual(row['state'],'EXHAUSTED')
+            text='\n'.join(f'Watercolor painting step {i} uses a different shade. Check the paper and allow the pigment to dry thoroughly before continuing.' for i in range(7))
+            t.broaden(pool,{fresh:text},[])
+            self.assertIn(fresh,row['task']['urls'])
+            self.assertEqual(row['state'],'DISCOVERED')
+            self.assertEqual(row['verified'],10)

@@ -182,17 +182,54 @@ def sample(memo):
         memo.update(zip(urls,workers.map(research.fetch,urls)))
     atomic(ROOT/'sampled.json',seen)
 
-def prepare(prior):
+def broaden(pool,memo,prior):
+    # A subject heading is only a lead. A page can be useful without having
+    # the question in its URL. Find repeated topical mentions in fetched text.
+    from feasibility85 import screen
+    from research893 import practical
+    from targeted884 import priorities
+    retryable=priorities()
+    for key,row in pool.items():
+        task=row['task']
+        if row['state'] in ('APPROVED','HOLD','DUPLICATE','WRITABLE') or related(task['question'],prior):
+            continue
+        if row.get('run') and task['question'] not in retryable:
+            continue
+        phrase=re.compile(r'\b'+r'\s+'.join(re.escape(w.rstrip('s'))+'s?' for w in task['terms85'])+r'\b',re.I)
+        known=set(task['urls'])
+        candidates={u:p for u,p in memo.items() if u not in known and isinstance(p,str) and
+                    research.allowed(u) and len(phrase.findall(p))>=2}
+        accepted,_=screen(task,candidates)
+        ranked=sorted(accepted,key=lambda u:-sum(bool(phrase.search(line)) and practical(line)
+                                               for line in research.units(accepted[u])))
+        if not ranked:
+            continue
+        new=research.diverse(ranked)[:6]
+        if row.get('run') and not ({institution(u) for u in new}-{institution(u) for u in known}):
+            continue
+        task['urls']=list(dict.fromkeys(task['urls']+new))
+        row['checks']=0
+        if row['state']=='EXHAUSTED':
+            row['state']='DISCOVERED'
+
+def prepare(prior,memo=None):
     known={u for urls in json.loads(Path(__file__).with_name('guides82.json').read_text()).values() for u in urls}
     index=load(INDEX)
     with _lock:
         fresh={u:v for u,v in _links.items() if u not in known and u not in index}
         index.update(fresh)
         _links.clear()
+    # Include fetched institutional titles from established guides as secondary
+    # leads, never as verified excerpts or as newly discovered URLs.
+    for url,page in (memo or {}).items():
+        if url in known and page and research.allowed(url):
+            index.setdefault(url,urlsplit(url).path.strip('/').split('/')[-1].replace('-',' '))
     index=dict(list(index.items())[-25000:])
     atomic(INDEX,index)
     pool=load(POOL)
     added=refill(index,pool,prior)
+    if memo:
+        broaden(pool,memo,prior)
     atomic(POOL,pool)
     atomic(ROOT/'intake.json',dict(run=os.getenv('GITHUB_RUN_ID','local'),links=len(fresh),added=added))
     print('::notice::'+json.dumps(dict(topic814='intake',links=len(fresh),added=added,
