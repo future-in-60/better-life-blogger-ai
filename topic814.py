@@ -114,6 +114,29 @@ def clusters(index):
         ranked.append(((min(orgs,8),len(subject.split()),len(urls)),category,subject,urls))
     return sorted(ranked,reverse=True)
 
+def same_focus(row,prior,pool):
+    # A different headline can still refer to the exact same combination of
+    # concrete terms. Include prior held and approved titles, across categories.
+    def stems(tokens):
+        return {w[:6] for w in tokens if len(w)>=5 and w not in
+                ('beginner','beginners','daily','first','steps','through','before','using','while','during','should','simple','start','improve','manage','practice','practical','safely','without','every','getting')}
+    subject=stems(words(row['subject']))
+    if not subject:
+        return False
+    task=row['task']
+    for other in pool.values():
+        if other['state']=='APPROVED' and other['task']['question']!=task['question']:
+            if len(subject & stems(words(other['subject'])))>=2:
+                return True
+    for post in prior:
+        for text in (post.get('title'),post.get('question')):
+            if not text or text==task['question']:
+                continue
+            common=subject & stems(words(text))
+            if len(common)>=2 or (len(subject)==1 and common and len(next(iter(common)))>=6):
+                return True
+    return False
+
 def refill(index,pool,prior):
     from auto82 import PRIOR,excluded
     prior=prior+[dict(question=q) for q in PRIOR+excluded()]
@@ -122,7 +145,7 @@ def refill(index,pool,prior):
     for row in pool.values():
         task=row['task']
         if row['state'] not in TERMINAL:
-            if related(task['question'],prior):
+            if related(task['question'],prior) or same_focus(row,prior,pool):
                 row['state']='HOLD' if row.get('run') else 'DUPLICATE'
             else:
                 active[task['category']]+=1
@@ -341,10 +364,17 @@ def prepare(prior,memo=None,generate=None):
     if generate and memo:
         fresh_pages=expand(index,memo,pool,prior) if os.getenv('GITHUB_ACTIONS')=='true' else set()
         added.extend(proposals(generate,memo,pool,prior,fresh_pages))
+    for k in added:
+        if same_focus(pool[k],prior,pool):
+            pool[k]['state']='DUPLICATE'
     if memo:
         broaden(pool,memo,prior)
     atomic(POOL,pool)
-    atomic(ROOT/'intake.json',dict(run=os.getenv('GITHUB_RUN_ID','local'),links=len(fresh),added=added))
+    run=os.getenv('GITHUB_RUN_ID','local')
+    last=load(ROOT/'intake.json')
+    if last.get('run')==run:
+        added=last['added']+added
+    atomic(ROOT/'intake.json',dict(run=run,links=len(fresh)+(last['links'] if last.get('run')==run else 0),added=added,total=len(pool)))
     print('::notice::'+json.dumps(dict(topic814='intake',links=len(fresh),added=added,
           inventory=Counter(r['task']['category'] for r in pool.values() if r['state'] not in TERMINAL))))
     result=[]
@@ -416,7 +446,7 @@ def briefs(memo):
         terms=[w for w,n in freq.most_common(10) if n>=2]
         if len(terms)>=4:
             pages.append((url,[institution(url),urlsplit(url).path.rstrip('/').split('/')[-1][:64],terms,depth]))
-    return sorted(pages,key=lambda pair:-pair[1][-1])[:180]
+    return sorted(pages,key=lambda pair:-pair[1][-1])[:220]
 
 def proposals(generate,memo,pool,prior,fresh_pages):
     """One shared research call for several questions, charged to the supply batch."""
@@ -442,7 +472,11 @@ def proposals(generate,memo,pool,prior,fresh_pages):
     if len(pages)<12:
         return []
     previous=prior+[r['task'] for r in pool.values()]+[dict(question=q) for q in auto82.PRIOR+auto82.excluded()]
-    avoid=sorted({p.get('question') or p.get('title') or '' for p in previous})
+    avoid=sorted({text for p in previous for text in (p.get('question'),p.get('title')) if text})
+    used=Counter(w[:6] for title in avoid for w in words(title) if len(w)>=5)
+    # Prioritize new article families over closely matching high-volume clusters.
+    pages.sort(key=lambda pair:sum(bool(used[w[:6]]) for w in pair[1][2][:4]))
+    pages=pages[:175]
     from queue87 import order,approvals
     supply=[c for c in order(approvals()) if c in thin]
     common={w:[i for i,(_,info) in enumerate(pages) if w in info[2]][:10] for w,v in by_term.items() if 3<=len(v)<=14 and len(w)>=5}

@@ -122,3 +122,9 @@ class Discovery(unittest.TestCase):
     def test_hold_intent_survives_an_extra_clause(self):
         held=next(task for task in t.tasks_from_catalogue() if task['guide']=='routine')
         self.assertTrue(t.related('How can you build a regular exercise habit and structure daily physical activity?', [held]))
+
+    def test_same_focus_before_research(self):
+        prior=[dict(title='How to Grow Strawberries and Choose Plants')]
+        row=dict(task=dict(question='Which pots are best?'),subject='strawberry plants fruit')
+        self.assertTrue(t.same_focus(row,prior,{}))
+        self.assertFalse(t.same_focus(dict(row,subject='photography lenses'),prior,{}))
