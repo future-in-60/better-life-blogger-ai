@@ -134,3 +134,12 @@ class Meaning(unittest.TestCase):
         Path('outline.json').write_text(json.dumps(dict(slots=dict(p0=dict(scope={})))))
         with self.assertRaisesRegex(ServicePaused,'Missing evidence scope'):
             sc.attach(Path('.'),{},[],True)
+
+    def test_support_verdict_scope(self):
+        from repair887 import support_result
+        prompt='Check '+json.dumps(dict(b17_s6=dict(text='Rest.',excerpt='Seek urgent help.')))
+        for raw in ('{}','{"b17_s6":"wrong_scope"}','{"b17_s6":"uncertain"}',
+                    '{"b17_s6":"uncertain","b17_s6":"entailed"}'):
+            with self.assertRaises(ServicePaused):
+                support_result(prompt,raw)
+        self.assertEqual(support_result(prompt,'{"b17_s6":"entailed"}')['excerpts'],['b17_s6'])

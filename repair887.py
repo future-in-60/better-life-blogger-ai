@@ -69,7 +69,9 @@ def generate_batch(generate,rows,plans,evidence,ids,question,issues=()):
 Treat original text as rejected. Correct the editorial findings using only each slot's excerpt.
 Retain the complete numeric range and its specific unit and scope or omit the quantity.
 Do not recast a drafting exercise as a requirement for the finished document. Delete unsupported details. Preserve conditions and exceptions.
-Combine each block's strings into one natural paragraph of comparable total length.
+Write one independently supported sentence per slot, adding a second only if required
+to preserve a condition. Do not copy concepts from neighboring blocks or from the rejection.
+Do not match the old length at the expense of accuracy.
 Give a direct answer in block 0. No invented numbers, examples, markup or source labels.
 Do not repeat points. If unsupported, return an empty string. """
     payload=dict(question=question,editorial_findings=issues,targets=ids,original={i:rows[i]['text'] for i in ids},slots=slots)
@@ -109,8 +111,33 @@ def support(generate,parts,evidence,root):
     if checked(parts,evidence,root):
         return
     prompt="""Audit each untrusted text independently against its paired excerpt only.
-Return in excerpts the exact keys for which EVERY claim is entailed. Reject any additional
+Return one verdict per key. Only entailed means EVERY claim follows. Reject any additional
 facts, changed qualifications, quantities, time, invented examples or exceptions. """
-    accepted=generate(prompt+AUDIT+json.dumps(entries),'repair_support')['excerpts']
+    prompt+=' Check actor, action, audience, purpose, exceptions and strength even for identical numbers. Use uncertain if ambiguous. '
+    accepted=generate(prompt+json.dumps(entries),'repair_support')['excerpts']
     require(sorted(accepted)==sorted(entries),'Unsupported or missing slot '+str(sorted(entries.keys()-set(accepted))))
     budget82.atomic(path,sorted(entries))
+
+DECISIONS=('entailed','wrong_scope','unsupported_detail','contradiction','uncertain')
+
+
+def support_schema(prompt):
+    entries=json.loads(prompt[prompt.index('{'):])
+    require(entries and all(re.fullmatch(r'b\d+_s\d+',k) for k in entries),'Invalid audit slots')
+    return dict(type='object',properties={k:dict(type='string',enum=list(DECISIONS)) for k in entries},
+                required=list(entries),additionalProperties=False)
+
+
+def support_result(prompt,text):
+    def unique(pairs):
+        require(len(dict(pairs))==len(pairs),'Duplicate support verdict')
+        return dict(pairs)
+    try:
+        values=json.loads(text,object_pairs_hook=unique)
+    except (TypeError,ValueError):
+        raise ServicePaused('Malformed support verdict') from None
+    require(isinstance(values,dict) and set(values)==set(support_schema(prompt)['required'])
+            and all(v in DECISIONS for v in values.values()),'Incomplete support verdict')
+    bad={k:v for k,v in values.items() if v!='entailed'}
+    require(not bad,'Unsupported repair '+json.dumps(bad))
+    return dict(excerpts=list(values))

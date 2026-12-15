@@ -132,6 +132,9 @@ def generate_uncached(prompt, stage):
                 if stage=='repair_prose':
                     from repair886 import prose_schema
                     schema=prose_schema(prompt)
+                if stage=='repair_support':
+                    from repair887 import support_schema
+                    schema=support_schema(prompt)
                 if stage=='repair_choices':
                     from repair886 import choice_schema
                     schema=choice_schema(prompt)
@@ -151,6 +154,9 @@ def generate_uncached(prompt, stage):
             if stage=='outline89':
                 from grounded89 import outline_result
                 return outline_result(prompt,rt.unframe(result.text))
+            if stage=='repair_support':
+                from repair887 import support_result
+                return support_result(prompt,rt.unframe(result.text))
             raw=result.text
             if stage in ('repair_blocks','repair_prose'):
                 from repair887 import diagnostics

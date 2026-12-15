@@ -135,10 +135,11 @@ outcomes. No filler citations. If none fit, omit the block. """
         groups=defaultdict(list)
         if example or fresh:
             scoped={i:{k:evidence[k]['excerpt'] for k in ids} for i,ids in candidates.items()}
-            request=prompt+"""Return an object keyed by target block. Each value is an array of
-source IDs as strings from that block's options. Use [] if unsupported. Preserve all directly
+            request=prompt+"""Return an object keyed by target block. Use the editorial findings to distinguish the rejected claim from the assigned source.
+When attribution is wrong, rebuild the passage around the original verified decision
+rather than trying to justify a rejected assertion. Each value is an array of source IDs as strings from that block's options. Use [] if unsupported. Preserve all directly
 supported distinct claims even when multiple sources are needed. Only address the listed targets. """
-            choices=generate(request+json.dumps(dict(targets=missing,candidates=candidates,
+            choices=generate(request+json.dumps(dict(targets=missing,candidates=candidates,editorial_findings=issues,
                     text={i:rows[i]['text'] for i in missing},options=scoped)),'repair_choices')
             require(set(choices)==set(map(str,missing)),'Choice scope mismatch')
             result=dict(plans=[dict(block=i,sources=[int(k) for k in choices[str(i)]]) for i in missing])
