@@ -103,6 +103,10 @@ if __name__=='__main__':
         from runtime812 import mark
         mark('INSPECT',digest=report['verified_digest'])
         report['readability']=readability(Path('exported'))
+        # Distinct source identities only; no raw URLs, excerpts or draft content.
+        checked=json.loads(Path('exported/evidence-checked.json').read_text())
+        catalog={url for group in json.loads(Path('guides82.json').read_text()).values() for url in group}
+        report['outside_catalog']=sorted({hashlib.sha256(e['url'].encode()).hexdigest() for e in checked if e['url'] not in catalog})
         from topic814 import finish,summary
         finish(Path('exported'),True)
         mark('APPROVE',digest=report['verified_digest'])

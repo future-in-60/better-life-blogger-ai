@@ -118,3 +118,7 @@ class Discovery(unittest.TestCase):
         ids=[i for s in selected for i in s['sources']]
         self.assertEqual(len(ids),18)
         self.assertTrue({0,18,19}<=set(ids))
+
+    def test_hold_intent_survives_an_extra_clause(self):
+        held=next(task for task in t.tasks_from_catalogue() if task['guide']=='routine')
+        self.assertTrue(t.related('How can you build a regular exercise habit and structure daily physical activity?', [held]))
