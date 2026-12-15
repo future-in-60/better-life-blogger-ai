@@ -1,0 +1,21 @@
+import os
+import unittest
+from unittest.mock import Mock,patch
+import draft817 as d
+
+class Save(unittest.TestCase):
+    @patch.dict(os.environ,NEW_CATEGORY='Relationships',GITHUB_RUN_ATTEMPT='1')
+    @patch('main.google_token',return_value='dummy')
+    @patch('draft817.payload',return_value=dict(title='Title',content='Content'))
+    @patch('draft817.receipt',return_value=dict(kind='new',category='Relationships'))
+    @patch('requests.request')
+    def test_private(self,http,receipt,payload,token):
+        http.return_value.status_code=200
+        http.return_value.json.side_effect=[dict(id='123'),dict(status='DRAFT',**payload.return_value)]
+        d.save(None,None)
+        self.assertEqual(http.call_args_list[0].kwargs['params'],{'isDraft':'true'})
+        self.assertEqual(http.call_args_list[1].args[0],'GET')
+        receipt.return_value['kind']='recovery'
+        with self.assertRaises(ValueError):
+            d.save(None,None)
+        self.assertEqual(http.call_count,2)

@@ -28,6 +28,10 @@ on:
         type: choice
         options: [Default, Relationships, Personal Growth, Lifestyle, Hobbies]
         default: Default
+      private_draft:
+        description: Strict new category, save private Blogger draft after approval
+        type: boolean
+        default: false
       brief:
         description: Optional article question or review text
         type: string
@@ -126,6 +130,7 @@ jobs:
           STOP_ON_LIMIT: '1'
           REQUIRE_ARTICLE_LEDGER: ${{ inputs.editor_mode == 'AUTO' && '1' || '0' }}
           PHOTO_RECOVERY: ${{ inputs.restore_photos }}
+          STRICT_CATEGORY: ${{ inputs.private_draft }}
           NEW_CATEGORY: ${{ inputs.new_category }}
           RESUME_REVIEW: "${{ inputs.resume_review }}"
           GEMINI_PRIMARY_CONFIRMATION: ${{ vars.GEMINI_PRIMARY_CONFIRMATION }}
@@ -208,3 +213,13 @@ jobs:
           name: approval
           path: verdict/approval.json
           if-no-files-found: error
+
+      - name: Save approved private draft
+        if: inputs.private_draft && github.ref == 'refs/heads/test/auto-v83' && inputs.checkpoint_id == '' && inputs.restore_photos == 'none'
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          NEW_CATEGORY: ${{ inputs.new_category }}
+        run: python draft817.py

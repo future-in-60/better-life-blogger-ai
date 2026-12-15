@@ -72,10 +72,15 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
         from feasibility85 import shortlist
         unavailable=existing+[dict(question=q) for q in blocked(priority)]
         ranked=[x for x in items if not duplicate(x['question'],unavailable)]
+        categories=order(approvals(),os.getenv('NEW_CATEGORY'))
+        if os.getenv('STRICT_CATEGORY')=='true':
+            categories=[c for c in categories if c==os.getenv('NEW_CATEGORY')]
+            if not categories:
+                raise ValueError('Explicit category required')
         def candidates():
             from research893 import portfolio
             available=[]
-            for priority_index,category in enumerate(order(approvals(),os.getenv('NEW_CATEGORY'))):
+            for priority_index,category in enumerate(categories):
                 if ranked:
                     available.extend(dict(item,rotation=priority_index) for item in shortlist(ranked,memo,category))
             from topic814 import prepare,sample
@@ -95,7 +100,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             if generate_more:
                 sample(memo)
             discovered=prepare(unavailable,memo,generate_more)
-            for i,category in enumerate(order(approvals(),os.getenv('NEW_CATEGORY'))):
+            for i,category in enumerate(categories):
                 if not any(task['category']==category for task in discovered):
                     continue
                 available.extend(dict(item,rotation=i) for item in shortlist(discovered,memo,category))
