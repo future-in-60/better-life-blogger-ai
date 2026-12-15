@@ -19,9 +19,28 @@ DENIED=set()
 FLOOR={'topic814':11,'source_check':10,'excerpts':9,'metadata':6,'outline89':5,
        'prose89':3,'repair_prose':3,'repair_parts':3,'claim_audit':2,'block_review':1,'photo_plan':1}
 
+from contextvars import ContextVar
+from functools import wraps
+_PREFLIGHT=ContextVar('visual_preflight',default=False)
+
+def protect_writing(fn):
+    @wraps(fn)
+    def run(*args,**kwargs):
+        token=_PREFLIGHT.set(True)
+        try:
+            return fn(*args,**kwargs)
+        finally:
+            _PREFLIGHT.reset(token)
+    return run
+
 def minimum(stage):
     if os.getenv('CHECKPOINT_RUN'):
         return 0
+    if _PREFLIGHT.get():
+        if stage=='visual':
+            return 8
+        if stage=='photo_plan':
+            return 9
     return FLOOR.get(stage,0)
 
 def room():
@@ -72,6 +91,7 @@ def exhausted(q):
     return len({e['run'] for e in events
                 if e.get('reason')=='photo supply'})>=2
 
+@protect_writing
 def reserve(item,evidence,generate=None):
     import photos
     from photo_test import review_batch
@@ -108,7 +128,7 @@ def reserve(item,evidence,generate=None):
     # Use alternate Commons pages only when the initial sample is short.
     def candidates():
         yield from item['candidates85']
-        if len(RESERVED)>=3 or checks>=2:
+        if len(RESERVED)>=3 or checks>=2 or room()<9:
             return
         for q in list(dict.fromkeys(item.get('photos85',[])))[:6]:
             extra=0
@@ -122,7 +142,7 @@ def reserve(item,evidence,generate=None):
             if checks>=2 or len(RESERVED)>=3:
                 break
     for query,page in candidates():
-        if len(RESERVED)>=3 or checks>=2:
+        if len(RESERVED)>=3 or checks>=2 or room()<9:
             break
         m=photos.metadata(page)
         if not m or not photos.relevant(query,m) or m['source'] in seen:

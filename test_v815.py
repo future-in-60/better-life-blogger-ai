@@ -78,3 +78,20 @@ class Preflight(unittest.TestCase):
             self.assertEqual(updated['body'].count('href='),16)
             self.assertEqual(original['body'],body)
             self.assertNotEqual(body,updated['body'])
+
+class Protections(unittest.TestCase):
+    def test_combined_application_question(self):
+        import auto82
+        prior=[dict(question='How do you write a cover letter that connects your skills to an employer’s needs?')]
+        self.assertTrue(auto82.duplicate('How to highlight strengths and skills in cover letters and resumes?',prior))
+        self.assertFalse(auto82.duplicate('How can I format a resume for print?',prior))
+
+    def test_visual_retry_reserve_is_scoped(self):
+        @ready.protect_writing
+        def simulate():
+            self.assertEqual(ready.minimum('visual'),8)
+            self.assertEqual(ready.minimum('photo_plan'),9)
+            raise TimeoutError
+        with patch.dict('os.environ',{'CHECKPOINT_RUN':''}):
+            self.assertRaises(TimeoutError,simulate)
+            self.assertEqual(ready.minimum('visual'),0)

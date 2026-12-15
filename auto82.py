@@ -30,6 +30,7 @@ def exclude(question):
 
 
 FAMILIES = {
+    'application skills': r'(?=.*\b(?:cover letters?|resumes?|cvs?)\b)(?=.*\b(?:strengths?|skills?|qualifications?|experience|abilities)\b)',
     'outage food': r'(power outage|blackout|power cut).*(food|fridge|refrigerat)|(food|fridge|refrigerat).*(power outage|blackout|power cut)',
     'sleep environment': r'bedtime|wind.down|sleep.friendly|evening routine.*sleep',
     'pollinators': r'pollinator|bees and butterflies',
