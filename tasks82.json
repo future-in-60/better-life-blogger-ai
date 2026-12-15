@@ -2131,5 +2131,32 @@
       "whole grain bread",
       "quinoa salad"
     ]
+  },
+  {
+    "guide": "infomeeting",
+    "category": "Personal Growth",
+    "question": "How do you request and conduct an informational interview to explore a career?",
+    "intent": "Ask for a conversation rather than a job, prepare open questions, respect boundaries and follow up.",
+    "terms85": [
+      "informational",
+      "interview",
+      "conversation",
+      "contact",
+      "networking",
+      "advice",
+      "career",
+      "explore",
+      "meeting",
+      "questions",
+      "follow"
+    ],
+    "photos85": [
+      "business meeting",
+      "coffee meeting",
+      "office conversation",
+      "two people talking",
+      "writing notebook",
+      "video conference"
+    ]
   }
 ]

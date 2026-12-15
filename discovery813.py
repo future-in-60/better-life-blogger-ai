@@ -6,6 +6,25 @@ import budget82
 import research
 from source_first import institution
 
+# Curated leads only. Web search may be unavailable on hosted runners.
+LEADS={
+    'letter':[
+        'https://career.berkeley.edu/start-exploring/cover-letters/cover-letter-samples/',
+        'https://owl.purdue.edu/owl/job_search_writing/job_search_letters/cover_letters_2_preparing_to_write_a_cover_letter/index.html',
+        'https://owl.purdue.edu/owl/job_search_writing/job_search_letters/cover_letters_3_writing_your_cover_letter/index.html',
+        'https://careercenter.georgetown.edu/major-career-guides/resumes-cover-letters/cover-letters/cover-letter-tips/',
+        'https://careercenter.illinois.edu/cover-letters',
+        'https://careers.yale.edu/channels/cover-letters/',
+        'https://writingcenter.gmu.edu/writing-resources/different-genres/writing-business-letters/cover-letters',
+        'https://www.cmu.edu/career/documents/quick-tips/cover-letters.pdf',
+    ],
+    'breaks':[
+        'https://learningcenter.unc.edu/tips-and-tools/take-a-break/',
+        'https://learningcenter.unc.edu/tips-and-tools/dealing-with-distractions/',
+        'https://www.health.harvard.edu/mind-and-mood/tips-to-improve-concentration',
+        'https://health.clevelandclinic.org/science-clear-multitasking-doesnt-work'
+    ]
+}
 ROOT=Path('checkpoint/discovery813')
 
 
@@ -35,8 +54,14 @@ def replenish(item,counts,session):
         fresh=[u for u in found if u not in existing and research.allowed(u)]
         urls=sorted(fresh,key=lambda u:institution(u) in known)[:4]
         budget82.atomic(path,dict(question=q,at=time.time(),urls=urls))
+    # Include previously unseen curated leads even after a cached empty search.
+    if not counts['possible'] and not counts.get('pending') and counts.get('slots',0)>=2 and session.get('lead_task',q)==q:
+        extra=LEADS.get(item.get('guide'),[])
+        if extra:
+            session['lead_task']=q
+            urls=list(dict.fromkeys(urls+extra))
     pages={}
-    for u in urls[:4]:
+    for u in urls[:8]:
         if u not in live and research.allowed(u):
             if u not in session:
                 session[u]=research.fetch(u,log)

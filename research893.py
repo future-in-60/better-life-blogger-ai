@@ -117,9 +117,19 @@ def portfolio(candidates):
     from discovery813 import replenish
     session={}
     scored=[]
+    screened=[]
     for item in candidates:
         try:
             counts=potential(item['question'],item['live85'])
+            screened.append((item,counts))
+        except CheckpointConflict:
+            event(dict(guide=item.get('guide'),held='checkpoint_conflict'))
+    # One search opportunity goes to the closest viable evidence gap.
+    def priority(pair):
+        _,c=pair
+        return (min(15,c['verified'])+2*min(3,c['institutions']),min(3,c['institutions']))
+    for item,counts in sorted(screened,key=priority,reverse=True):
+        try:
             counts=replenish(item,counts,session)
         except CheckpointConflict:
             event(dict(guide=item.get('guide'),targeted=identity(item['question'])[:10],
