@@ -79,8 +79,22 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 if ranked:
                     available.extend(dict(item,rotation=priority_index) for item in shortlist(ranked,memo,category))
             from topic814 import prepare,sample
-            sample(memo)
-            discovered=prepare(unavailable,memo,generate)
+            from targeted884 import potential,CheckpointConflict
+            strong=0
+            for candidate in available:
+                try:
+                    c=potential(candidate['question'],candidate['live85'])
+                except CheckpointConflict:
+                    continue
+                strong+=int(c['possible'] and not c['low_yield'] and not c['stalled'] and c['screen_depth']>=3 and c['practical_orgs']>=3)
+            # Do not spend the shared request while two deep candidates remain.
+            if strong>=2:
+                generate_more=None
+            else:
+                generate_more=generate
+            if generate_more:
+                sample(memo)
+            discovered=prepare(unavailable,memo,generate_more)
             for i,category in enumerate(order(approvals(),os.getenv('NEW_CATEGORY'))):
                 if not any(task['category']==category for task in discovered):
                     continue
@@ -147,11 +161,16 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
         if strict:
             ready=ready and len({old.institution(e['url']) for e in evidence})>=3 and all(
                 r.allowed(e['url']) and e['excerpt'] in pages.get(e['url'],'') for e in evidence)
-            update(item.get('guide'),'WRITABLE' if ready else 'EXHAUSTED',verified=len(evidence),
+            verified=ready
+            if ready and os.getenv('GITHUB_ACTIONS')=='true':
+                from ready815 import reserve
+                ready=reserve(item,evidence)
+                log.append(dict(verified_before_visual=True,visual_ready=ready))
+            update(item.get('guide'),'WRITABLE' if ready else ('TEMPORARY' if verified else 'EXHAUSTED'),verified=len(evidence),
                    verified_sources=len({e['url'] for e in evidence}),orgs=len({old.institution(e['url']) for e in evidence}))
             if not ready:
                 from queue87 import enqueue
-                enqueue(dict(question=q,stage='research'),os.getenv('GITHUB_RUN_ID','local'),'insufficient evidence')
+                enqueue(dict(question=q,stage='research'),os.getenv('GITHUB_RUN_ID','local'),'insufficient evidence' if not verified else 'prewriting photo or budget HOLD')
         attempts.append({'intent':item.get('intent'),'query_matches':item.get('query_matches',0),'guide':item.get('guide'),'question':q,'category' :item.get('category'),'reachable_institutions':len({old.institution(u) for u in pages}),'approved_excerpts':len(evidence),'sufficient':ready,'preflight':bool(strict and item.get('candidates85')),'pictures':len(item.get('candidates85',[])),'usable':item.get('usable',0),'details':log})
         data[q]={'urls':list(pages),'retry_after':0 if ready or not record_cooldown else now+21600}
         old.persist(data)

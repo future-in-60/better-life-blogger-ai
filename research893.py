@@ -143,11 +143,13 @@ def portfolio(candidates):
                usable=item.get('usable',0),estimate=counts.get('estimated_requests'),verified=counts['verified'])
         if not counts['possible']:
             continue
+        from ready815 import strength
+        depth=strength(item,counts)
         score=(counts['verified']>=13 and counts['institutions']>=3,
                not counts.get('stalled',False),not counts.get('low_yield',False),
                counts.get('one_audit_possible',False),
                counts.get('screen_depth',3)>=3 or counts['institutions']>=3,
-               min(15,counts['verified'])+2*min(3,counts['institutions']),
+               depth[0],min(15,counts['verified'])+2*min(3,counts['institutions']),
                min(3,counts['institutions']),min(3,item.get('usable',0)),
                min(15,counts['pending']+counts.get('reachable',counts['remaining'])),
                min(4,counts.get('slots',12)),bool(counts['pending']),
@@ -158,7 +160,7 @@ def portfolio(candidates):
                min(4,counts['potential_orgs']),-item.get('rotation',0),
                -counts.get('estimated_requests',2),
                min(4,sum(n>=5 for n in counts.get('untested_by_org',{}).values())),
-               bool(str(item.get('guide','')).startswith('auto') and counts.get('practical_orgs',0)>=3),
+               depth[1],
                min(18,counts.get('explainable',0)),
                sum(min(5,n) for n in counts.get('untested_by_org',{}).values()),
                min(90,counts['remaining']),

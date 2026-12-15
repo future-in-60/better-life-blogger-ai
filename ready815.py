@@ -1,0 +1,158 @@
+"""Shared evidence and photo readiness, independent of how a topic was found."""
+import hashlib
+import re
+import io
+import json
+import os
+from pathlib import Path
+from collections import Counter
+import requests
+from PIL import Image
+import budget82 as budget
+from source_first import institution
+import research
+from resume82 import signature
+
+ROOT=Path('checkpoint/readiness815')
+RESERVED=[]
+DENIED=set()
+FLOOR={'topic814':11,'source_check':10,'excerpts':9,'metadata':6,'outline89':5,
+       'prose89':3,'repair_prose':3,'repair_parts':3,'claim_audit':2,'block_review':1,'photo_plan':1}
+
+def minimum(stage):
+    if os.getenv('CHECKPOINT_RUN'):
+        return 0
+    return FLOOR.get(stage,0)
+
+def room():
+    state=budget.read()
+    run=os.getenv('GITHUB_RUN_ID','local')+'/'+os.getenv('GITHUB_RUN_ATTEMPT','1')
+    slots=min(22-state.get('runs',{}).get(run,[0])[0],400-sum(state['stages'].values()))
+    if budget._article.get():
+        key,recover=budget._article.get()
+        entry=state['manuscripts'][key]
+        slots=min(slots,32-entry['total'],12-entry['recovery'] if recover else 32)
+    return slots
+
+def note(question,stage,**facts):
+    path=ROOT/budget.identity(question)/'state.json'
+    prior=json.loads(path.read_text()) if path.exists() else {}
+    event=dict(stage815=stage,key=budget.identity(question)[:12],run=os.getenv('GITHUB_RUN_ID','local'),**facts)
+    budget.atomic(path,dict(question=question,stage=stage,events=prior.get('events',[])+[event]))
+    if stage not in ('DISCOVERED','ACCESS','PASSAGES'):
+        print('::notice::'+json.dumps(event))
+
+def strength(item,counts):
+    # Forecast from every passing candidate's actual pages. Do not count a
+    # retrieval term, a model-proposed source or the same sentence twice.
+    anchors={w[:5] for w in re.findall('[a-z]{5,}',item['question'].lower())
+             if w not in ('their','which','should','using','first','about','while','without','where','daily','start','before','after','beginner','beginners')}
+    from evidence_gate import eligible
+    from research893 import practical,anchor_pattern
+    orgs=Counter()
+    seen=set()
+    for url,page in item['live85'].items():
+        for t in research.units(page):
+            if not eligible(t) or len(t.split())<10 or not practical(t):
+                continue
+            norm=' '.join(t.lower().split())
+            if norm in seen or not any(anchor_pattern(a).search(norm) for a in anchors):
+                continue
+            orgs[institution(url)]+=1
+            seen.add(norm)
+    return min(3,sum(n>=3 for n in orgs.values())),min(30,sum(min(8,n) for n in orgs.values()))
+
+def reserve(item,evidence):
+    import photos
+    from photo_test import review_batch
+    q=item['question']
+    RESERVED.clear()
+    DENIED.clear()
+    if not research.sufficient(evidence) or len({institution(e['url']) for e in evidence})<3 or not all(
+            e['excerpt'] in item['live85'].get(e['url'],'') and research.allowed(e['url']) for e in evidence):
+        return False
+    sig=signature(evidence)
+    note(q,'VERIFIED',count=len(evidence),signature=sig)
+    path=ROOT/budget.identity(q)/'visual.json'
+    previous=json.loads(path.read_text()) if path.exists() else {}
+    context='Prewriting photo assessment. Reader question: '+q
+    seen=set()
+    batch=[]
+    checks=0
+    def flush():
+        nonlocal checks
+        if not batch or room()<9:
+            return
+        checks+=1
+        ok=review_batch([(data,query) for query,page,data,digest in batch],context)
+        for i,(query,page,data,digest) in enumerate(batch):
+            if i in ok:
+                RESERVED.append((query,page,digest))
+            else:
+                DENIED.add(digest)
+        batch.clear()
+        budget.atomic(path,dict(signature=sig,question=q,model=budget.PRIMARY,
+            approved=[dict(query=a,hash=h,rights=photos.metadata(b)) for a,b,h in RESERVED],rejected=sorted(DENIED)))
+    if previous.get('signature')==sig and previous.get('question')==q and previous.get('model')==budget.PRIMARY:
+        DENIED.update(previous['rejected'])
+    for query,page in item['candidates85']:
+        if len(RESERVED)>=3 or checks>=2:
+            break
+        m=photos.metadata(page)
+        if not m or not photos.relevant(query,m) or m['source'] in seen:
+            continue
+        try:
+            data=photos.download(m)
+            with Image.open(io.BytesIO(data)) as image:
+                if image.format!='WEBP' or image.width<700:
+                    continue
+                image.load()
+        except (requests.RequestException,OSError,ValueError,Image.DecompressionBombError):
+            continue
+        digest=hashlib.sha256(data).hexdigest()
+        if digest in seen or digest in DENIED:
+            continue
+        seen.update((digest,m['source']))
+        photos.prechecked[m['url']]=data
+        batch.append((query,page,data,digest))
+        if len(batch)>=6:
+            flush()
+    if len(RESERVED)<3 and checks<2:
+        flush()
+    note(q,'VISUAL',passed=len(RESERVED),batches=checks,rejected=len(DENIED))
+    if len(RESERVED)<3 or room()<8:
+        note(q,'HOLD',reason='photo supply' if len(RESERVED)<3 else 'writing reserve')
+        RESERVED.clear()
+        return False
+    note(q,'READY',signature=sig,photos=len(RESERVED))
+    return True
+
+def final_batch(inputs,title):
+    # Use the actual approved manuscript, not the generic preflight context.
+    from photo_test import review_batch
+    from bs4 import BeautifulSoup
+    body=json.loads(Path('output/write.json').read_text())['body']
+    doc=BeautifulSoup(body,'html.parser')
+    summary=' | '.join(t.get_text(' ',strip=True) for t in doc.select('h2,p'))[:7000]
+    return review_batch(inputs,title+' | Reviewed article: '+summary)
+
+def passages(pages,memo,common):
+    from research893 import practical,passages as split
+    from evidence_gate import eligible
+    groups={}
+    seen=set()
+    for term,ids in common.items():
+        examples={}
+        for i in ids:
+            url=pages[i][0]
+            matches=[s for s in split(memo[url]) if 12<=len(s.split())<=55 and
+                     practical(s) and eligible(s) and re.search(r'\b'+re.escape(term)+r'\b',s,re.I)]
+            if len(matches)>=2:
+                examples[i]=min(matches,key=len)
+        if len({institution(pages[i][0]) for i in examples})<3 or frozenset(examples) in seen:
+            continue
+        seen.add(frozenset(examples))
+        groups[term]=examples
+        if len(groups)==12:
+            break
+    return groups

@@ -11,3 +11,41 @@ class Recovery(unittest.TestCase):
             self.assertFalse(cp.before_search(cp.BREATH,lambda _:dict(pause,operation='visual')))
         with patch('pathlib.Path.exists',return_value=True):
             self.assertFalse(cp.before_search(cp.BREATH,lambda _:pause))
+
+import ready815 as ready
+import tempfile
+from pathlib import Path
+from PIL import Image
+import io
+
+class Preflight(unittest.TestCase):
+    def test_distinct_institutions_before_proposal(self):
+        urls=[f'https://a{i}.edu/guide' for i in range(3)]
+        pages=[(url,[]) for url in urls]
+        memo={u:'\n'.join(f'Check the brush on paper when starting a painting with a different color number {i}.' for i in range(2)) for u in urls}
+        self.assertFalse(ready.passages(pages,memo,{'brush':[0,1]}))
+        self.assertIn('brush',ready.passages(pages,memo,{'brush':[0,1,2]}))
+
+    def test_preflight_does_not_use_unverified_evidence(self):
+        with patch('photo_test.review_batch') as judge:
+            self.assertFalse(ready.reserve(dict(question='q'),[]))
+            judge.assert_not_called()
+
+    def test_picture_gate_and_hash_dedupe(self):
+        images=[]
+        for i in range(3):
+            out=io.BytesIO()
+            Image.new('RGB',(800,550),(i*100,0,0)).save(out,'WEBP')
+            images.append(out.getvalue())
+        rows=[dict(url=f'https://a{i}.edu/guide',excerpt=' '.join([chr(i+97)*9]*16)) for i in range(15)]
+        candidates=[('query',dict(source=str(i),url=str(i))) for i in range(4)]
+        item=dict(question='topic',candidates85=candidates,live85={r['url']:r['excerpt'] for r in rows})
+        with tempfile.TemporaryDirectory() as d,patch.object(ready,'ROOT',Path(d)),patch('photos.prechecked',{}),patch('photos.metadata',side_effect=lambda m:m),patch('photos.download',side_effect=lambda m:images[int(m['url'])%3]),patch('photos.relevant',return_value=True),patch('ready815.room',return_value=12),patch('photo_test.review_batch',return_value={0,1}) as judge:
+            self.assertFalse(ready.reserve(item,rows))
+            self.assertEqual(len(judge.call_args.args[0]),3)
+            self.assertFalse(ready.RESERVED)
+            ready.DENIED.clear()
+
+    def test_protected_tail(self):
+        self.assertGreater(ready.minimum('source_check'),ready.minimum('metadata'))
+        self.assertGreater(ready.minimum('prose89'),ready.minimum('block_review'))

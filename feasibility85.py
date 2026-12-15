@@ -91,6 +91,12 @@ def shortlist(items,memo,category):
         report.update(counts)
         report.update(guide=item['guide'],reachable=list(pages),pictures=0)
         reports.append(report)
+        from ready815 import note
+        note(item['question'],'DISCOVERED')
+        if counts.get('downloaded'):
+            note(item['question'],'ACCESS',pages=counts['downloaded'])
+        if report['potential']:
+            note(item['question'],'PASSAGES',potential=report['potential'],orgs=report['hosts'])
         from topic814 import update
         update(item['guide'],'SOURCE_CHECKED',pages=len(pages),hosts=report['hosts'],potential=report['potential'])
         from research893 import event

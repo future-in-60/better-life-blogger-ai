@@ -152,7 +152,9 @@ def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(
     soup=BeautifulSoup(body,'html.parser'); targets=[None]+soup.find_all('h2')[:5]
     used=set(); seen=set(); records=[]; errors=[]; searches=[]; rejected=[]; queried=set()
     plans=[]
-    if planner:
+    from ready815 import RESERVED,DENIED,final_batch
+    early=RESERVED if staged and not retained and mode=='preview' and verifier else []
+    if planner and not early:
         try:
             proposed=planner(title,[t.get_text(' ',strip=True) for t in targets[1:]])
             for item in proposed[:12]:
@@ -262,6 +264,19 @@ def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(
             on_approved(records)
         pending.clear()
 
+    if early:
+        fingerprints.update(DENIED)
+        batch=final_batch
+        for query,page,expected in early[:6]:
+            m=metadata(page)
+            if not m or not relevant(query,m):
+                continue
+            data=download(m)
+            if hashlib.sha256(data).hexdigest()!=expected or expected in fingerprints or m['source'] in fingerprints:
+                continue
+            fingerprints.update((expected,m['source']))
+            pending.append((data,query,len(pending)%len(targets),m,expected,page.get('pageid') or m['source']))
+        flush()
     if retained:
         if mode!='preview' or len(retained)>3 or not verifier:
             raise ValueError('Invalid photo restore')

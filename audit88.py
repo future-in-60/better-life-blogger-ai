@@ -83,10 +83,20 @@ if __name__=='__main__':
         if not report['cache']:
             raise ValueError('Cache not restored')
     if phase=='end':
+        from ready815 import ROOT
+        states={}
+        for f in ROOT.glob('*/state.json'):
+            entry=json.loads(f.read_text())
+            states[entry['stage']]=states.get(entry['stage'],0)+1
+        print('::notice::'+json.dumps(dict(stage815='inventory',counts=states)))
         # Emit the ledger before per-batch notices consume GitHub's display limit.
         print('::notice::'+json.dumps(report))
         from topic814 import finish,summary
         finish(Path('output'))
+        if Path('output/hold84.json').exists():
+            from ready815 import note
+            q=json.loads(Path('output/hold84.json').read_text()).get('question')
+            if q: note(q,'HOLD')
         summary()
         for name in ('usage','research-yield','batches'):
             path=Path('output')/(name+'.jsonl')
@@ -109,6 +119,8 @@ if __name__=='__main__':
         report['outside_catalog']=sorted({hashlib.sha256(e['url'].encode()).hexdigest() for e in checked if e['url'] not in catalog})
         from topic814 import finish,summary
         finish(Path('exported'),True)
+        from ready815 import note
+        note(json.loads(Path('exported/selection.json').read_text())['question'],'APPROVED')
         mark('APPROVE',digest=report['verified_digest'])
         mark('READY_FOR_REVIEW',digest=report['verified_digest'])
     if phase!='end':

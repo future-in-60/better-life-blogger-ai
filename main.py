@@ -348,6 +348,8 @@ def main():
                 rules=resume82.policy(selection)
                 if not selected.get('preflight') or selected.get('pictures',0)<6 or selected.get('usable',0)<3:
                     raise ServicePaused('Missing verified topic preflight')
+                from ready815 import note
+                note(brief,'WRITING')
                 resume82.record(brief,'writing',verified,rules=rules)
             mode='WRITE'
         elif mode=='WRITE' and brief:

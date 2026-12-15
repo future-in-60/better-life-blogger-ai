@@ -167,6 +167,11 @@ def retry_after(exc):
 def room(stage):
     state=b.check()
     b.run_check(state,stage)
+    if 'days' in state and POLICY.get('free_primary'):
+        from ready815 import minimum,room as available
+        if available()<=minimum(stage):
+            mark('RETRY_WAIT',stage=stage,reason='protect remaining mandatory stages')
+            raise b.QuotaStop('Retry reserve at '+stage)
     if "days" in state and stage in b.RESEARCH:
         # Keep metadata, outline, at least one chunk, two reviews and three photo calls.
         if min(22-state["run_calls"],state["limit"]-sum(state["stages"].values()))<=8:
