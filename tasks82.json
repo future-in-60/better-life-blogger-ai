@@ -916,22 +916,24 @@
     "terms85": [
       "swim",
       "water",
-      "safety",
-      "beach",
       "pool",
-      "lifeguard",
       "drown",
-      "wave",
-      "current",
-      "lifejacket"
+      "lifeguard",
+      "safety",
+      "supervise",
+      "buddy",
+      "flotation",
+      "beach",
+      "life",
+      "jacket"
     ],
     "photos85": [
-      "swimming pool",
-      "beach lifeguard",
-      "swimming lessons",
-      "swimming goggles",
+      "swimming",
       "swimmer",
-      "lifeguard tower"
+      "lifeguard",
+      "swimming pool",
+      "beach",
+      "life jacket"
     ]
   },
   {
@@ -2755,6 +2757,118 @@
       "baking",
       "yeast",
       "loaf"
+    ]
+  },
+  {
+    "guide": "quitsupport",
+    "category": "Relationships",
+    "question": "How can you support someone who is trying to quit smoking without nagging or taking control?",
+    "intent": "Ask what help the person wants and focus on practical support before and after quit day, avoiding treatment advice.",
+    "terms85": [
+      "smoking",
+      "smoke",
+      "quit",
+      "support",
+      "friend",
+      "help",
+      "craving",
+      "cigarette",
+      "habit",
+      "someone",
+      "tobacco",
+      "family"
+    ],
+    "photos85": [
+      "smoking",
+      "cigarette",
+      "conversation",
+      "friends",
+      "walking together",
+      "ashtray"
+    ]
+  },
+  {
+    "guide": "angerpause",
+    "category": "Personal Growth",
+    "question": "How can you recognize early signs of anger and pause before responding?",
+    "intent": "Recognize physical signals, choose a pause, and communicate after cooling down. No diagnoses, guarantees or substitute for urgent help.",
+    "terms85": [
+      "anger",
+      "angry",
+      "react",
+      "pause",
+      "response",
+      "calm",
+      "breathe",
+      "feeling",
+      "emotion",
+      "trigger",
+      "cool",
+      "timeout",
+      "warning"
+    ],
+    "photos85": [
+      "anger",
+      "meditation",
+      "walking",
+      "reflection",
+      "conversation",
+      "journal"
+    ]
+  },
+  {
+    "guide": "washhands",
+    "category": "Lifestyle",
+    "question": "When should you wash your hands at home and how do soap and sanitizer differ?",
+    "intent": "Cover key everyday moments, handwashing steps, and situations when sanitizer is less suitable. Preserve contact times and conditions.",
+    "terms85": [
+      "hand",
+      "wash",
+      "soap",
+      "sanitizer",
+      "clean",
+      "water",
+      "germs",
+      "fingers",
+      "dry",
+      "scrub",
+      "alcohol",
+      "rinse"
+    ],
+    "photos85": [
+      "handwashing",
+      "soap",
+      "hands",
+      "hand sanitizer",
+      "sink",
+      "washing hands"
+    ]
+  },
+  {
+    "guide": "birdbath",
+    "category": "Hobbies",
+    "question": "How do you choose, position and maintain a birdbath for backyard birds?",
+    "intent": "Choose a safe basin, location, depth and cleaning practices. Distinguish seasonal advice and avoid unsupported disinfection recipes.",
+    "terms85": [
+      "bird",
+      "bath",
+      "birdbath",
+      "water",
+      "basin",
+      "clean",
+      "shallow",
+      "backyard",
+      "winter",
+      "fresh",
+      "garden"
+    ],
+    "photos85": [
+      "birdbath",
+      "bird bath",
+      "bathing bird",
+      "robin",
+      "sparrow",
+      "songbird"
     ]
   }
 ]
