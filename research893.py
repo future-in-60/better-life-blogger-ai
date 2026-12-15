@@ -114,10 +114,13 @@ def portfolio(candidates):
     """Rank by live evidence, remaining supply, institutions and usable photos."""
     from targeted884 import potential, CheckpointConflict
     from budget82 import identity
+    from discovery813 import replenish
+    session={}
     scored=[]
     for item in candidates:
         try:
             counts=potential(item['question'],item['live85'])
+            counts=replenish(item,counts,session)
         except CheckpointConflict:
             event(dict(guide=item.get('guide'),targeted=identity(item['question'])[:10],
                        held='checkpoint_conflict'))
@@ -138,6 +141,7 @@ def portfolio(candidates):
                int(counts.get('practical_orgs',0)>=3),
                not bool(re.search(r'\b(anxiety|dementia|grief|bereavement|death|mental health|illness|bullying)\b',item['question'],re.I)),
                min(4,counts['potential_orgs']),-item.get('rotation',0),
+               -counts.get('estimated_requests',2),
                min(18,counts.get('explainable',0)),
                sum(min(5,n) for n in counts.get('untested_by_org',{}).values()),
                min(90,counts['remaining']),

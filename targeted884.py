@@ -265,13 +265,16 @@ def potential(q,pages):
     audits=(len(waiting)+AUDIT_LIMIT-1)//AUDIT_LIMIT
     reach_waiting=[dict(url=u,excerpt=t) for u,t in audit_window(pending,rows,slots*AUDIT_LIMIT).values()]
     reachable=untested[:max(0,slots-audits)//2*48]
-    possible=rows+reach_waiting+reachable
+    # A candidate may share a near-identical fact with a different institution.
+    # Count the first instance only. None of these forecasts modifies verified rows.
+    possible=r.dedupe(rows+reach_waiting+reachable)
     feasible=len(orgs(possible))>=3 and len(possible)>=15 and sum(len(x['excerpt'].split()) for x in possible)>=180
     if not (r.sufficient(rows) and len(orgs(rows))>=3):
         feasible=feasible and slots>0 and (bool(pending) or bool(pool) and slots>=2)
     stalled=old.get('keys')==keys and metrics.stalled(old.get('events',[]))
     # Upper bound only: a pending item is never inserted into verified rows.
     first=rows+[dict(url=u,excerpt=t) for u,t in audit_window(pending,rows).values()]
+    first=r.dedupe(first)
     one=bool(slots and pending and len(first)>=15 and len(orgs(first))>=3
              and sum(len(x['excerpt'].split()) for x in first)>=180)
     # Interrupted batches have unknown yield. Count only completed screens.
@@ -281,7 +284,15 @@ def potential(q,pages):
     weak=screened>=32 and not rows and not pending
     useful=[x for x in reachable if metrics.practical(x['excerpt'])]
     screen=metrics.distribution(rows+reach_waiting+[x for x in reachable[:48] if metrics.practical(x["excerpt"])])
-    return dict(screen_depth=sum(n>=2 for n in screen.values()),prior=metrics.prior_yield(previous),practical_orgs=len(orgs(useful)),
+    prior=metrics.prior_yield(previous)
+    import math
+    minimum=0 if r.sufficient(rows) and len(orgs(rows))>=3 else (1 if one else 2)
+    # Historical yield is a scheduling estimate only, never an approval gate.
+    rate=prior['per_response']
+    estimate=max(minimum,math.ceil(max(0,15-len(rows))/rate)) if rate else minimum
+    return dict(accessible_orgs=len({institution(u) for u in pages}),live_pages=len(pages),
+                distinct_potential=len(possible),estimated_requests=estimate,
+                estimate_basis='prior_yield' if rate else 'minimum',screen_depth=sum(n>=2 for n in screen.values()),prior=prior,practical_orgs=len(orgs(useful)),
                 explainable=sum(len(x['excerpt'].split())>=15 for x in useful),
                 practical_candidates=len(useful),low_yield=weak,verified=len(rows),institutions=len(orgs(rows)),remaining=len(pool),
                 stalled=stalled,one_audit_possible=one,
@@ -371,7 +382,7 @@ def collect(q,pages,generate,log,reserve=False):
                     break
                 skip = seen | {(x['url'],x['excerpt']) for x in cached+rows}
                 pool = diversity_pool(ranked(q,pages,rows,skip),rows)
-                possible = rows+[dict(url=u,excerpt=t) for u,t in pool[:(slots//2)*48]]
+                possible = r.dedupe(rows+[dict(url=u,excerpt=t) for u,t in pool[:(slots//2)*48]])
                 if requests>=4 and len(rows)-reused<=1:
                     break
                 if (not pool or len(possible)<15 or len(orgs(possible))<3

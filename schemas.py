@@ -14,7 +14,9 @@ def schema_for(stage):
     if stage=='repair_blocks': return obj(dict(parts=array(obj(dict(block=integer,source=integer,text=string)))))
     if stage=='repair_parts': return obj(dict(parts=array(obj(dict(text=string,source={'type':'integer'})))))
     if stage=='claim_audit': return obj(dict(common,rejected=array({'type':'integer'}),claims=array(obj(dict(block={'type':'integer'},source={'type':'integer'},claim=string)))))
-    if stage=='block_review': return obj(dict(common,rejected=array({'type':'integer'})))
+    if stage=='block_review':
+        from scope813 import DIMENSIONS
+        return obj(dict(common,rejected=array(integer),reader_notes=obj({k:string for k in DIMENSIONS})))
     if stage=='source_check': return obj(dict(common,excerpts=array(string)))
     if stage=='metadata': return obj(dict(common,title=string,description=string,category={'type':'string','enum':['Relationships','Personal Growth','Hobbies','Lifestyle']},overlap_url=string))
     if stage=='body': return obj(dict(common,body=string,evidence_log=array(obj({'claim':string,'source_id':{'type':'integer'}}))))

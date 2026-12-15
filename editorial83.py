@@ -99,12 +99,18 @@ High-risk editorial review. Check each safety or health recommendation against c
         instruction+="""
 Recheck previous rejection history against the CURRENT text even if the block numbers changed. Check CDC duration claims against the actual linked excerpt, community ice supply speculation, exceptions about ice crystals, and claims about continuous backup power. Verify every claim-to-excerpt pairing and descriptive link. Reject unsupported claims, incorrect source attribution and stale evidence entries. Do not require previously removed examples to be restored.
 """
-    response=generate(rules+instruction+json.dumps(data),'block_review')
+    from scope813 import AUDIT,READER,DIMENSIONS
+    response=generate(rules+instruction+AUDIT+READER+json.dumps(data),'block_review')
+    notes=response.get('reader_notes')
+    extra={}
+    if isinstance(notes,dict) and set(notes)==set(DIMENSIONS) and all(
+            isinstance(x,str) and x.strip() for x in notes.values()):
+        extra['reader_notes']=notes
     ids=set(response['rejected'])
     if any(i<0 or i>=len(nodes) for i in ids):
         return dict(status='HOLD',blockers=['Invalid review block index'],rejected=[])
     ids.update(local)
     issues=response['blockers']+[f'Block {i}: {msg}' for i,msg in local.items()]
     if ids or issues or response['status']!='READY FOR REVIEW':
-        return dict(status='HOLD',blockers=issues or ['Review not cleared'],rejected=sorted(ids),sensitive=sensitive)
-    return dict(status='READY FOR REVIEW',blockers=[],rejected=[],sensitive=sensitive)
+        return dict(status='HOLD',blockers=issues or ['Review not cleared'],rejected=sorted(ids),sensitive=sensitive,**extra)
+    return dict(status='READY FOR REVIEW',blockers=[],rejected=[],sensitive=sensitive,**extra)

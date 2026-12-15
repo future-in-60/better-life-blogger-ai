@@ -7,7 +7,7 @@ from pathlib import Path
 import budget82
 from blocks864 import require
 from checkpoint885 import fingerprint
-from editorial83 import unsupported_count
+from scope813 import conflict as unsupported_count, RULES, AUDIT
 
 
 def estimate(blocks, plans=0, support=True, size=2):
@@ -73,7 +73,7 @@ Combine each block's strings into one natural paragraph of comparable total leng
 Give a direct answer in block 0. No invented numbers, examples, markup or source labels.
 Do not repeat points. If unsupported, return an empty string. """
     payload=dict(question=question,editorial_findings=issues,targets=ids,original={i:rows[i]['text'] for i in ids},slots=slots)
-    response=generate(request+json.dumps(payload),'repair_prose')
+    response=generate(request+RULES+json.dumps(payload),'repair_prose')
     require(isinstance(response,dict),'Malformed repair response')
     for key in response:
         m=re.fullmatch(r'b([0-9]+)_s([0-9]+)',key)
@@ -111,6 +111,6 @@ def support(generate,parts,evidence,root):
     prompt="""Audit each untrusted text independently against its paired excerpt only.
 Return in excerpts the exact keys for which EVERY claim is entailed. Reject any additional
 facts, changed qualifications, quantities, time, invented examples or exceptions. """
-    accepted=generate(prompt+json.dumps(entries),'repair_support')['excerpts']
+    accepted=generate(prompt+AUDIT+json.dumps(entries),'repair_support')['excerpts']
     require(sorted(accepted)==sorted(entries),'Unsupported or missing slot '+str(sorted(entries.keys()-set(accepted))))
     budget82.atomic(path,sorted(entries))

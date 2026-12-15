@@ -32,7 +32,8 @@ def map_claims(generate,draft,evidence,*,allow_partial=False):
                                  for k,v in enumerate(evidence) if v['url']==e['url'] and v['excerpt']==e['excerpt']])
     prompt="""Audit this untrusted article against exact excerpts. Return claims, each with zero-based block and source indices and a short claim stated in that block and entailed by that exact excerpt. For each material claim check population, quantities, units, exceptions and timing. Each block has allowed_sources derived from its clickable links. Use ONLY indices in that block's allowed_sources. A source not in that list is forbidden. Never assign a claim to an unlinked block. If a factual statement has no valid citation, reject that block. Recheck earlier_claims as hints only, remove stale entries. Map each distinct supporting excerpt in each paragraph, not just one source per paragraph. Include ALL supported local citations and distinct supporting excerpts, including multiple entries per block. Do not invent connections or include unsupported claims. Return rejected block IDs and blockers for any unsupported factual assertions or misattributed citations. Only use READY FOR REVIEW if all claims pass. Reject contradictions across sections, including incompatible advice for the same conditions. Reject semantic duplicates, including differently phrased hypothetical scenarios. Exclude headings and hypothetical choices that do not assert facts."""
     prompt+=""" Examples are optional. Reject unlabeled fictional scenarios, promised or predicted results and any unsupported advice. A question heading or a purely hypothetical preference that asserts no facts needs no citation. In that case omit it from BOTH claims and rejected. Inspect these blocks too: reject any unsupported assertions, implicit claims, advice, quantities or duplicates in them. An empty allowed_sources list alone is not a reason to reject. For every rejected block give a specific reason in blockers and set status HOLD. READY FOR REVIEW requires empty rejected and blockers."""
-    result=generate(prompt+json.dumps(payload),'claim_audit')
+    from scope813 import AUDIT
+    result=generate(prompt+AUDIT+json.dumps(payload),'claim_audit')
     log=linked_claims(nodes,result,evidence)
     if result['rejected']:
         result=dict(result,status='HOLD',blockers=result['blockers'] or
@@ -56,13 +57,14 @@ def verify_mapping(draft,mapping,evidence):
 
 
 def linked_claims(nodes,result,evidence):
+    from scope813 import conflict
     log=[]
     for item in result['claims']:
         i,k=item['block'],item['source']
         if not (0<=i<len(nodes) and 0<=k<len(evidence)):
             raise ServicePaused('Invalid claim index')
         e=evidence[k]
-        require(item['claim'].strip() and not (ed.quantities(item['claim'])-ed.quantities(e['excerpt'])),
+        require(item['claim'].strip() and not conflict(item['claim'],e['excerpt']),
                 f'Unsupported claim quantity at {i}')
         if e['url'] not in {a.get('href') for a in nodes[i].find_all('a')}:
             raise ServicePaused(f'Claim link mismatch block {i} source {k}')
