@@ -106,3 +106,15 @@ class Discovery(unittest.TestCase):
         self.assertEqual(pool[key]['state'],'DISCOVERED')
         self.assertEqual(pool[key]['task']['terms85'],['brush','painting'])
         self.assertFalse(t.accept([idea],pages,pool,[],['Hobbies']))
+
+    def test_trim_preserves_rare_institution_and_headings(self):
+        rows=[dict(id=i,url='https://school'+str(i if i>=18 else 0)+'.edu/facts') for i in range(20)]
+        prompt=json.dumps(dict(question='q',sources=rows))
+        result={name:name for name in grounded89.SECTIONS}
+        result['opening_source']='source_0'
+        for i in range(20):
+            result['source_'+str(i)]=grounded89.SECTIONS[i%4]
+        selected=grounded89.outline_result(prompt,json.dumps(result))['sections']
+        ids=[i for s in selected for i in s['sources']]
+        self.assertEqual(len(ids),18)
+        self.assertTrue({0,18,19}<=set(ids))
