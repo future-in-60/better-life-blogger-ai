@@ -102,3 +102,17 @@ class Protections(unittest.TestCase):
         self.assertEqual(candidate_cap(4,11,8,3,7),5)
         self.assertEqual(candidate_cap(4,11,13,3,0),11)
         self.assertEqual(candidate_cap(2,2,9,2,9),2)
+
+    def test_reconsider_only_uncooked_close_gap_once(self):
+        from topic814 import reconsider
+        row=dict(state='EXHAUSTED',verified=13,orgs=4,task=dict(question='q'))
+        for item in [dict(row,orgs=2),dict(row,verified=5),dict(row,events=[dict(state='WRITABLE')])]:
+            reconsider(item,{'q'})
+            self.assertEqual(item['state'],'EXHAUSTED')
+        reconsider(row,set())
+        self.assertEqual(row['state'],'EXHAUSTED')
+        reconsider(row,{'q'})
+        self.assertEqual(row['state'],'DISCOVERED')
+        row.update(state='EXHAUSTED')
+        reconsider(row,{'q'})
+        self.assertEqual(row['state'],'EXHAUSTED')

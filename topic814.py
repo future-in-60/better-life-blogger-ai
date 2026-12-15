@@ -137,12 +137,26 @@ def same_focus(row,prior,pool):
                 return True
     return False
 
+def reconsider(row,retryable):
+    # A capped investigation may still have unscreened passages. Reopen only
+    # the research gate once, never a draft, and never trust the cached count
+    # in place of potential(), which rebinds live page hashes and unseen text.
+    if (row['state']=='EXHAUSTED' and not row.get('gap_review815')
+            and 13<=row.get('verified',0)<15 and row.get('orgs',0)>=3
+            and row['task']['question'] in retryable
+            and not any(e['state'] in ('WRITABLE','HOLD','APPROVED') for e in row.get('events',[]))):
+        row.update(state='DISCOVERED',gap_review815=True)
+
+
 def refill(index,pool,prior):
     from auto82 import PRIOR,excluded
     prior=prior+[dict(question=q) for q in PRIOR+excluded()]
     active=Counter()
     viable=Counter()
+    from targeted884 import priorities
+    retryable=priorities()
     for row in pool.values():
+        reconsider(row,retryable)
         task=row['task']
         from ready815 import exhausted
         if row['state'] not in TERMINAL and exhausted(task['question']):
