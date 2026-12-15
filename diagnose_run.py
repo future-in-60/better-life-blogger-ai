@@ -61,6 +61,9 @@ summary = dict(
 summary['final_review'].pop('claims',None)
 if 'blockers' in summary['final_review']:
     summary['final_review']['blockers']=[str(b)[:240] for b in summary['final_review']['blockers'][:5]]
+for attempt in attempts:
+    print('::notice::'+json.dumps({'research_candidate':{k:attempt.get(k) for k in
+        ('guide','category','question','approved_excerpts','pictures','usable','reason')}}))
 summary['overlap_count']=len(read('overlaps',[]))
 coverage=summary.pop('viability')
 def compact():

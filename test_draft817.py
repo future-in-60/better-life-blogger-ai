@@ -12,10 +12,19 @@ class Save(unittest.TestCase):
     def test_private(self,http,receipt,payload,token):
         http.return_value.status_code=200
         http.return_value.json.side_effect=[dict(id='123'),dict(status='DRAFT',**payload.return_value)]
-        d.save(None,None)
+        with patch("builtins.print"):
+            d.save(None,None)
         self.assertEqual(http.call_args_list[0].kwargs['params'],{'isDraft':'true'})
         self.assertEqual(http.call_args_list[1].args[0],'GET')
         receipt.return_value['kind']='recovery'
         with self.assertRaises(ValueError):
             d.save(None,None)
         self.assertEqual(http.call_count,2)
+
+    def test_research_with_transport_loss(self):
+        from targeted884 import productive_cap,candidate_slots
+        events=[dict(status='interrupted')]*3
+        self.assertEqual(productive_cap(6,11,9,3,0,3,events),8)
+        self.assertEqual(productive_cap(6,11,9,3,0,3,[]),6)
+        self.assertEqual(productive_cap(6,11,9,2,0,3,events),6)
+        self.assertEqual(candidate_slots(8,3,1,(7,1)),1)

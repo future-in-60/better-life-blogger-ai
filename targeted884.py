@@ -352,6 +352,16 @@ def candidate_cap(initial,available,verified,institutions,pending):
     return initial
 
 
+def productive_cap(initial,left,verified,org_count,pending,reused,events):
+    cap=candidate_cap(initial,left,verified,org_count,pending)
+    # One more screen/audit pair only after substantial gains and lost transport.
+    # The original request count and the writing reserve still bound both calls.
+    if (9<=verified<12 and org_count>=3 and verified-reused>=6 and
+            any(e.get('status')=='interrupted' for e in events)):
+        return max(cap,min(left,initial+2))
+    return cap
+
+
 def collect(q,pages,generate,log,reserve=False):
     depth_audited=False
     pages,keys,cached,rows,path,old,seen,pending=restore(q,pages)
@@ -408,7 +418,7 @@ def collect(q,pages,generate,log,reserve=False):
                 elif not pending or not needs_depth(rows):
                     break
                 depth_audited=True
-            cap=candidate_cap(initial,left,len(rows),len(orgs(rows)),len(pending))
+            cap=productive_cap(initial,left,len(rows),len(orgs(rows)),len(pending),reused,events)
             slots = candidate_slots(cap,requests,start,remaining(q))
             if slots<1:
                 break

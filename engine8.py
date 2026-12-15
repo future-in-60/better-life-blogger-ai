@@ -59,7 +59,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
     else:
         from auto82 import rank
         from targeted884 import priorities
-        priority=priorities() if os.getenv('EDITOR_MODE')=='AUTO' else set()
+        priority=priorities() if os.getenv('EDITOR_MODE')=='AUTO' and os.getenv('STRICT_CATEGORY')!='true' else set()
         for q in priority & data.keys():
             data[q]['retry_after']=0
         items=rank(items,existing,signals,data,now)
@@ -128,6 +128,10 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 hybrid816.record(q,'DUPLICATE',duplicate=True)
                 continue
             unavailable.append(dict(question=q))
+            if os.getenv('STRICT_CATEGORY')=='true':
+                # A fresh category trial must not spend a prior manuscript's budget.
+                if budget82.read().get('manuscripts',{}).get(budget82.identity(q),{}).get('total'):
+                    continue
             budget82.bind(q)
             from topic814 import update
             update(item.get('guide'),'RESEARCHING',run=os.getenv('GITHUB_RUN_ID','local'))

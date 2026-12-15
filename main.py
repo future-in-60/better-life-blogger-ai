@@ -304,7 +304,7 @@ def main():
         from pipeline84 import begin
         from interrupted810 import prepare
         from quality import history
-        interrupted=prepare(existing+history())
+        interrupted=None if os.getenv('STRICT_CATEGORY')=='true' else prepare(existing+history())
         if rt.POLICY.get('expect_resume') and not interrupted:
             raise ServicePaused('HOLD unmatched interrupted writing checkpoint')
         start=begin()
