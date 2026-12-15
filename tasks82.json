@@ -2158,5 +2158,92 @@
       "writing notebook",
       "video conference"
     ]
+  },
+  {
+    "guide": "readtogether",
+    "category": "Relationships",
+    "question": "How can you make reading aloud with a young child an interactive shared activity?",
+    "intent": "Follow the child’s interest, talk about pictures and invite participation without testing or promising outcomes.",
+    "terms85": [
+      "book",
+      "read",
+      "reading",
+      "child",
+      "story",
+      "picture",
+      "aloud",
+      "page",
+      "toddler",
+      "preschool",
+      "parent",
+      "together",
+      "stories"
+    ],
+    "photos85": [
+      "reading child",
+      "parent reading",
+      "children library",
+      "picture book",
+      "storytime",
+      "family reading"
+    ]
+  },
+  {
+    "guide": "wildlifeview",
+    "category": "Hobbies",
+    "question": "How can you watch and photograph wildlife without disturbing the animals?",
+    "intent": "Plan a respectful viewing session, recognize signs to back away, and check site and species specific rules. Do not generalize local distances.",
+    "terms85": [
+      "wildlife",
+      "watching",
+      "view",
+      "photograph",
+      "animal",
+      "wild",
+      "disturb",
+      "behavior",
+      "approach",
+      "distance",
+      "binoculars",
+      "zoom",
+      "feed",
+      "trail"
+    ],
+    "photos85": [
+      "wildlife photography",
+      "wildlife watching",
+      "binoculars",
+      "telephoto lens",
+      "birdwatching",
+      "nature photographer"
+    ]
+  },
+  {
+    "guide": "sugardrink",
+    "category": "Lifestyle",
+    "question": "How can you spot added sugars in drinks and choose less sweet alternatives?",
+    "intent": "Compare beverage labels, distinguish added and naturally occurring sugars and offer practical substitutions. Keep jurisdiction and population limits.",
+    "terms85": [
+      "sugar",
+      "sweet",
+      "drink",
+      "beverage",
+      "water",
+      "soda",
+      "label",
+      "added",
+      "juice",
+      "serving",
+      "fruit",
+      "syrup"
+    ],
+    "photos85": [
+      "drinking water",
+      "glass water",
+      "soft drink",
+      "water bottle",
+      "iced tea",
+      "lemon water"
+    ]
   }
 ]
