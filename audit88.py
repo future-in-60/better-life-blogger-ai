@@ -85,6 +85,9 @@ if __name__=='__main__':
     if phase=='end':
         # Emit the ledger before per-batch notices consume GitHub's display limit.
         print('::notice::'+json.dumps(report))
+        from topic814 import finish,summary
+        finish(Path('output'))
+        summary()
         for name in ('usage','research-yield','batches'):
             path=Path('output')/(name+'.jsonl')
             if path.exists():
@@ -100,6 +103,8 @@ if __name__=='__main__':
         from runtime812 import mark
         mark('INSPECT',digest=report['verified_digest'])
         report['readability']=readability(Path('exported'))
+        from topic814 import finish,summary
+        finish(Path('exported'),True)
         mark('APPROVE',digest=report['verified_digest'])
         mark('READY_FOR_REVIEW',digest=report['verified_digest'])
     if phase!='end':

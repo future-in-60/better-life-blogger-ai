@@ -93,7 +93,8 @@ def ranked(q,pages,accepted,skip):
     terms = set(tokens(q))
     anchors={w[:5] for w in terms if len(w)>=5 and w not in ('their','about','without','every','through','during','first')}
     focus=None
-    for task in json.loads(Path(__file__).with_name('tasks82.json').read_text()):
+    from topic814 import tasks
+    for task in json.loads(Path(__file__).with_name('tasks82.json').read_text())+tasks():
         if task['question']==q:
             terms.update(task.get('terms85') or [])
             if task.get('guide') in FOCUS:

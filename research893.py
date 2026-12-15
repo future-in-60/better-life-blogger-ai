@@ -138,6 +138,9 @@ def portfolio(candidates):
         item['research893']=counts
         event(dict(guide=item.get('guide'),targeted=identity(item['question'])[:10],
                    forecast=counts,usable=item.get('usable',0),photos=len(item.get('candidates85',[]))))
+        from topic814 import update
+        update(item.get('guide'),'RESEARCHABLE' if counts['possible'] else 'EXHAUSTED',
+               usable=item.get('usable',0),estimate=counts.get('estimated_requests'),verified=counts['verified'])
         if not counts['possible']:
             continue
         score=(counts['verified']>=13 and counts['institutions']>=3,

@@ -1,0 +1,206 @@
+"""Derive reader tasks from recurring institutional article subjects, without model calls."""
+from collections import Counter, defaultdict
+import json
+import os
+from pathlib import Path
+import re
+from threading import Lock
+from urllib.parse import urljoin, urlsplit
+
+import auto82
+from budget82 import atomic, identity
+from queue87 import CATEGORIES
+import research
+from source_first import institution
+
+ROOT=Path('checkpoint/topics814')
+INDEX=ROOT/'links.json'
+POOL=ROOT/'pool.json'
+_lock=Lock()
+_links={}
+TERMINAL={'APPROVED','EXHAUSTED','DUPLICATE','HOLD'}
+# Classification vocabulary, not a question catalogue. Only phrases seen on
+# independent institutions' public pages can become reader tasks.
+FACETS={
+    'Relationships': 'friendships friends couples partners relationships communication listening conflict roommates marriage siblings relatives caregiving parenting grandparents boundaries conversation teamwork volunteering kindness',
+    'Personal Growth': 'learning memory planning study studying practice goals motivation organization productivity writing reading time management habit habits concentration mindfulness procrastination career feedback presentation speaking leadership negotiation networking',
+    'Hobbies': 'music instruments guitar piano painting drawing watercolor photography camera crafts sewing knitting pottery hiking cycling camping fishing kayaking paddling birding gardening flowers houseplants vegetables herbs trees lawn composting growing pruning planting wildlife astronomy',
+    'Lifestyle': 'home storage cleaning organizing cooking shopping kitchen clothing laundry meals food groceries eating nutrition waste safety recycling budget saving electricity energy weather shelter household water travel walking exercise sleep',
+}
+LEX={word:c for c,words in FACETS.items() for word in words.split()}
+COMMON=set('about your what where when more need with from their this does that have know tips guides guide resources health healthy advice information support better help ways best care other learn how into time home using children people safe and for the you can our are new how getting started starts articles prevention education services tools news research topics events programs should benefits extension related before after center resource products pages english article index university disease publications fact sheets files basics html aspx pages overview page make making'.split())
+IGNORE=re.compile(r'\b(login|donate|contact|directory|privacy|terms|policies|calendar|events|register|search|shop|subscribe|profile|archive|newsroom|account|author|category|tag|password|reset|token|unsubscribe|logout)\b')
+
+def capture(base,soup):
+    """Record public same-host paths only. Never retain query strings or page text."""
+    if os.getenv('GITHUB_ACTIONS')!='true' or os.getenv('EDITOR_MODE')!='AUTO':
+        return
+    found={}
+    for tag in soup.select('a[href]')[:450]:
+        try:
+            href=tag['href']
+            if not href or any(x in href for x in ('?','#','\\','@')):
+                continue
+            url=urljoin(base,href)
+            target=urlsplit(url)
+            if (not research.allowed(url) or target.netloc!=urlsplit(base).netloc
+                    or not re.fullmatch(r'/[a-zA-Z0-9/_-]{4,170}',target.path)
+                    or IGNORE.search(target.path.lower())):
+                continue
+            label=' '.join(tag.get_text(' ',strip=True).split()).lower()
+            if re.fullmatch("[a-z][a-z '-]{3,75}",label) and not IGNORE.search(label):
+                found[url]=label
+        except ValueError:
+            continue
+    with _lock:
+        _links.update(found)
+
+def load(path):
+    return json.loads(path.read_text()) if path.exists() else {}
+
+def tasks():
+    return [r['task'] for r in load(POOL).values()]
+
+def words(label):
+    return [w for w in re.findall('[a-z]{4,}',label.lower()) if w not in COMMON]
+
+def related(q,prior):
+    if auto82.duplicate(q,prior):
+        return True
+    def signature(text):
+        return {w.rstrip('s') for w in words(text)}-{'beginner','daily','practical','first','step','start','take','choose','manage'}
+    key=signature(q)
+    for row in prior:
+        for text in (row.get('title'),row.get('question')):
+            if text:
+                old=signature(text)
+                if key and (key<=old or len(key&old)>=max(2,.7*len(key|old))):
+                    return True
+    return False
+
+def clusters(index):
+    groups=defaultdict(dict)
+    for url,label in index.items():
+        if not research.allowed(url):
+            continue
+        slug=urlsplit(url).path.strip('/').split('/')[-1].replace('-',' ')
+        for text in (label,slug):
+            tokens=re.findall('[a-z]+',text.lower())
+            for i,w in enumerate(tokens):
+                if w not in LEX:
+                    continue
+                for phrase in (tokens[max(0,i-1):i+1],tokens[i:i+2],[w]):
+                    if len(phrase)!=len(words(' '.join(phrase))) or len(set(phrase))!=len(phrase):
+                        continue
+                    if len(phrase)==1 and (len(tokens)>5 or w in ('food','water','safety','management','organization','storage','energy','communication','relationships','writing','reading','learning','growing','career','planning','weather')):
+                        continue
+                    if len(phrase)>1 and set(phrase)&set('during through while without common easy most includes keep improve find choosing choosing improving choose understanding build building improve teach teach managing staying prevent prepare protect every start taking reduce right future great importance'.split()):
+                        continue
+                    groups[(' '.join(phrase),LEX[w])][url]=len(tokens)
+    ranked=[]
+    for (subject,category),matches in groups.items():
+        orgs=len({institution(u) for u in matches})
+        if orgs<3:
+            continue
+        urls=research.diverse(sorted(matches,key=lambda u:(matches[u],u)))[:16]
+        ranked.append(((min(orgs,8),len(subject.split()),len(urls)),category,subject,urls))
+    return sorted(ranked,reverse=True)
+
+def refill(index,pool,prior):
+    from auto82 import PRIOR,excluded
+    prior=prior+[dict(question=q) for q in PRIOR+excluded()]
+    active=Counter()
+    for row in pool.values():
+        task=row['task']
+        if row['state'] not in TERMINAL:
+            if related(task['question'],prior):
+                row['state']='HOLD' if row.get('run') else 'DUPLICATE'
+            else:
+                active[task['category']]+=1
+    prior=prior+tasks_from_catalogue()+[r['task'] for r in pool.values()]
+    short={c for c in CATEGORIES if active[c]<5}
+    added=[]
+    for _,cat,subject,urls in clusters(index):
+        if cat not in short or active[cat]>=15:
+            continue
+        q=f'How do I get started with {subject}?' if cat=='Hobbies' else f'What should I know about {subject}?'
+        if cat=='Personal Growth':
+            q=f'How can I improve my {subject}?'
+        if cat=='Relationships':
+            q=f'How can I navigate {subject}?'
+        key='auto'+identity(q)[:16]
+        if key in pool or related(subject,prior) or related(q,prior):
+            continue
+        terms=subject.split()
+        companions=Counter(w for u in urls for w in words(index[u]) if w not in terms)
+        queries=list(dict.fromkeys([subject]+terms+[w.rstrip('s') for w in terms]+
+                     [subject+' '+w for w,_ in companions.most_common(3)]+
+                     [subject+' '+w for w in ('activity','practice','equipment')]))
+        task=dict(question=q,category=cat,guide=key,terms85=terms,photos85=queries,urls=urls,
+                  intent=f'Explain concrete steps for {subject}, what to check first and when the guidance changes.')
+        pool[key]=dict(task=task,state='DISCOVERED',subject=subject)
+        added.append(key)
+        prior.append(task)
+        active[cat]+=1
+    return added
+
+def tasks_from_catalogue():
+    return json.loads(Path(__file__).with_name('tasks82.json').read_text())
+
+def prepare(prior):
+    known={u for urls in json.loads(Path(__file__).with_name('guides82.json').read_text()).values() for u in urls}
+    index=load(INDEX)
+    with _lock:
+        fresh={u:v for u,v in _links.items() if u not in known and u not in index}
+        index.update(fresh)
+        _links.clear()
+    index=dict(list(index.items())[-25000:])
+    atomic(INDEX,index)
+    pool=load(POOL)
+    added=refill(index,pool,prior)
+    atomic(POOL,pool)
+    print('::notice::'+json.dumps(dict(topic814='intake',links=len(fresh),added=added,
+          inventory=Counter(r['task']['category'] for r in pool.values() if r['state'] not in TERMINAL))))
+    result=[]
+    for cat in CATEGORIES:
+        rows=[r for r in pool.values() if r['task']['category']==cat and r['state'] not in TERMINAL]
+        rows.sort(key=lambda r:(r['state']!='RESEARCHABLE',r.get('checks',0)))
+        result.extend(r['task'] for r in rows[:4])
+    return result
+
+def update(key,state,**metrics):
+    if not str(key).startswith('auto'):
+        return
+    pool=load(POOL)
+    if key not in pool:
+        return
+    row=pool[key]
+    if row['state'] in TERMINAL:
+        return
+    if state=='SOURCE_CHECKED':
+        row['checks']=row.get('checks',0)+1
+    row.update(metrics,state=state)
+    event=dict(topic814=key,state=state,run=os.getenv('GITHUB_RUN_ID','local'),**metrics)
+    row.setdefault('events',[]).append(event)
+    atomic(POOL,pool)
+    if state in ('RESEARCHING','WRITABLE','APPROVED','HOLD','TEMPORARY'):
+        print('::notice::'+json.dumps(event))
+
+def finish(root,approved=False):
+    selection=load(root/'selection.json')
+    key=selection.get('guide')
+    for k,row in load(POOL).items():
+        if approved and k==key:
+            update(k,'APPROVED')
+        elif not approved and row['state'] in ('RESEARCHING','WRITABLE') and row.get('run')==os.getenv('GITHUB_RUN_ID','local'):
+            if (root/'hold84.json').exists() or row['state']=='RESEARCHING':
+                update(k,'TEMPORARY' if load(root/'pause.json').get('kind') in ('server','quota') else 'HOLD')
+
+def summary():
+    rows=load(POOL)
+    run=os.getenv('GITHUB_RUN_ID','local')
+    selected={k:r for k,r in rows.items() if any(e['run']==run for e in r.get('events',[]))}
+    if selected:
+        print('::notice::'+json.dumps(dict(topic814='funnel',statuses=Counter(r['state'] for r in selected.values()),
+            eligible=[k for k,r in selected.items() if r.get('usable',0)>=3],
+            checked_pages=sum(r.get('pages',0) for r in selected.values()))))

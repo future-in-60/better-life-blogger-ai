@@ -1,0 +1,60 @@
+import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+from bs4 import BeautifulSoup
+import topic814 as t
+import grounded89
+
+
+class Discovery(unittest.TestCase):
+    def setUp(self):
+        self.index={f'https://school{i}.edu/tips/watercolor-painting':'watercolor painting' for i in range(4)}
+        self.folder=TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.pool=Path(self.folder.name)/'pool.json'
+
+    def test_org_threshold_and_history(self):
+        self.assertFalse(t.clusters(dict(list(self.index.items())[:2])))
+        pool={}
+        self.assertFalse(t.refill(self.index,pool,[dict(title='A first lesson in watercolor painting')]))
+        keys=t.refill(self.index,pool,[])
+        self.assertTrue(keys)
+        self.assertEqual(pool[keys[0]]['state'],'DISCOVERED')
+        self.assertFalse(t.refill(self.index,pool,[]))
+
+    def test_private_urls_never_collected(self):
+        with patch.dict(os.environ,GITHUB_ACTIONS='true',EDITOR_MODE='AUTO'),patch.object(t,'_links',{}):
+            soup=BeautifulSoup(''.join(f'<a href="{x}">Watercolor painting</a>' for x in
+                ['/painting','https://untrusted.example/painting','/account','/abc?private=true','/article#token']), 'html.parser')
+            t.capture('https://school.edu/main',soup)
+            self.assertEqual(list(t._links),['https://school.edu/painting'])
+
+    def test_persisted_distinct_stages(self):
+        with patch.object(t,'POOL',self.pool):
+            pool={}
+            key=t.refill(self.index,pool,[])[0]
+            t.atomic(self.pool,pool)
+            t.update(key,'SOURCE_CHECKED',hosts=4)
+            t.update(key,'RESEARCHABLE',verified=0,usable=3)
+            self.assertEqual(t.load(t.POOL)[key]['verified'],0)
+            self.assertEqual(t.tasks()[0]['category'],'Hobbies')
+            t.update(key,'EXHAUSTED')
+            t.update(key,'APPROVED')
+            self.assertEqual(t.load(t.POOL)[key]['state'],'EXHAUSTED')
+
+    def test_supplement_only_missing(self):
+        offered=[dict(id=i,url=f'https://school{i%2 if i<15 else 2}.edu/notes',excerpt=f'Item {i} '+chr(65+i)*12+' instructions about cleaning a brush carefully before painting a new layer of color.') for i in range(16)]
+        def generate(prompt,stage):
+            data=json.loads(prompt[prompt.index('{"question":'):])
+            if not data.get('extend'):
+                return dict(sections=[dict(heading='Brush cleaning',sources=list(range(i,15,4))) for i in range(4)])
+            self.assertEqual(data['omitted'],[15])
+            self.assertIn('first',data['lexical_hints']['15'])
+            data['previous'][3]['sources'].append(15)
+            return dict(sections=data['previous'])
+        with patch('targeted884.depth_budget',return_value=True),patch('grounded89.sufficient',return_value=True):
+            plan=grounded89.evidence_plan(generate,'','q',{},offered)
+            self.assertEqual(plan[3]['sources'],[3,7,11,15])

@@ -87,6 +87,8 @@ def shortlist(items,memo,category):
         report.update(counts)
         report.update(guide=item['guide'],reachable=list(pages),pictures=0)
         reports.append(report)
+        from topic814 import update
+        update(item['guide'],'SOURCE_CHECKED',pages=len(pages),hosts=report['hosts'],potential=report['potential'])
         from research893 import event
         event(dict(guide=item['guide'],pages=counts,screened=len(pages),potential=report['potential']))
         if report['hosts']>=3 and report['potential']>=15:

@@ -78,6 +78,12 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             for priority_index,category in enumerate(order(approvals(),os.getenv('NEW_CATEGORY'))):
                 if ranked:
                     available.extend(dict(item,rotation=priority_index) for item in shortlist(ranked,memo,category))
+            from topic814 import prepare
+            discovered=prepare(unavailable)
+            for i,category in enumerate(order(approvals(),os.getenv('NEW_CATEGORY'))):
+                if not any(task['category']==category for task in discovered):
+                    continue
+                available.extend(dict(item,rotation=i) for item in shortlist(discovered,memo,category))
             yield from portfolio(available)
         items=candidates()
     else:
@@ -100,6 +106,8 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 continue
             unavailable.append(dict(question=q))
             budget82.bind(q)
+            from topic814 import update
+            update(item.get('guide'),'RESEARCHING',run=os.getenv('GITHUB_RUN_ID','local'))
             from queue87 import enqueue
             enqueue(dict(question=q,stage='research'),os.getenv('GITHUB_RUN_ID','local'),'in progress')
         pages=item.get("live85") or old.collect(dict(item,_pages=memo),prior,log)
@@ -138,6 +146,8 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
         if strict:
             ready=ready and len({old.institution(e['url']) for e in evidence})>=3 and all(
                 r.allowed(e['url']) and e['excerpt'] in pages.get(e['url'],'') for e in evidence)
+            update(item.get('guide'),'WRITABLE' if ready else 'EXHAUSTED',verified=len(evidence),
+                   verified_sources=len({e['url'] for e in evidence}),orgs=len({old.institution(e['url']) for e in evidence}))
             if not ready:
                 from queue87 import enqueue
                 enqueue(dict(question=q,stage='research'),os.getenv('GITHUB_RUN_ID','local'),'insufficient evidence')

@@ -62,12 +62,14 @@ def prepare(existing):
         return None
     base=Path(__file__).parent
     tasks=json.loads((base/'tasks82.json').read_text())
+    from topic814 import tasks as discovered
+    tasks.extend(discovered())
     task=next((row for row in tasks if row['question']==q),None)
     if not task:
         return None
     rules=resume82.policy(task)
     guides=json.loads((base/'guides82.json').read_text())
-    options=shortlist([dict(task,urls=guides[task['guide']])],{},task['category'])
+    options=shortlist([dict(task,urls=task.get('urls') or guides[task['guide']])],{},task['category'])
     if not options:
         return None
     item=options[0]
