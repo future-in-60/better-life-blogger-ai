@@ -28,11 +28,10 @@ def candidates(query, diagnostics=None):
     yield from (page for phrase,page in staged if phrase==query)
 
     diagnostics = diagnostics if diagnostics is not None else []
-    if 'commons' in offline_providers:
-        return
     if 'openverse' not in offline_providers:
         yield from openverse(query,diagnostics)
-    yield from commons_candidates(query,diagnostics)
+    if 'commons' not in offline_providers:
+        yield from commons_candidates(query,diagnostics)
 
 
 def openverse(query,diagnostics):

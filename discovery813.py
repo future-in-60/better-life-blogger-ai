@@ -8,6 +8,16 @@ from source_first import institution
 
 # Curated leads only. Web search may be unavailable on hosted runners.
 LEADS={
+    'wildlifeview':[
+        'https://www.audubon.org/photography/ethics/audubons-guide-ethical-bird-photography-and-videography',
+        'https://www.audubon.org/photography/ethics/how-photograph-birds-ethically',
+        'https://www.fws.gov/story/photographing-wildlife-ethically',
+        'https://www.fws.gov/story/2022-04/wildlife-viewing-etiquette',
+        'https://www.adfg.alaska.gov/index.cfm?adfg=viewing.ethics',
+        'https://www.maine.gov/ifw/fish-wildlife/wildlife/watching-wildlife.html',
+        'https://www.fs.usda.gov/visit/know-before-you-go/wildlife-safety',
+        'https://www.dnr.state.mn.us/nature/viewing/index.html',
+    ],
     'letter':[
         'https://career.berkeley.edu/start-exploring/cover-letters/cover-letter-samples/',
         'https://owl.purdue.edu/owl/job_search_writing/job_search_letters/cover_letters_2_preparing_to_write_a_cover_letter/index.html',
