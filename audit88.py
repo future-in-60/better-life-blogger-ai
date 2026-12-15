@@ -88,7 +88,9 @@ if __name__=='__main__':
         for f in ROOT.glob('*/state.json'):
             entry=json.loads(f.read_text())
             states[entry['stage']]=states.get(entry['stage'],0)+1
-        print('::notice::'+json.dumps(dict(stage815='inventory',counts=states)))
+        events=[e for f in ROOT.glob('*/state.json') for e in json.loads(f.read_text())['events']
+                if e['run']==os.getenv('GITHUB_RUN_ID') and e['stage815'] in ('VERIFIED','VISUAL','READY','WRITING')]
+        print('::notice::'+json.dumps(dict(stage815='inventory',counts=states,events=events)))
         # Emit the ledger before per-batch notices consume GitHub's display limit.
         print('::notice::'+json.dumps(report))
         from topic814 import finish,summary

@@ -337,10 +337,10 @@ def expand(index,memo,pool,prior):
         picks[cat].append((len(orgs),term,urls))
     targets=[]
     for cat in order(approvals()):
-        for _,term,urls in sorted(picks[cat],reverse=True)[:4]:
+        for _,term,urls in sorted(picks[cat],reverse=True)[:1]:
             tried[term]=len(urls)
             targets.extend(research.diverse(sorted(urls,key=lambda u:(urls[u]==1,urls[u],u)))[:7])
-    extra=[u for u in dict.fromkeys(targets) if u not in memo][:84]
+    extra=[u for u in dict.fromkeys(targets) if u not in memo][:20]
     with ThreadPoolExecutor(max_workers=4) as workers:
         memo.update(zip(extra,workers.map(research.fetch,extra)))
     atomic(ROOT/'expanded.json',tried)
@@ -364,7 +364,8 @@ def prepare(prior,memo=None,generate=None):
     # Only recheck old questions here. New questions require shared passages.
     added=refill({},pool,prior)
     if generate and memo:
-        fresh_pages=set()
+        # Narrow rotation by institution. Never crawl the entire URL inventory.
+        fresh_pages=expand(index,memo,pool,prior) if os.getenv('GITHUB_ACTIONS')=='true' else set()
         added.extend(proposals(generate,memo,pool,prior,fresh_pages))
     for k in added:
         if same_focus(pool[k],prior,pool):

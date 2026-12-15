@@ -34,7 +34,9 @@ def screen(item,pages):
 
 def pictures(queries):
     found={}
-    for q in queries[:6]:
+    alternatives=[w for q in queries for w in q.split() if len(w)>=5 and w.lower() not in
+                  ('people','person','family','small','young','hands','using','activity','practice','equipment')]
+    for q in list(dict.fromkeys(list(queries)+alternatives))[:10]:
         before=len(found)
         try:
             for p in photos.candidates(q):

@@ -362,7 +362,8 @@ def main():
         verified=dedupe(verified)
         save('evidence-checked.json',verified)
         if mode=='WRITE' and (not brief or not sufficient(verified)):
-            save('write.json',{'status':'HOLD','blockers':['Insufficient distinct evidence: require 15 excerpts, 3 hosts and 180 evidence words']}); return
+            reason=next((x['reason'] for x in attempts if x.get('reason')=='prewriting photo or budget HOLD'),None) if automatic else None
+            save('write.json',{'status':'HOLD','blockers':[reason or 'Insufficient distinct evidence: require 15 excerpts, 3 hosts and 180 evidence words']}); return
         context={'auto89':automatic,'configuration':config,'mode':mode,'brief':brief,'existing_posts':existing,'checked_source_excerpts':verified,'search_signals':signals}
         schema={'PLAN':'Return JSON with reader, market, problems, clusters (3), questions (15 objects with question,title,intent,evidence,contribution,related_url,overlap,demand), first_five, checks.', 'WRITE':'Return JSON with question, reader, title, slug, description, body, internal_links, image_placements, evidence_log (objects with claim,url,excerpt), status, blockers, category, overlap_url. Opening paragraph answers question. Only cite checked excerpts; no other factual claims unless clearly marked unverified. Original hypothetical examples must be labeled. No H1.', 'REVIEW':'Return JSON with status, findings, blockers, revised_body, evidence_log. Public accessibility, indexing and AI citations are unverified.'}[mode]
         if mode=='REVIEW' and not brief: save('review.json',{'status':'HOLD','blockers':['Supply a draft in brief.txt or ARTICLE_BRIEF']}); return

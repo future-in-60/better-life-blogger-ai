@@ -95,7 +95,23 @@ def reserve(item,evidence):
             approved=[dict(query=a,hash=h,rights=photos.metadata(b)) for a,b,h in RESERVED],rejected=sorted(DENIED)))
     if previous.get('signature')==sig and previous.get('question')==q and previous.get('model')==budget.PRIMARY:
         DENIED.update(previous['rejected'])
-    for query,page in item['candidates85']:
+    # Use alternate Commons pages only when the initial sample is short.
+    def candidates():
+        yield from item['candidates85']
+        if len(RESERVED)>=3 or checks>=2:
+            return
+        for q in list(dict.fromkeys(item.get('photos85',[])))[:6]:
+            extra=0
+            for page in photos.candidates(q):
+                m=photos.metadata(page)
+                if m and m['source'] not in seen and photos.relevant(q,m):
+                    yield q,page
+                    extra+=1
+                    if extra>=3 or checks>=2 or len(RESERVED)>=3:
+                        break
+            if checks>=2 or len(RESERVED)>=3:
+                break
+    for query,page in candidates():
         if len(RESERVED)>=3 or checks>=2:
             break
         m=photos.metadata(page)
