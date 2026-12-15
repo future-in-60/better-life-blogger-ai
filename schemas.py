@@ -5,7 +5,7 @@ def schema_for(stage):
     common={'status':{'type':'string','enum':['READY FOR REVIEW','HOLD','NEEDS REVISION']},'blockers':array(string)}
     integer={'type':'integer'}
     if stage=='topic814':
-        return obj(dict(ideas=array(obj(dict(category=string,question=string,ids=array(integer),
+        return obj(dict(overlaps=array(string),ideas=array(obj(dict(category=string,question=string,ids=array(integer),
                                             terms=array(string),photos=array(string))))))
     if stage=='outline89':
         return obj(dict(sections=array(obj(dict(heading=string,sources=array(integer))))))

@@ -128,3 +128,10 @@ class Discovery(unittest.TestCase):
         row=dict(task=dict(question='Which pots are best?'),subject='strawberry plants fruit')
         self.assertTrue(t.same_focus(row,prior,{}))
         self.assertFalse(t.same_focus(dict(row,subject='photography lenses'),prior,{}))
+
+    def test_overlap_veto_only_for_known_fresh_ids(self):
+        pool={'new':dict(state='DISCOVERED'),'saved':dict(state='RESEARCHABLE',run='prior'),'approved':dict(state='APPROVED')}
+        self.assertEqual(t.exclude_overlaps(['new','missing','saved','approved'],set(pool),pool),['new'])
+        self.assertEqual(pool['new']['state'],'DUPLICATE')
+        self.assertEqual(pool['saved']['state'],'RESEARCHABLE')
+        self.assertEqual(pool['approved']['state'],'APPROVED')
