@@ -135,3 +135,9 @@ class Discovery(unittest.TestCase):
         self.assertEqual(pool['new']['state'],'DUPLICATE')
         self.assertEqual(pool['saved']['state'],'RESEARCHABLE')
         self.assertEqual(pool['approved']['state'],'APPROVED')
+
+    def test_lacking_institutions_stays_out_of_pool(self):
+        pages=[(url,['school','title',['painting','brush'],10]) for url in self.index]
+        idea=dict(question='How can I clean a brush between painting sessions?',category='Hobbies',
+                  terms=['brush','painting'],photos=['brush','paint','brushes'],ids=[0,1])
+        self.assertEqual(t.accept([idea],pages,{},[],['Hobbies']),[])

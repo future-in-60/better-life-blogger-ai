@@ -320,9 +320,12 @@ def expand(index,memo,pool,prior):
         tokens=set(words(slug))
         if len(tokens)>7 or not tokens or set(slug.split()) & set('events schools college programs university staff resources publications privacy newsletter office courses directory archive about county news newsrooms services policies department support research search blog featured faculty forms'.split()):
             continue
+        tokens.update(words(label))
+        # Combine singular and plural forms in page labels and paths.
         for word in tokens-old:
             if len(word)>=5:
-                subjects[word][u]=len(tokens)
+                stem=re.sub(r'ies$', 'y',word) if word.endswith('ies') else word.removesuffix('s')
+                subjects[stem][u]=len(tokens)
     picks=defaultdict(list)
     tried=load(ROOT/'expanded.json')
     for term,urls in subjects.items():
@@ -336,10 +339,10 @@ def expand(index,memo,pool,prior):
         picks[cat].append((len(orgs),term,urls))
     targets=[]
     for cat in order(approvals()):
-        for _,term,urls in sorted(picks[cat],reverse=True)[:3]:
+        for _,term,urls in sorted(picks[cat],reverse=True)[:4]:
             tried[term]=len(urls)
             targets.extend(research.diverse(sorted(urls,key=lambda u:(urls[u]==1,urls[u],u)))[:7])
-    extra=[u for u in dict.fromkeys(targets) if u not in memo][:60]
+    extra=[u for u in dict.fromkeys(targets) if u not in memo][:84]
     with ThreadPoolExecutor(max_workers=4) as workers:
         memo.update(zip(extra,workers.map(research.fetch,extra)))
     atomic(ROOT/'expanded.json',tried)
@@ -418,6 +421,26 @@ def summary():
     rows=load(POOL)
     run=os.getenv('GITHUB_RUN_ID','local')
     selected={k:r for k,r in rows.items() if any(e['run']==run for e in r.get('events',[]))}
+    catalog={u for group in load(Path(__file__).with_name('guides82.json')).values() for u in group}
+    from targeted884 import ROOT as source_root
+    live=set(load(INDEX))-catalog
+    verified=set()
+    approved=set()
+    reached=set()
+    for row in rows.values():
+        task=row['task']
+        record=load(source_root/identity(task['question'])/'current.json')
+        if record.get('question')!=task['question']:
+            continue
+        reached.update(record.get('keys',{}))
+        urls={e['url'] for e in record.get('verified',[])}
+        verified.update(urls)
+        if row['state']=='APPROVED':
+            approved.update(urls)
+    print('::notice::'+json.dumps(dict(topic814='source_totals',discovered=len(live),
+        researched=len(live&reached),verified=len(live&verified),approved_pool=len(live&approved),
+        pool=len(rows),approved_topics=sum(r['state']=='APPROVED' for r in rows.values()),
+        states=Counter(r['state'] for r in rows.values()))))
     supply=load(ROOT/'supply.json')
     if supply.get('run')==run:
         print('::notice::'+json.dumps(dict(topic814='supply',**supply)))
@@ -478,11 +501,18 @@ def proposals(generate,memo,pool,prior,fresh_pages):
     used=Counter(w[:6] for title in avoid for w in words(title) if len(w)>=5)
     # Prioritize new article families over closely matching high-volume clusters.
     pages.sort(key=lambda pair:sum(bool(used[w[:6]]) for w in pair[1][2][:4]))
-    pages=pages[:175]
+    # Reserve supply for newly reached institutions. Keep the rest diverse.
+    new=[p for p in pages if p[0] in fresh_pages]
+    buckets=defaultdict(list)
+    for page in pages:
+        if page[0] not in fresh_pages:
+            buckets[page[1][0]].append(page)
+    pages=(new+[group[i] for i in range(8) for group in buckets.values() if i<len(group)])[:175]
     from queue87 import order,approvals
     supply=[c for c in order(approvals()) if c in thin]
     common={w:[i for i,(_,info) in enumerate(pages) if w in info[2]][:10] for w,v in by_term.items() if 3<=len(v)<=14 and len(w)>=5}
     common={w:common[w] for w in sorted(common,key=lambda w:(LEX.get(w)!=supply[0],w not in LEX,-len(by_term[w])))[:65]}
+    common={w:ids for w,ids in common.items() if len({pages[i][1][0] for i in ids})>=3}
     payload=dict(categories=supply,avoid=avoid,candidates=candidates,intersections=common,documents={str(i):info for i,(_,info) in enumerate(pages)})
     batch='discovery814 '+identity(json.dumps(payload))
     if remaining(batch)[1]<5:
@@ -537,7 +567,7 @@ def accept(ideas,pages,pool,previous,thin):
         if not isinstance(ids,list) or not all(type(i) is int and 0<=i<len(pages) for i in ids):
             continue
         urls=research.diverse([pages[i][0] for i in ids])[:16]
-        if len({institution(u) for u in urls})<3:
+        if not urls:
             continue
         known={w for i in ids for w in pages[i][1][2]}
         terms=list(dict.fromkeys(w.lower() for w in idea.get('terms',[]) if isinstance(w,str) and w.lower() in known))
@@ -557,6 +587,8 @@ def accept(ideas,pages,pool,previous,thin):
         # several focus words prominently, never model-suggested URLs.
         supplemental=[u for u,info in pages if u not in urls and len(set(info[2])&set(terms))>=3]
         urls=research.diverse(urls+supplemental)[:16]
+        if len({institution(u) for u in urls})<3:
+            continue
         key='auto'+identity(q)[:16]
         if key in pool:
             continue
