@@ -146,3 +146,10 @@ class Efficiency8151(unittest.TestCase):
         self.assertEqual(sum(slot['sentence_words']),53)
         self.assertEqual(slot['source_id'],11)
         self.assertNotIn('sentence_words',original['p0'])
+
+    def test_post_screen_retries_debit_candidate_before_audit(self):
+        from targeted884 import candidate_slots
+        # One common call, then five logical calls with two retries.
+        self.assertLessEqual(candidate_slots(6,5,1,(8,4)),0)
+        self.assertEqual(candidate_slots(6,5,1,(6,6)),1)
+        self.assertEqual(candidate_slots(6,1,1,(2,0)),0)

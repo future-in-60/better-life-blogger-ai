@@ -167,12 +167,13 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 from ready815 import reserve
                 ready=reserve(item,evidence,generate)
                 log.append(dict(verified_before_visual=True,visual_ready=ready))
-            update(item.get('guide'),'WRITABLE' if ready else ('TEMPORARY' if verified else 'EXHAUSTED'),verified=len(evidence),
+            deferred=any(d.get('pending_count',0)>0 for d in log if isinstance(d,dict))
+            update(item.get('guide'),'WRITABLE' if ready else ('TEMPORARY' if verified or deferred else 'EXHAUSTED'),verified=len(evidence),
                    verified_sources=len({e['url'] for e in evidence}),orgs=len({old.institution(e['url']) for e in evidence}))
             if not ready:
                 from queue87 import enqueue
                 enqueue(dict(question=q,stage='research'),os.getenv('GITHUB_RUN_ID','local'),'insufficient evidence' if not verified else 'prewriting photo or budget HOLD')
-        attempts.append({'intent':item.get('intent'),'query_matches':item.get('query_matches',0),'guide':item.get('guide'),'question':q,'category' :item.get('category'),'reachable_institutions':len({old.institution(u) for u in pages}),'approved_excerpts':len(evidence),'sufficient':ready,'preflight':bool(strict and item.get('candidates85')),'pictures':len(item.get('candidates85',[])),'usable':item.get('usable',0),'details':log})
+        attempts.append({'prior_yield':item.get('research893',{}).get('prior'),'intent':item.get('intent'),'query_matches':item.get('query_matches',0),'guide':item.get('guide'),'question':q,'category' :item.get('category'),'reachable_institutions':len({old.institution(u) for u in pages}),'approved_excerpts':len(evidence),'sufficient':ready,'preflight':bool(strict and item.get('candidates85')),'pictures':len(item.get('candidates85',[])),'usable':item.get('usable',0),'details':log})
         if strict and not ready and verified:
             attempts[-1]['reason']='prewriting photo or budget HOLD'
         data[q]={'urls':list(pages),'retry_after':0 if ready or not record_cooldown else now+21600}

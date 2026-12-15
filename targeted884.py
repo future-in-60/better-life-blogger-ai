@@ -325,6 +325,12 @@ def depth_budget(q,*,outlined=False):
     return min(22-state.get('runs',{}).get(run,[0])[0],32-used,daily-sum(state['stages'].values()))>=reserve
 
 
+def candidate_slots(cap, logical, start, usage):
+    # Retries debit the ledger inside generate(). Re-read it after screening.
+    spent, available = usage
+    return min(available, cap-max(logical,spent-start))
+
+
 def candidate_cap(initial,available,verified,institutions,pending):
     # A pending screen earns one audit, never an unlimited new search.
     if institutions>=2 and verified>=12:
@@ -391,7 +397,7 @@ def collect(q,pages,generate,log,reserve=False):
                     break
                 depth_audited=True
             cap=candidate_cap(initial,left,len(rows),len(orgs(rows)),len(pending))
-            slots = min(cap-max(requests,remaining(q)[0]-start),remaining(q)[1])
+            slots = candidate_slots(cap,requests,start,remaining(q))
             if slots<1:
                 break
             if not pending:
@@ -447,7 +453,7 @@ def collect(q,pages,generate,log,reserve=False):
                           'a qualification, exception, intended audience, timing or prerequisite from the original. '
                           'Only the excerpt itself may support the advice. ')
             group,prompt = next(batches(q,window,instruction,prior=prior,contexts=contexts))
-            if remaining(q)[1]<1 or requests>=cap:
+            if candidate_slots(cap,requests,start,remaining(q))<1:
                 break
             result=ask(group,prompt,'excerpts')
             ids=group.keys() & set(result['excerpts'])
@@ -478,7 +484,7 @@ def collect(q,pages,generate,log,reserve=False):
         stats = dict(targeted=budget.identity(q)[:10],reused=reused,cap=cap,
                      calls=remaining(q)[0]-start,verified=len(rows),institutions=len(orgs(rows)),
                      words=sum(len(x['excerpt'].split()) for x in rows))
-        stats.update(yield_summary=metrics.prior_yield(events),restored_pending=restored,distribution=metrics.distribution(rows),pages=len(pages))
+        stats.update(pending_count=len(pending),yield_summary=metrics.prior_yield(events),restored_pending=restored,distribution=metrics.distribution(rows),pages=len(pages))
         for record in events:
             metrics.event(dict(targeted=stats['targeted'],**record))
         log.append(stats)
