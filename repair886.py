@@ -73,7 +73,7 @@ def edit_error(i,parts,ids,evidence):
     return ''
 
 
-def compose(generate,draft,evidence,pending,issues,folder,*,fresh=False):
+def compose(generate,draft,evidence,pending,issues,folder,*,fresh=False,round_id=None):
     rows=inventory(draft,evidence)
     require(pending and len(set(pending))==len(pending) and all(
         type(i) is int and 0<=i<len(rows) and rows[i]['tag'] in ('p','li','h2','h3')
@@ -112,6 +112,16 @@ def compose(generate,draft,evidence,pending,issues,folder,*,fresh=False):
         from budget82 import identity,_article
         resuming=_article.get()==(identity(draft['question']),True)
         preflight(draft['question'],cost,fresh=fresh and not resuming)
+        if fresh and round_id is not None:
+            from budget82 import revision
+            revision(round_id)
+        from runtime812 import reserved
+        send=generate
+        remaining=sum(cost.values())
+        def generate(prompt,stage):
+            nonlocal remaining
+            remaining-=1
+            return reserved(send,remaining)(prompt,stage)
     if example:
         from grounded89 import example_text
         from html import unescape

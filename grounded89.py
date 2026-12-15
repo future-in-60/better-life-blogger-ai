@@ -218,6 +218,11 @@ sources. Do not invent associations. If infeasible mark unsupported entries omit
     root=Path('checkpoint/new89')/budget82.identity(question)/fingerprint([plan,indexed,meta,rules])
     from scope813 import attach
     attach(root,fields,indexed,restored)
+    # A legacy checkpoint must reconstruct its original prompts byte for byte.
+    saved=root/'outline.json'
+    if not saved.exists() or 'capacity817' in json.loads(saved.read_text())['slots']['p0']:
+        from writing817 import allocate
+        allocate(fields)
     if restored:
         require(json.loads((root/'outline.json').read_text())==dict(plan=plan,slots=fields),'Restored outline mismatch')
     else:
@@ -245,6 +250,10 @@ sources. Do not invent associations. If infeasible mark unsupported entries omit
     draft=dict(body=''.join(nodes),evidence_log=log,status='READY FOR REVIEW',blockers=[])
     from writing811 import first_pass
     metrics=first_pass(draft,fields,len(indexed))
+    if 'capacity817' in fields['p0']:
+        effective=json.loads((root/'effective817.json').read_text())
+        metrics['effective_actual']=[[effective[f'p{i}'],pair[1]]
+                                     for i,pair in enumerate(metrics['target_actual'])]
     budget82.atomic(Path('output/first-pass.json'),metrics)
     budget82.atomic(root/'draft.json',draft)
     return draft
@@ -273,15 +282,17 @@ def bindings(draft,evidence):
     return dict(sources={i:sorted(ids) for i,ids in result.items()},examples=examples)
 
 
-def repair(generate,draft,evidence,review):
+def repair(generate,draft,evidence,review,*,round_id=None):
     from repair886 import compose as revise,audit_patch
     from integrity87 import protect
     pending=review['rejected']
     root=Path('checkpoint/new89')/budget82.identity(draft['question'])/fingerprint([draft,review,evidence])
     budget82.atomic(root/'original.json',draft)
-    proposal=revise(generate,draft,evidence,pending,review['blockers'],root,fresh=True)
+    proposal=revise(generate,draft,evidence,pending,review['blockers'],root,fresh=True,round_id=round_id)
     proposal['evidence_log'].extend(c for c in draft['evidence_log'] if c['block'] not in pending)
     budget82.atomic(root/'proposal.json',proposal)
+    from scope817 import changes
+    changes(draft,proposal)
     expected=bindings(proposal,evidence)
     mapped,mapping=audit_patch(generate,draft,proposal,evidence,root)
     require(bindings(mapped,evidence)==expected,'Revised coverage mismatch')

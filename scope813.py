@@ -109,7 +109,8 @@ def attach(root,fields,indexed,restored):
 
 
 def conflict(text,excerpt):
-    if unsupported_count(text,excerpt):
+    from scope817 import conflict as outside
+    if unsupported_count(text,excerpt) or outside(text,excerpt):
         return True
     # Narrow contradiction guards only. Semantic clearance still requires both audits.
     if MEASURE.search(text):

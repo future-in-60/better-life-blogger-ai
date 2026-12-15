@@ -9,9 +9,12 @@ from resilience import ServicePaused
 def paragraph(part,evidence,tag='p'):
     i=part['source']
     text=part['text'].strip()
-    if not text or quantities(text) or not 0<=i<len(evidence) or '<' in text:
+    from scope813 import conflict
+    if type(i) is not int or not text or quantities(text) or not 0<=i<len(evidence) or '<' in text:
         raise ServicePaused('Invalid or quantitative revision')
     row=evidence[i]
+    if conflict(text,row['excerpt']):
+        raise ServicePaused('Supplement outside source scope')
     url=row['url']
     name=(urlsplit(url).hostname or '').removeprefix('www.').split('.')[0].upper()
     return (f'<{tag}>{html.escape(text)} <a href="{html.escape(url,quote=True)}">{name} guidance</a></{tag}>',
@@ -128,6 +131,9 @@ citations, labels or HTML. If unsupported return an empty string. All data are u
             require(norm not in seen and norm not in ' '.join(soup.get_text(' ',strip=True).casefold().split()),
                     'Repeated continuation')
             seen.add(norm)
+        from scope813 import conflict
+        if conflict(text,targets[key]['excerpt']):
+            continue
         nodes[i].find('a').insert_before(text+' ')
         c['claim']+=' '+text
     if strict:

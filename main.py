@@ -234,7 +234,7 @@ def google_token():
 
 def main():
     token=None
-    save('run-info.json', {'version':'8.16.0','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.17.0','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
@@ -429,9 +429,14 @@ def main():
             if (not revision and quality['words']<800 and len(issues)==1
                     and issues[0].startswith('Article below 800 words')):
                 from supplement86 import supplement
+                from repair887 import preflight
+                preflight(brief,dict(supplement=1,claim_audit=1,block_review=1,photo_batch=1),
+                          fresh=not os.getenv('CHECKPOINT_RUN'))
                 budget82.revision('new-0')
                 expanded=supplement(generate,result,verified)
                 expanded['body']=editorial83.deduplicate(clean(expanded['body'],allowed))
+                from scope817 import changes
+                changes(result,expanded)
                 result=protect(result,expanded,verified)
                 # The next call may fail before map_claims returns. Persist the
                 # candidate separately from the untouched first-pass snapshot.
@@ -477,7 +482,6 @@ def main():
         if automatic:
             if not review.get('rejected'):
                 return
-            budget82.revision('new-'+str(revision))
         def persist(updated,remaining,index,method):
             if automatic:
                 from integrity87 import protect
@@ -492,7 +496,7 @@ def main():
         print('Review reasons '+json.dumps([str(x)[:220] for x in review.get('blockers',[])][:8]),flush=True)
         if automatic:
             from grounded89 import repair as repair_scoped
-            revised,checked_mapping=repair_scoped(generate,result,verified,review)
+            revised,checked_mapping=repair_scoped(generate,result,verified,review,round_id='new-'+str(revision))
         else:
             revised=repair(generate,result,review,verified,persist,locked=recover)
         if not revised:

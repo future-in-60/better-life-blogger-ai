@@ -164,12 +164,25 @@ def retry_after(exc):
             return 0
 
 
+_RESERVE=ContextVar('mandatory_followups',default=0)
+
+def reserved(generate,remaining):
+    """Only retries may consume slack beyond mandatory follow-up calls."""
+    def guarded(prompt,stage):
+        token=_RESERVE.set(max(remaining,_RESERVE.get()))
+        try:
+            return generate(prompt,stage)
+        finally:
+            _RESERVE.reset(token)
+    return guarded
+
+
 def room(stage):
     state=b.check()
     b.run_check(state,stage)
     if 'days' in state and POLICY.get('free_primary'):
         from ready815 import minimum,room as available
-        if available()<=minimum(stage):
+        if available()<=max(minimum(stage),_RESERVE.get()):
             mark('RETRY_WAIT',stage=stage,reason='protect remaining mandatory stages')
             raise b.QuotaStop('Retry reserve at '+stage)
     if "days" in state and stage in b.RESEARCH:
