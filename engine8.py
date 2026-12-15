@@ -99,7 +99,8 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 if not any(task['category']==category for task in discovered):
                     continue
                 available.extend(dict(item,rotation=i) for item in shortlist(discovered,memo,category))
-            yield from portfolio(available)
+            from ready815 import exhausted
+            yield from portfolio([a for a in available if not exhausted(a['question'])])
         items=candidates()
     else:
         items=items[:24]
@@ -164,7 +165,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             verified=ready
             if ready and os.getenv('GITHUB_ACTIONS')=='true':
                 from ready815 import reserve
-                ready=reserve(item,evidence)
+                ready=reserve(item,evidence,generate)
                 log.append(dict(verified_before_visual=True,visual_ready=ready))
             update(item.get('guide'),'WRITABLE' if ready else ('TEMPORARY' if verified else 'EXHAUSTED'),verified=len(evidence),
                    verified_sources=len({e['url'] for e in evidence}),orgs=len({old.institution(e['url']) for e in evidence}))

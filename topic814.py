@@ -144,6 +144,9 @@ def refill(index,pool,prior):
     viable=Counter()
     for row in pool.values():
         task=row['task']
+        from ready815 import exhausted
+        if row['state'] not in TERMINAL and exhausted(task['question']):
+            row['state']='HOLD'
         if row['state'] not in TERMINAL:
             if related(task['question'],prior) or same_focus(row,prior,pool):
                 row['state']='HOLD' if row.get('run') else 'DUPLICATE'
@@ -482,7 +485,7 @@ def proposals(generate,memo,pool,prior,fresh_pages):
         return []
     inventory=Counter(r['task']['category'] for r in pool.values() if r['state']=='RESEARCHABLE')
     thin=[c for c in CATEGORIES if inventory[c]<5]
-    if not thin:
+    if not thin or sum(inventory.values())>=4:
         return []
     pages=briefs(memo)
     # Retain different institutions even for closely related pages and surface

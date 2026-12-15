@@ -49,3 +49,10 @@ class Preflight(unittest.TestCase):
     def test_protected_tail(self):
         self.assertGreater(ready.minimum('source_check'),ready.minimum('metadata'))
         self.assertGreater(ready.minimum('prose89'),ready.minimum('block_review'))
+
+    def test_insufficient_photo_supply_parks_without_reset(self):
+        with tempfile.TemporaryDirectory() as d,patch.object(ready,'ROOT',Path(d)):
+            for run in ['one','one','two']:
+                with patch.dict('os.environ',GITHUB_RUN_ID=run):
+                    ready.note('question','HOLD',reason='photo supply')
+                    self.assertEqual(ready.exhausted('question'),run=='two')

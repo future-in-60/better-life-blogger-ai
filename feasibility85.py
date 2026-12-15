@@ -56,7 +56,7 @@ def pictures(queries):
     return [group[i] for i in range(5) for group in grouped.values() if i<len(group)]
 
 
-def usable(candidates):
+def usable(candidates,limit=3):
     import requests
     verified={}
     for query,page in candidates:
@@ -75,7 +75,7 @@ def usable(candidates):
         if digest not in verified:
             verified[digest]=(query,page)
             photos.prechecked[m['url']]=data
-        if len(verified)==3:
+        if len(verified)==limit:
             break
     return list(verified.values())
 
