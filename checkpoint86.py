@@ -26,10 +26,11 @@ def digest(value):
 
 def validate(run,state,read):
     source=read('run-info')
+    photo_only=source["version"] in ("8.13.0","8.14.0") and state["stage"]=="photos"
     interrupted=run==checkpoint811.ORIGIN
     short=run==SHORT_RUN and source['version']=='8.10.14'
     require(run!=SHORT_RUN or short,'short source version mismatch')
-    require(str(source['run_id'])==run and (source['version'].startswith(('8.5','8.6','8.7')) or source['version']=='8.8.4' or short or interrupted),'source run/version mismatch')
+    require(str(source['run_id'])==run and (source['version'].startswith(('8.5','8.6','8.7')) or source['version']=='8.8.4' or short or interrupted or photo_only),'source run/version mismatch')
     selection=read('selection')
     article=read('write')
     evidence=read('evidence-checked')
@@ -55,6 +56,25 @@ def validate(run,state,read):
     require(hold['run']==source and hold['question']==question and hold['stage']==state['stage'],'invalid HOLD record')
     require(article['title'] and article['description'] and len(article['description'])<=160 and not article.get('overlap_url'),'invalid metadata')
     if state['stage']=='photos':
+        if photo_only:
+            from grounded89 import bindings
+            require(bindings(article,evidence)==read('bindings89'),'citation bindings changed')
+            mapping=read('claim-audit')
+            require(mapping['status']=='READY FOR REVIEW' and not mapping['rejected'] and not mapping['blockers'],'invalid claim audit')
+            editorial86.verify_mapping(article,mapping,evidence)
+            raw=Path('source86/gemini-budget.json').read_bytes()
+            original=json.loads(raw)
+            key=budget82.identity(question)
+            prior=original['manuscripts'][key]
+            live=budget82.read()['manuscripts'][key]
+            require(live==prior and min(32-live['total'],12-live['recovery'])>0,'photo budget mismatch or exhausted')
+            if run=='49462545276':
+                require(hashlib.sha256(raw).hexdigest()=='ae9a612a13dd463fb2fff3d3b1f35074f054a6a2ce8688c05018c4d66f93a7fc'
+                        and source['commit']=='6a002174b31b520c981801e632bc3ca7d1a97d8c'
+                        and read('quality')['words']==932 and len(evidence)==24
+                        and len({institution(e['url']) for e in evidence})==4
+                        and len(article['evidence_log'])==18 and len(read('photo-diagnostics')['photos'])==1,
+                        'source snapshot mismatch')
         require(state['review']==review and review['status']=='READY FOR REVIEW' and not review.get('rejected') and not review['blockers'],'unapproved photo checkpoint')
         require(read('delivery')['status']=='HOLD' and read('photo-status')['photos']==len(read('photo-diagnostics')['photos'])<3,'photo HOLD mismatch')
     else:
@@ -132,6 +152,8 @@ def recover_run(run,generate):
     key=digest(state['policy']+state['sources']+article['body'])
     path=folder/'progress.json'
     progress=json.loads(path.read_text()) if path.exists() else dict(key=key,stage=state['stage'],draft=article,review=review,pending=list(review.get('rejected',[])),round=0)
+    if state['stage']=='photos':
+        require(progress['draft']==article and progress['stage']=='photos','photo recovery changed article')
     require(progress['key']==key,'recovery fingerprint mismatch')
     from checkpoint885 import ORIGINS
     if (run in ORIGINS or run in (SHORT_RUN,checkpoint811.ORIGIN)) and path.exists():

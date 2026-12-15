@@ -258,7 +258,7 @@ def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(
         flush(True)
     excluded=set(excluded)
     for query,section in plans:
-        if service_failed or len(records)>=3 or len(queried)>=20 or visual_checks>=24:
+        if service_failed or len(records)>=3 or len(queried)>=20 or visual_checks>=(42 if retained else 24):
             break
         if query in queried:
             continue
@@ -268,7 +268,7 @@ def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(
             for page in candidates(query,searches):
                 name=page.get('title','')
                 key=page.get('pageid') or name.casefold()
-                if name in excluded or (key,query) in seen or key in used:
+                if name in excluded or name.removeprefix('File:') in excluded or (key,query) in seen or key in used:
                     continue
                 seen.add((key,query))
                 m,reason=inspect_metadata(page)

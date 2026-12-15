@@ -14,6 +14,11 @@ def finish(draft,selection,originals,excluded,folder):
     extra=next((t['photos85'] for t in json.loads(Path('tasks82.json').read_text()) if t['guide']==selection['guide'] and 'photos85' in t),[])
     if selection['guide']=='conflict':
         extra=['couple discussion','couple conversation','couple arguing','married couple','couple sitting','couple talking','couple walking','couple bench','talking couple','couple park','man woman talking','couples therapy','young couple']
+    if 'tantrum' in title.lower():
+        extra=['tantrum','crying toddler','temper tantrum','child crying','upset child',
+               'mother comforting','father comforting','hugging child','toddler crying',
+               'crying children','parent hugging','crying boy','crying girl','mother toddler',
+               'father toddler','child upset','mother hugging','father hugging']+extra
     previous=folder/'photos'
     if (previous/'records.json').exists():
         saved=json.loads((previous/'records.json').read_text())
