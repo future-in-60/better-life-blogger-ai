@@ -2641,5 +2641,120 @@
       "grilled vegetables",
       "grill"
     ]
+  },
+  {
+    "guide": "phonefraud",
+    "category": "Relationships",
+    "question": "How can a family prepare for an emergency phone call from someone pretending to be a relative?",
+    "intent": "Help relatives pause, verify a caller independently, talk about pressure and use US reporting channels. Avoid promises or attacker guidance.",
+    "terms85": [
+      "scam",
+      "family",
+      "emergency",
+      "grandparent",
+      "relative",
+      "call",
+      "money",
+      "imposter",
+      "impersonat",
+      "verify",
+      "phone",
+      "person",
+      "friend"
+    ],
+    "photos85": [
+      "telephone",
+      "smartphone",
+      "grandparents",
+      "family",
+      "phone call",
+      "landline"
+    ]
+  },
+  {
+    "guide": "moneyplan",
+    "category": "Personal Growth",
+    "question": "How can you track your spending and build a monthly budget that fits your pay schedule?",
+    "intent": "Separate regular expenses from occasional costs and plan review points without financial guarantees or investment advice.",
+    "terms85": [
+      "budget",
+      "spending",
+      "track",
+      "expense",
+      "income",
+      "pay",
+      "month",
+      "bill",
+      "save",
+      "costs",
+      "money",
+      "cost",
+      "plan"
+    ],
+    "photos85": [
+      "calculator",
+      "budget",
+      "notebook",
+      "receipts",
+      "coins",
+      "calendar"
+    ]
+  },
+  {
+    "guide": "freezefruit",
+    "category": "Lifestyle",
+    "question": "How should you prepare and freeze fresh fruit for later use?",
+    "intent": "Compare pack methods, fruit preparation, freezer containers and thawing. Preserve fruit-specific exceptions.",
+    "terms85": [
+      "fruit",
+      "freeze",
+      "freezing",
+      "frozen",
+      "syrup",
+      "pack",
+      "freezer",
+      "container",
+      "package",
+      "berry",
+      "berries",
+      "peach",
+      "thaw"
+    ],
+    "photos85": [
+      "frozen berries",
+      "strawberry",
+      "blueberries",
+      "peaches",
+      "freezer",
+      "fruit"
+    ]
+  },
+  {
+    "guide": "breadhome",
+    "category": "Hobbies",
+    "question": "How do you mix, knead and proof a basic yeast bread dough at home?",
+    "intent": "Explain yeast handling, flour, signs of gluten development and dough rising. Keep recipe-dependent temperatures separate.",
+    "terms85": [
+      "yeast",
+      "dough",
+      "bread",
+      "knead",
+      "flour",
+      "rise",
+      "proof",
+      "bake",
+      "mixing",
+      "gluten",
+      "fermentation",
+      "water"
+    ],
+    "photos85": [
+      "bread",
+      "dough",
+      "kneading",
+      "baking",
+      "yeast",
+      "loaf"
+    ]
   }
 ]

@@ -135,7 +135,7 @@ def evidence_plan(generate,prompt,question,meta,offered):
         if attempt or len(plan)!=4:
             break
         from targeted884 import depth_budget
-        if not depth_budget(question):
+        if not depth_budget(question,outlined=True):
             break
         data.update(previous=plan,omitted=sorted(allowed-set(ids)),extend=True)
         from scope813 import PLAN

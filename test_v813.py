@@ -154,3 +154,13 @@ class Meaning(unittest.TestCase):
             result=g.outline_result(prompt,json.dumps(dict(point_14='New condition',source_14=target)))
             self.assertEqual(sum(len(x['sources']) for x in result['sections']),n)
             self.assertEqual(result['sections'][0],plan[0])
+
+    def test_post_outline_reserve(self):
+        import os
+        key=os.getenv('GITHUB_RUN_ID','local')+'/'+os.getenv('GITHUB_RUN_ATTEMPT','1')
+        state=dict(runs={key:[11,9]},stages=dict(excerpts=292))
+        with patch.object(research.budget,'read',return_value=state):
+            self.assertFalse(research.depth_budget('iron'))
+            self.assertTrue(research.depth_budget('iron',outlined=True))
+            state['runs'][key][0]=13
+            self.assertFalse(research.depth_budget('iron',outlined=True))

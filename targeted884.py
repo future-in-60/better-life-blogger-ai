@@ -304,13 +304,14 @@ def potential(q,pages):
                 reachable=len(reachable),potential_orgs=len(orgs(possible)),pending=len(pending),possible=feasible)
 
 
-def depth_budget(q):
-    # Keep room for metadata, outline, four sections, two reviews and three photo calls.
+def depth_budget(q,*,outlined=False):
+    # After the first plan: one extension, three chunks, two reviews, three photo calls and one spare.
+    reserve=10 if outlined else 12
     state=budget.read()
     run=os.getenv('GITHUB_RUN_ID','local')+'/'+os.getenv('GITHUB_RUN_ATTEMPT','1')
     used=state.get('manuscripts',{}).get(budget.identity(q),{}).get('total',0)
     daily=min(400,int(os.getenv('GEMINI_DAILY_CAP') or 400))
-    return min(22-state.get('runs',{}).get(run,[0])[0],32-used,daily-sum(state['stages'].values()))>=12
+    return min(22-state.get('runs',{}).get(run,[0])[0],32-used,daily-sum(state['stages'].values()))>=reserve
 
 
 def collect(q,pages,generate,log,reserve=False):
