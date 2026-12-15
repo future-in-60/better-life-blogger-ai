@@ -135,17 +135,21 @@ def portfolio(candidates):
             event(dict(guide=item.get('guide'),targeted=identity(item['question'])[:10],
                        held='checkpoint_conflict'))
             continue
+        import hybrid816
+        hybrid816.inventory(item,counts)
         item['research893']=counts
         event(dict(guide=item.get('guide'),targeted=identity(item['question'])[:10],
-                   forecast=counts,usable=item.get('usable',0),photos=len(item.get('candidates85',[]))))
+                   forecast={k:v for k,v in counts.items() if k!='supply_hashes'},usable=item.get('usable',0),photos=len(item.get('candidates85',[]))))
         from topic814 import update
-        update(item.get('guide'),'RESEARCHABLE' if counts['possible'] else 'EXHAUSTED',
+        blocked_by_budget=counts.get('slots',12)<(1 if counts['pending'] else 2)
+        update(item.get('guide'),'RESEARCHABLE' if counts['possible'] else
+               ('TEMPORARY' if blocked_by_budget or counts['pending'] else 'EXHAUSTED'),
                usable=item.get('usable',0),estimate=counts.get('estimated_requests'),verified=counts['verified'])
         if not counts['possible']:
             continue
         from ready815 import strength,evidence_rank
         depth=strength(item,counts)
-        score=(counts['verified']>=13 and counts['institutions']>=3,
+        score=(hybrid816.priority(counts),
                not counts.get('stalled',False),not counts.get('low_yield',False),
                counts.get('one_audit_possible',False),
                counts.get('screen_depth',3)>=3 or counts['institutions']>=3,

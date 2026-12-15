@@ -152,8 +152,8 @@ def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(
     soup=BeautifulSoup(body,'html.parser'); targets=[None]+soup.find_all('h2')[:5]
     used=set(); seen=set(); records=[]; errors=[]; searches=[]; rejected=[]; queried=set()
     plans=[]
-    from ready815 import RESERVED,DENIED,final_batch
-    early=RESERVED if staged and not retained and mode=='preview' and verifier else []
+    from ready815 import RESERVED,UNREVIEWED,DENIED,final_batch
+    early=RESERVED+UNREVIEWED if RESERVED and staged and not retained and mode=='preview' and verifier else []
     if planner and not early:
         try:
             proposed=planner(title,[t.get_text(' ',strip=True) for t in targets[1:]])

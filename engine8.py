@@ -86,7 +86,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                     c=potential(candidate['question'],candidate['live85'])
                 except CheckpointConflict:
                     continue
-                strong+=int(c['possible'] and not c['low_yield'] and not c['stalled'] and c['screen_depth']>=3 and c['practical_orgs']>=3)
+                strong+=int(c.get('sufficient') or (c['possible'] and not c['low_yield'] and not c['stalled'] and c['screen_depth']>=3 and c['practical_orgs']>=3))
             # Do not spend the shared request while two deep candidates remain.
             if strong>=2:
                 generate_more=None
@@ -110,15 +110,17 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             if len(attempts)>=2:
                 break
             forecast=item.get('research893',{})
-            required=0 if forecast.get('verified',0)>=15 else (1 if forecast.get('pending') else 2)
-            if remaining(item['question'])[1]<required:
+            required=0 if forecast.get('sufficient') else (1 if forecast.get('pending') else 2)
+            if remaining(item['question'],protect=True)[1]<required:
                 continue
         if time.monotonic()>deadline: attempts.append({'reason':'research time budget'}); break
         q=item['question']; log=[]; prior=data.get(q,{})
         if not brief and (prior.get('retry_after',0)>now or any(similar(q,p.get('title','')) for p in existing)):
             attempts.append({'question':q,'reason':'duplicate or cooldown'}); continue
         if strict:
+            import hybrid816
             if duplicate(q,unavailable):
+                hybrid816.record(q,'DUPLICATE',duplicate=True)
                 continue
             unavailable.append(dict(question=q))
             budget82.bind(q)
@@ -152,10 +154,15 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             if not evidence:
                 if not brief and item.get('live85'):
                     from targeted884 import collect
+                    from resilience import ServicePaused
                     try:
                         evidence=collect(q,pages,generate,log,strict)
                     except InvalidResponse:
                         log.append(dict(reason='invalid batch response'))
+                    except (budget82.QuotaStop, ServicePaused):
+                        if strict:
+                            hybrid816.record(q,'TEMPORARY')
+                        raise
                 else:
                     evidence=select(q,pages,generate,log,combine=not brief)
         ready=r.sufficient(evidence)
@@ -168,6 +175,10 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 ready=reserve(item,evidence,generate)
                 log.append(dict(verified_before_visual=True,visual_ready=ready))
             deferred=any(d.get('pending_count',0)>0 for d in log if isinstance(d,dict))
+            if deferred and not verified:
+                hybrid816.record(q,'AUDIT_PENDING')
+            elif not verified and any(d.get('calls',0)>0 for d in log if isinstance(d,dict)):
+                hybrid816.park(q,forecast)
             update(item.get('guide'),'WRITABLE' if ready else ('TEMPORARY' if verified or deferred else 'EXHAUSTED'),verified=len(evidence),
                    verified_sources=len({e['url'] for e in evidence}),orgs=len({old.institution(e['url']) for e in evidence}))
             if not ready:

@@ -12,6 +12,10 @@ import photos
 
 def screen(item,pages):
     stems=item.get('terms85') or [w for w in re.findall('[a-z]{5,}',item['question'].lower()) if w not in ('should','their','beginners','adults','households','during','before','after','without','about')]
+    if str(item.get('guide','')).startswith('auto'):
+        from engine8 import tokens
+        stems=list(stems)+[w for w in tokens(item['question']) if len(w)>=5 and w not in
+                           ('using','first','their','daily','steps','while','without','start','choose')]
     accepted={}
     seen=set()
     strength=Counter()

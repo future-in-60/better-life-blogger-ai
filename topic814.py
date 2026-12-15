@@ -153,10 +153,9 @@ def refill(index,pool,prior):
     prior=prior+[dict(question=q) for q in PRIOR+excluded()]
     active=Counter()
     viable=Counter()
-    from targeted884 import priorities
-    retryable=priorities()
     for row in pool.values():
-        reconsider(row,retryable)
+        # An exhausted row needs new screened material from broaden().
+        # The old one-time reconsider shortcut could reopen an unchanged pool.
         task=row['task']
         from ready815 import exhausted
         if row['state'] not in TERMINAL and exhausted(task['question']):
@@ -164,6 +163,8 @@ def refill(index,pool,prior):
         if row['state'] not in TERMINAL:
             if related(task['question'],prior) or same_focus(row,prior,pool):
                 row['state']='HOLD' if row.get('run') else 'DUPLICATE'
+                from hybrid816 import record
+                record(task['question'],'DUPLICATE',duplicate=True)
             else:
                 active[task['category']]+=1
                 if row['state']=='RESEARCHABLE':
@@ -305,9 +306,7 @@ def broaden(pool,memo,prior):
         task=row['task']
         if row['state'] in ('APPROVED','HOLD','DUPLICATE','WRITABLE') or related(task['question'],prior):
             continue
-        if sum(e['state']=='EXHAUSTED' and 'verified_sources' in e for e in row.get('events',[]))>=2:
-            continue
-        if row.get('run') and (task['question'] not in retryable or row.get('verified',0)<5):
+        if row.get('run') and task['question'] not in retryable:
             continue
         parts=[re.escape(w.rstrip('s'))+'s?' for w in task['terms85']]
         joiner='|' if row.get('origin')=='live' else r'\s+'
@@ -322,14 +321,20 @@ def broaden(pool,memo,prior):
         if not ranked:
             continue
         new=research.diverse(ranked)[:6]
-        if row.get('run') and not ({institution(u) for u in new}-{institution(u) for u in known}):
+        if row.get('run') and row.get('orgs',0)<3 and not ({institution(u) for u in new}-{institution(u) for u in known}):
             continue
-        if row.get('run') and not gap_supply(row,(accepted[u] for u in new),phrase):
+        if (row.get('run') or row['state']=='EXHAUSTED') and not gap_supply(row,(accepted[u] for u in new),phrase):
             continue
         task['urls']=list(dict.fromkeys(task['urls']+new))
         row['checks']=0
         if row['state']=='EXHAUSTED':
             row['state']='DISCOVERED'
+
+def untried(urls,previous):
+    # Legacy counts cannot identify which URLs passed the shared fetch cap.
+    visited=set(previous) if isinstance(previous,list) else set()
+    return [u for u in urls if identity(u) not in visited]
+
 
 def expand(index,memo,pool,prior):
     # Seek concrete subjects not present in the fixed taxonomy. Shared path
@@ -361,7 +366,7 @@ def expand(index,memo,pool,prior):
     tried=load(ROOT/'expanded.json')
     for term,urls in subjects.items():
         orgs={institution(u) for u in urls}
-        if len(orgs)<3 or tried.get(term)==len(urls):
+        if len(orgs)<3 or not untried(urls,tried.get(term)):
             continue
         categories=Counter(hosts[urlsplit(u).netloc].most_common(1)[0][0] for u in urls if hosts[urlsplit(u).netloc])
         if not categories:
@@ -369,15 +374,24 @@ def expand(index,memo,pool,prior):
         cat=LEX.get(term,categories.most_common(1)[0][0])
         picks[cat].append((len(orgs),term,urls))
     targets=[]
+    selected={}
     for cat in order(approvals()):
         for _,term,urls in sorted(picks[cat],reverse=True)[:(3 if not targets else 1)]:
-            tried[term]=len(urls)
-            targets.extend(research.diverse(sorted(urls,key=lambda u:(urls[u]==1,urls[u],u)))[:7])
+            unseen=untried(urls,tried.get(term))
+            selected[term]=research.diverse(sorted(unseen,key=lambda u:(urls[u]==1,urls[u],u)))[:7]
+            targets.extend(selected[term])
     extra=[u for u in dict.fromkeys(targets) if u not in memo][:20]
     with ThreadPoolExecutor(max_workers=4) as workers:
         memo.update(zip(extra,workers.map(research.fetch,extra)))
+    for term,group in selected.items():
+        previous=tried.get(term)
+        visited=set(previous) if isinstance(previous,list) else set()
+        # Never mark the unvisited tail as fetched. Discard empty results
+        # from the evidence input even though a fetch was attempted.
+        visited.update(identity(u) for u in group if u in memo)
+        tried[term]=sorted(visited)
     atomic(ROOT/'expanded.json',tried)
-    return set(targets)
+    return {u for u in targets if memo.get(u)}
 
 def prepare(prior,memo=None,generate=None):
     known={u for urls in json.loads(Path(__file__).with_name('guides82.json').read_text()).values() for u in urls}
@@ -515,7 +529,7 @@ def proposals(generate,memo,pool,prior,fresh_pages):
         return []
     inventory=Counter(r['task']['category'] for r in pool.values() if r['state']=='RESEARCHABLE')
     thin=[c for c in CATEGORIES if inventory[c]<5]
-    if not thin or sum(inventory.values())>=4:
+    if not thin:
         return []
     pages=briefs(memo)
     # Retain different institutions even for closely related pages and surface
@@ -525,7 +539,7 @@ def proposals(generate,memo,pool,prior,fresh_pages):
         for term in terms:
             by_term[term].add(org)
     pages.sort(key=lambda pair:(pair[0] not in fresh_pages,-sum(3<=len(by_term[w])<=14 for w in pair[1][2])))
-    if len(pages)<12:
+    if len(pages)<3:
         return []
     archive=prior+[dict(question=q) for q in auto82.PRIOR+auto82.excluded()]
     previous=archive+[r['task'] for r in pool.values()]
@@ -543,7 +557,7 @@ def proposals(generate,memo,pool,prior,fresh_pages):
     pages=(new+[group[i] for i in range(8) for group in buckets.values() if i<len(group)])[:175]
     from queue87 import order,approvals
     supply=[c for c in order(approvals()) if c in thin]
-    common={w:[i for i,(_,info) in enumerate(pages) if w in info[2]][:10] for w,v in by_term.items() if 3<=len(v)<=14 and len(w)>=5}
+    common={w:[i for i,(_,info) in enumerate(pages) if w in info[2]] for w,v in by_term.items() if 3<=len(v)<=14 and len(w)>=5}
     common={w:common[w] for w in sorted(common,key=lambda w:(LEX.get(w)!=supply[0],w not in LEX,-len(by_term[w])))[:65]}
     common={w:ids for w,ids in common.items() if len({pages[i][1][0] for i in ids})>=3}
     from ready815 import passages
@@ -554,6 +568,12 @@ def proposals(generate,memo,pool,prior,fresh_pages):
     included={i for group in groups.values() for i in group}
     payload=dict(categories=supply,avoid=avoid,candidates=candidates,
                  passages=groups,documents={str(i):info for i,(_,info) in enumerate(pages) if i in included})
+    # Keep the evidence pool stable across document renumbering and rotation.
+    supply_key=identity(json.dumps(sorted((term,pages[i][0],text)
+                        for term,examples in groups.items() for i,text in examples.items())))
+    misses=ROOT/'empty816.json'
+    if supply_key in load(misses):
+        return []
     batch='discovery814 '+identity(json.dumps(payload))
     if remaining(batch)[1]<5:
         return []
@@ -579,8 +599,8 @@ Seek leisure skills and outdoor activities if coverage is sufficient. Give singl
 names and unambiguous action phrases for photo search. Do not suggest a generic scene.
 Avoid clinical advice, conceptual abstractions, broad labels and ALL prior reader intents.
 Choose topics narrower than a whole field but broad enough for 15 useful distinct claims.
-Do not infer facts. For each propose category, question, 4-12 relevant integer document
-IDs, 4-9 focused retrieval words from those pages and six varied photographic searches
+Do not infer facts. For each propose category, question, 3-12 relevant integer document
+IDs (three suffice when each represents a different institution), 4-9 focused retrieval words from those pages and six varied photographic searches
 (one or two words, several single object nouns). No URLs. """+json.dumps(payload)
     try:
         reply=generate(prompt,'topic814')
@@ -590,6 +610,10 @@ IDs, 4-9 focused retrieval words from those pages and six varied photographic se
     excluded=exclude_overlaps(reply.get('overlaps',[]),candidates,pool)
     ideas=[r for r in ideas if all(type(i) is int and i in included for i in r['ids'])]
     added=accept(ideas,pages,pool,previous,thin)
+    if not added:
+        empty=load(misses)
+        empty[supply_key]=run
+        atomic(misses,dict(list(empty.items())[-32:]))
     atomic(ROOT/'supply.json',dict(run=run,pages=len(pages),shared=len(common),proposed=len(ideas),admitted=len(added),excluded=excluded))
     return added
 

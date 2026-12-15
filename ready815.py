@@ -15,6 +15,8 @@ from resume82 import signature
 
 ROOT=Path('checkpoint/readiness815')
 RESERVED=[]
+# File checks only. These must never be persisted as approved.
+UNREVIEWED=[]
 DENIED=set()
 FLOOR={'topic814':11,'source_check':10,'excerpts':9,'metadata':6,'outline89':5,
        'prose89':3,'repair_prose':3,'repair_parts':3,'claim_audit':2,'block_review':1,'photo_plan':1}
@@ -54,6 +56,9 @@ def room():
     return slots
 
 def note(question,stage,**facts):
+    from hybrid816 import record
+    if stage!='HOLD' or facts:
+        record(question,{'DISCOVERED':'WAITING','VERIFIED':'EVIDENCE_READY','VISUAL':'PHOTO_PENDING'}.get(stage,stage),**facts)
     path=ROOT/budget.identity(question)/'state.json'
     prior=json.loads(path.read_text()) if path.exists() else {}
     event=dict(stage815=stage,key=budget.identity(question)[:12],run=os.getenv('GITHUB_RUN_ID','local'),**facts)
@@ -97,18 +102,29 @@ def reserve(item,evidence,generate=None):
     from photo_test import review_batch
     q=item['question']
     RESERVED.clear()
+    UNREVIEWED.clear()
     DENIED.clear()
     if not research.sufficient(evidence) or len({institution(e['url']) for e in evidence})<3 or not all(
             e['excerpt'] in item['live85'].get(e['url'],'') and research.allowed(e['url']) for e in evidence):
         return False
     sig=signature(evidence)
     note(q,'VERIFIED',count=len(evidence),signature=sig)
+    from hybrid816 import record
+    record(q,'PHOTO_PENDING',signature=sig)
     path=ROOT/budget.identity(q)/'visual.json'
     previous=json.loads(path.read_text()) if path.exists() else {}
     context=q+' | Verified supporting details: '+json.dumps([e['excerpt'] for e in evidence])[:5200]
     seen=set()
     batch=[]
     checks=0
+    def defer():
+        if (len(RESERVED)==2 and len(batch)>=3 and room()>=10
+                and len({query for query,*_ in batch})>=2):
+            UNREVIEWED.extend((query,page,digest) for query,page,data,digest in batch[:4])
+            batch.clear()
+            return True
+        return False
+
     def flush():
         nonlocal checks
         if not batch or room()<9:
@@ -165,10 +181,12 @@ def reserve(item,evidence,generate=None):
         photos.prechecked[m['url']]=data
         batch.append((query,page,data,digest))
         if len(batch)>=6:
+            if defer():
+                break
             flush()
-    if len(RESERVED)<3 and checks<2:
+    if len(RESERVED)<3 and checks<2 and not defer():
         flush()
-    if generate and len(RESERVED)<3 and room()>=11:
+    if not UNREVIEWED and generate and len(RESERVED)<3 and room()>=11:
         # One bounded second search tailored to the verified actions. Do not
         # spend this request unless both visual and writing reserves fit.
         from response_guard import InvalidResponse
@@ -191,13 +209,15 @@ def reserve(item,evidence,generate=None):
             if digest not in seen and digest not in DENIED and m['source'] not in seen:
                 seen.update((digest,m['source']))
                 batch.append((query,page,data,digest))
-        flush()
-    note(q,'VISUAL',passed=len(RESERVED),batches=checks,rejected=len(DENIED))
-    if len(RESERVED)<3 or room()<8:
+        if not defer():
+            flush()
+    note(q,'VISUAL',passed=len(RESERVED),deferred=len(UNREVIEWED),batches=checks,rejected=len(DENIED))
+    if (len(RESERVED)<3 and not UNREVIEWED) or room()<(10 if UNREVIEWED else 8):
         note(q,'HOLD',reason='photo supply' if len(RESERVED)<3 else 'writing reserve')
         RESERVED.clear()
+        UNREVIEWED.clear()
         return False
-    note(q,'READY',signature=sig,photos=len(RESERVED))
+    note(q,'READY',signature=sig,photos=len(RESERVED),pending_photos=len(UNREVIEWED))
     return True
 
 def final_batch(inputs,title):
@@ -225,7 +245,12 @@ def passages(pages,memo,common):
         if len({institution(pages[i][0]) for i in examples})<3 or frozenset(examples) in seen:
             continue
         seen.add(frozenset(examples))
-        groups[term]=examples
+        # A single prolific host cannot crowd other institutions out.
+        grouped={}
+        for i,text in examples.items():
+            grouped.setdefault(institution(pages[i][0]),[]).append((i,text))
+        packed=[entries[n] for n in range(3) for entries in grouped.values() if n<len(entries)]
+        groups[term]=dict(packed[:10])
         if len(groups)==12:
             break
     return groups

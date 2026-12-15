@@ -43,12 +43,14 @@ def orgs(rows):
     return {institution(x['url']) for x in rows}
 
 
-def remaining(q):
+def remaining(q, *, protect=False):
     state = budget.read()
     run = os.getenv('GITHUB_RUN_ID','local')+'/'+os.getenv('GITHUB_RUN_ATTEMPT','1')
     total,research = state.get('runs',{}).get(run,[0,0])
     used = state.get('manuscripts',{}).get(budget.identity(q),{}).get('total',0)
-    return research, max(0,min(12-research,22-total,32-used,min(400,int(os.getenv('GEMINI_DAILY_CAP') or '400'))-sum(state['stages'].values())))
+    headroom=min(22-total,32-used,min(400,int(os.getenv('GEMINI_DAILY_CAP') or '400'))-sum(state['stages'].values()))
+    # One photo screen + the existing eight-call writing/review floor.
+    return research,max(0,min(12-research,headroom-(9 if protect else 0)))
 
 
 # Exclude broad matches such as "time" in a page about planners. These are
@@ -99,9 +101,8 @@ def ranked(q,pages,accepted,skip):
         if task['question']==q:
             terms.update(task.get('terms85') or [])
             if task['guide'].startswith('auto'):
-                terms=set(task['terms85'])
-                anchors={w[:5] for w in terms}
-                thematic=re.compile(r'\b'+r'\s+'.join(re.escape(w.rstrip('s'))+'s?' for w in task['terms85'])+r'\b',re.I)
+                # A retrieval vocabulary is not an ordered phrase.
+                thematic={w.lower().rstrip('s') for w in task['terms85'] if len(w)>=4}
                 # On a page devoted to this subject, practical steps often omit
                 # the heading noun. Retain full context for both semantic checks.
             if task.get('guide') in FOCUS:
@@ -114,7 +115,10 @@ def ranked(q,pages,accepted,skip):
     pool = []
     previous=[' '.join(t.casefold().split()) for _,t in skip]
     for url,page in pages.items():
-        dedicated=thematic and len(thematic.findall(page))>=4 and thematic.search(page[:1400])
+        dedicated=False
+        if thematic:
+            hits=[w.rstrip('s') for w in re.findall('[a-z]{4,}',page[:1400].lower()) if w.rstrip('s') in thematic]
+            dedicated=len(hits)>=4 and len(set(hits))>=2 and any(w[:5] in anchors for w in hits)
         for t in metrics.passages(page):
             if not eligible(t) or NAV.search(t) or (url,t) in skip:
                 continue
@@ -270,7 +274,7 @@ def diversity_pool(pool,rows):
 def potential(q,pages):
     pages,keys,cached,rows,_,old,seen,pending=restore(q,pages)
     pool=ranked(q,pages,rows,seen|{(x['url'],x['excerpt']) for x in cached})
-    slots=remaining(q)[1]
+    slots=remaining(q,protect=os.getenv('GITHUB_ACTIONS')=='true')[1]
     waiting=[dict(url=u,excerpt=t) for u,t in pending.values()]
     untested=[dict(url=u,excerpt=t) for u,t in pool]
     audits=(len(waiting)+AUDIT_LIMIT-1)//AUDIT_LIMIT
@@ -304,7 +308,15 @@ def potential(q,pages):
     focus_terms={w[:5] for w in re.findall('[a-z]{5,}',q.lower()) if w not in
                  ('which','where','there','their','should','every','before','after','about','without','through','while','adults')}
     direct=metrics.distribution([x for x in useful if sum(bool(metrics.anchor_pattern(t).search(x['excerpt'].lower())) for t in focus_terms)>=2])
-    return dict(direct_orgs=sum(n>=2 for n in direct.values()),accessible_orgs=len({institution(u) for u in pages}),live_pages=len(pages),
+    import hybrid816 as hybrid
+    complete=r.sufficient(rows) and len(orgs(rows))>=3
+    interrupted=(old.get('events') or [{}])[-1].get('status')=='interrupted'
+    supply=[x for x in untested if metrics.practical(x["excerpt"])]
+    fresh=hybrid.fresh_supply(q,supply,len(rows),pending,interrupted)
+    feasible=feasible and (complete or fresh)
+    return dict(sufficient=complete,interrupted=interrupted,direct_candidates=sum(direct.values()),
+                supply_hashes=sorted({hybrid.fingerprint(x['excerpt']) for x in supply}),
+                direct_orgs=sum(n>=2 for n in direct.values()),accessible_orgs=len({institution(u) for u in pages}),live_pages=len(pages),
                 distinct_potential=len(possible),estimated_requests=estimate,
                 estimate_basis='prior_yield' if rate else 'minimum',screen_depth=sum(n>=2 for n in screen.values()),prior=prior,practical_orgs=len(orgs(useful)),
                 explainable=sum(len(x['excerpt'].split())>=15 for x in useful),
@@ -344,7 +356,7 @@ def collect(q,pages,generate,log,reserve=False):
     depth_audited=False
     pages,keys,cached,rows,path,old,seen,pending=restore(q,pages)
     restored=len(pending)
-    start,left = remaining(q)
+    start,left = remaining(q,protect=reserve)
     if os.getenv('GITHUB_ACTIONS')=='true':
         Path('output').mkdir(exist_ok=True)
     reused = len(rows)
