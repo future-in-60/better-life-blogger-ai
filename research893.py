@@ -143,13 +143,13 @@ def portfolio(candidates):
                usable=item.get('usable',0),estimate=counts.get('estimated_requests'),verified=counts['verified'])
         if not counts['possible']:
             continue
-        from ready815 import strength
+        from ready815 import strength,evidence_rank
         depth=strength(item,counts)
         score=(counts['verified']>=13 and counts['institutions']>=3,
                not counts.get('stalled',False),not counts.get('low_yield',False),
                counts.get('one_audit_possible',False),
                counts.get('screen_depth',3)>=3 or counts['institutions']>=3,
-               min(3,depth[0]),min(4,item.get('query_diversity',0)),
+               min(3,depth[0]),evidence_rank(counts),min(4,item.get('query_diversity',0)),
                min(15,counts['verified'])+2*min(3,counts['institutions']),
                min(3,counts['institutions']),min(3,item.get('usable',0)),
                min(15,counts['pending']+counts.get('reachable',counts['remaining'])),

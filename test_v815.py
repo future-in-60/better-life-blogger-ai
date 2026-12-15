@@ -123,3 +123,26 @@ class Protections(unittest.TestCase):
         lines=[f'Watercolor painting step {i} uses a different shade. Check the paper and allow the pigment to dry thoroughly before continuing.' for i in range(7)]
         self.assertFalse(topic814.gap_supply(dict(verified=8),['\n'.join(lines[:4])]*2,phrase))
         self.assertTrue(topic814.gap_supply(dict(verified=8),['\n'.join(lines)],phrase))
+
+class Efficiency8151(unittest.TestCase):
+    def test_no_credit_for_pending(self):
+        self.assertGreater(ready.evidence_rank(dict(verified=8,institutions=3)),
+                           ready.evidence_rank(dict(pending=40,institutions=0)))
+        self.assertLess(ready.evidence_rank(dict(prior=dict(audited=40,conversion=.1))),
+                        ready.evidence_rank(dict(direct_orgs=3)))
+
+    def test_interleaved_evidence_matches(self):
+        items=[('a',dict(source=str(i),title=t)) for i,t in enumerate(['sky','bird wings','bird'])]
+        items.append(('b',dict(source='3',title='nest')))
+        with patch('photos.metadata',side_effect=lambda m:m):
+            ranked=list(ready.photo_order(items,'bird',[dict(excerpt='wings')]*2))
+            self.assertEqual([p['source'] for _,p in ranked],['1','3','2','0'])
+            self.assertEqual(next(ready.photo_order(items,'bird',[],{'0'}))[1]['source'],'0')
+
+    def test_sentence_budget_and_inputs(self):
+        from sections811 import sentence_plan
+        original={'p0':dict(target_words=53,source_id=11,excerpt='source')}
+        slot=sentence_plan(original)['p0']
+        self.assertEqual(sum(slot['sentence_words']),53)
+        self.assertEqual(slot['source_id'],11)
+        self.assertNotIn('sentence_words',original['p0'])
