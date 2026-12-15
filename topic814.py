@@ -262,7 +262,7 @@ def sample(memo):
     used=set()
     urls=[]
     from queue87 import order,approvals
-    for category in order(approvals()):
+    for category in order(approvals(),os.getenv('NEW_CATEGORY') if os.getenv('STRICT_CATEGORY')=='true' else None):
         if ready[category]>=5:
             continue
         seeds=[url for task in tasks_from_catalogue() if task['category']==category
@@ -375,7 +375,7 @@ def expand(index,memo,pool,prior):
         picks[cat].append((len(orgs),term,urls))
     targets=[]
     selected={}
-    for cat in order(approvals()):
+    for cat in order(approvals(),os.getenv('NEW_CATEGORY') if os.getenv('STRICT_CATEGORY')=='true' else None):
         for _,term,urls in sorted(picks[cat],reverse=True)[:(3 if not targets else 1)]:
             unseen=untried(urls,tried.get(term))
             selected[term]=research.diverse(sorted(unseen,key=lambda u:(urls[u]==1,urls[u],u)))[:7]
@@ -571,7 +571,7 @@ def proposals(generate,memo,pool,prior,fresh_pages):
             buckets[page[1][0]].append(page)
     pages=(new+[group[i] for i in range(8) for group in buckets.values() if i<len(group)])[:175]
     from queue87 import order,approvals
-    supply=[c for c in order(approvals()) if c in thin]
+    supply=[c for c in order(approvals(),os.getenv('NEW_CATEGORY') if os.getenv('STRICT_CATEGORY')=='true' else None) if c in thin]
     common={w:[i for i,(_,info) in enumerate(pages) if w in info[2]] for w,v in by_term.items() if 3<=len(v)<=14 and len(w)>=5}
     common={w:common[w] for w in sorted(common,key=lambda w:(LEX.get(w)!=supply[0],w not in LEX,-len(by_term[w])))[:65]}
     common={w:ids for w,ids in common.items() if len({pages[i][1][0] for i in ids})>=3}

@@ -1,4 +1,5 @@
 """Use live content and Commons licensing signals before spending model calls."""
+import os
 import re
 import hashlib
 import json
@@ -84,6 +85,37 @@ def usable(candidates,limit=3):
     return list(verified.values())
 
 
+def bridge(item,pages,memo,log):
+    """Try at most six catalogue leads per trial before the three-host gate."""
+    from topic814 import words,load,INDEX
+    from research import fetch
+    from urllib.parse import urlsplit
+    known={institution(u) for u in pages}
+    terms={w[:5] for w in words(item['question']) if len(w)>=5}
+    terms.update(t[:5] for t in item.get('terms85',[]) if len(t)>=5)
+    leads=[]
+    for url,label in load(INDEX).items():
+        if not allowed(url) or institution(url) in known or url in item.get('urls',[]):
+            continue
+        tokens=words(label+' '+urlsplit(url).path.replace('-',' '))
+        matches=terms.intersection(w[:5] for w in tokens)
+        if len(matches)>=2:
+            leads.append((len(matches),url))
+    extra={}
+    used=memo.setdefault('_bridge817',set())
+    for _,url in sorted(leads,reverse=True):
+        if len(extra)>=3:
+            break
+        if url not in memo:
+            if len(used)>=6:
+                continue
+            used.add(url)
+            memo[url]=fetch(url,log)
+        if memo[url]:
+            extra[url]=memo[url]
+    return screen(item,{**pages,**extra})
+
+
 def shortlist(items,memo,category):
     reports=[] if not Path("output/preflight.json").exists() else json.loads(Path("output/preflight.json").read_text())
     qualified=[]
@@ -94,6 +126,8 @@ def shortlist(items,memo,category):
         counts={}
         pages=collect(dict(item,_pages=memo,_counts=counts,_downloaded=memo.setdefault('_downloaded',set())),{},log)
         pages,report=screen(item,pages)
+        if os.getenv('STRICT_CATEGORY')=='true' and report['hosts']==2 and report['potential']>=15:
+            pages,report=bridge(item,pages,memo,log)
         report.update(counts)
         report.update(guide=item['guide'],reachable=list(pages),pictures=0)
         reports.append(report)

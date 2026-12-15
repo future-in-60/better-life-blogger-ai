@@ -28,3 +28,18 @@ class Save(unittest.TestCase):
         self.assertEqual(productive_cap(6,11,9,3,0,3,[]),6)
         self.assertEqual(productive_cap(6,11,9,2,0,3,events),6)
         self.assertEqual(candidate_slots(8,3,1,(7,1)),1)
+
+    def test_bridge_needs_live_content(self):
+        import feasibility85 as f
+        urls=['https://www.cdc.gov/meal-planning','https://www.nih.gov/meal-planning',
+              'https://www.fda.gov/grocery-planning']
+        item=dict(question='How should grocery planning work?',urls=[])
+        pages={u:'old' for u in urls[:2]}
+        with patch('topic814.load',return_value=dict.fromkeys(urls,'Grocery planning')), \
+             patch('research.fetch',return_value=''),patch.object(f,'screen') as screen:
+            f.bridge(item,pages,{},[])
+            self.assertEqual(screen.call_args.args[1],pages)
+            with patch('research.fetch',return_value='new text') as fetch:
+                f.bridge(item,pages,{},[])
+                fetch.assert_called_once_with(urls[2],[])
+                self.assertEqual(screen.call_args.args[1][urls[2]],'new text')
