@@ -115,7 +115,7 @@ def shortlist(items,memo,category):
                     continue
                 candidates=checked+[c for c in candidates if c not in checked]
                 score=(min(item.get('query_matches',0),3),min(len(candidates),10),min(report['hosts'],5),report['potential'])
-                qualified.append((score,dict(item,live85=pages,candidates85=candidates,usable=len(checked))))
+                qualified.append((score,dict(item,live85=pages,candidates85=candidates,usable=len(checked),query_diversity=report['candidate_queries'])))
         atomic(Path('output/preflight.json'),reports)
         # Source and photo preflight cannot see previously exhausted evidence
         # pools. Let portfolio compare every viable task in this category.

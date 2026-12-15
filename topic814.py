@@ -246,7 +246,8 @@ def sample(memo):
     seen=load(ROOT/'sampled.json')
     used=set()
     urls=[]
-    for category in CATEGORIES:
+    from queue87 import order,approvals
+    for category in order(approvals()):
         if ready[category]>=5:
             continue
         seeds=[url for task in tasks_from_catalogue() if task['category']==category
@@ -258,7 +259,7 @@ def sample(memo):
             used.add(institution(url))
             seen[url]=seen.get(url,0)+1
             urls.append(url)
-            if len(urls)-start>=8:
+            if len(urls)-start>=(16 if start==0 else 6):
                 break
     with ThreadPoolExecutor(max_workers=4) as workers:
         memo.update(zip(urls,workers.map(research.fetch,urls)))
@@ -340,7 +341,7 @@ def expand(index,memo,pool,prior):
         picks[cat].append((len(orgs),term,urls))
     targets=[]
     for cat in order(approvals()):
-        for _,term,urls in sorted(picks[cat],reverse=True)[:1]:
+        for _,term,urls in sorted(picks[cat],reverse=True)[:(3 if not targets else 1)]:
             tried[term]=len(urls)
             targets.extend(research.diverse(sorted(urls,key=lambda u:(urls[u]==1,urls[u],u)))[:7])
     extra=[u for u in dict.fromkeys(targets) if u not in memo][:20]
@@ -517,6 +518,7 @@ def proposals(generate,memo,pool,prior,fresh_pages):
     common={w:common[w] for w in sorted(common,key=lambda w:(LEX.get(w)!=supply[0],w not in LEX,-len(by_term[w])))[:65]}
     common={w:ids for w,ids in common.items() if len({pages[i][1][0] for i in ids})>=3}
     from ready815 import passages
+    common=dict(sorted(common.items(),key=lambda pair:(LEX.get(pair[0])!=supply[0],LEX.get(pair[0])!='Hobbies',-len(pair[1]))))
     groups=passages(pages,memo,common)
     if not groups:
         return []
@@ -542,7 +544,10 @@ Look for three or more independent institutions with MULTIPLE usable details on 
 task. Select broader practical questions if individual aspects lack enough coverage.
 Avoid recycling core subjects from past questions, even for different audiences.
 Require several documents specifically about the question, at least three different institutions.
-Prefer concrete tasks with readily photographed subjects and ample distinct steps.
+Prefer hands-on tasks with visible materials and ample distinct steps. Require clearly
+photographable actions or objects, NOT internal states, diagnoses, emotions, or traits.
+Seek leisure skills and outdoor activities if coverage is sufficient. Give single object
+names and unambiguous action phrases for photo search. Do not suggest a generic scene.
 Avoid clinical advice, conceptual abstractions, broad labels and ALL prior reader intents.
 Choose topics narrower than a whole field but broad enough for 15 useful distinct claims.
 Do not infer facts. For each propose category, question, 4-12 relevant integer document

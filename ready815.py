@@ -66,7 +66,10 @@ def exhausted(q):
     path=ROOT/budget.identity(q)/'state.json'
     if not path.exists():
         return False
-    return len({e['run'] for e in json.loads(path.read_text())['events']
+    events=json.loads(path.read_text())['events']
+    if any(e['stage815']=='VISUAL' and not e['passed'] and e['batches']>=2 for e in events):
+        return True
+    return len({e['run'] for e in events
                 if e.get('reason')=='photo supply'})>=2
 
 def reserve(item,evidence,generate=None):
@@ -82,7 +85,7 @@ def reserve(item,evidence,generate=None):
     note(q,'VERIFIED',count=len(evidence),signature=sig)
     path=ROOT/budget.identity(q)/'visual.json'
     previous=json.loads(path.read_text()) if path.exists() else {}
-    context='Prewriting photo assessment. Reader question: '+q
+    context=q+' | Verified supporting details: '+json.dumps([e['excerpt'] for e in evidence])[:5200]
     seen=set()
     batch=[]
     checks=0
@@ -142,9 +145,9 @@ def reserve(item,evidence,generate=None):
             flush()
     if len(RESERVED)<3 and checks<2:
         flush()
-    if generate and 0<len(RESERVED)<3 and room()>=11:
+    if generate and len(RESERVED)<3 and room()>=11:
         # One bounded second search tailored to the verified actions. Do not
-        # spend this request when there was no initial visual match.
+        # spend this request unless both visual and writing reserves fit.
         from response_guard import InvalidResponse
         prompt=('Find eight alternative Commons photo queries for this question using visible objects or actions '
                 'explicitly described in the excerpts. Avoid prior terms, abstract topics and generic scenes. '
@@ -157,7 +160,8 @@ def reserve(item,evidence,generate=None):
         from feasibility85 import pictures,usable
         terms=list(dict.fromkeys(x['query'].lower() for x in alternatives if re.fullmatch('[A-Za-z -]{4,35}',x['query'])
                                  and x['query'].lower() not in item.get('photos85',[])))
-        for query,page in usable(pictures(terms),limit=6):
+        found=[(t,p) for t,p in pictures(terms) if photos.metadata(p)['source'] not in seen]
+        for query,page in usable(found,limit=6):
             m=photos.metadata(page)
             data=photos.prechecked[m['url']]
             digest=hashlib.sha256(data).hexdigest()
