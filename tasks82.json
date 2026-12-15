@@ -2303,5 +2303,122 @@
       "companionship",
       "discussion"
     ]
+  },
+  {
+    "guide": "familyplay",
+    "category": "Relationships",
+    "question": "How can parents use everyday play to build a connection with their toddler?",
+    "intent": "Follow the child’s lead, describe what they are doing and make interactions responsive without making developmental promises.",
+    "terms85": [
+      "play",
+      "parent",
+      "child",
+      "toddler",
+      "follow",
+      "lead",
+      "describe",
+      "attention",
+      "activity",
+      "together",
+      "toy",
+      "conversation",
+      "playing",
+      "imitate"
+    ],
+    "photos85": [
+      "toddler",
+      "playtime",
+      "toys",
+      "parents",
+      "playground",
+      "building blocks"
+    ]
+  },
+  {
+    "guide": "mealprep",
+    "category": "Lifestyle",
+    "question": "How do you plan and prepare meals ahead for a busy week while keeping leftovers safe?",
+    "intent": "Organize a menu, batch preparation and storage. Preserve local food safety conditions and never generalize storage limits.",
+    "terms85": [
+      "meal",
+      "prep",
+      "preparation",
+      "cooking",
+      "cook",
+      "batch",
+      "leftover",
+      "storage",
+      "freeze",
+      "thaw",
+      "menu",
+      "food",
+      "time",
+      "plan",
+      "fridge"
+    ],
+    "photos85": [
+      "meal prep",
+      "cooking",
+      "kitchen",
+      "vegetables",
+      "refrigerator",
+      "food containers"
+    ]
+  },
+  {
+    "guide": "negotiation",
+    "category": "Personal Growth",
+    "question": "How can you evaluate a job offer and prepare for a salary negotiation?",
+    "intent": "Compare total compensation, research ranges, discuss priorities and document the agreement. Do not predict outcomes or offer legal advice.",
+    "terms85": [
+      "offer",
+      "salary",
+      "negotiate",
+      "compensation",
+      "benefits",
+      "employer",
+      "position",
+      "negotiation",
+      "package",
+      "job",
+      "accept",
+      "counter"
+    ],
+    "photos85": [
+      "business meeting",
+      "office",
+      "discussion",
+      "calculator",
+      "job interview",
+      "contract"
+    ]
+  },
+  {
+    "guide": "tomato",
+    "category": "Hobbies",
+    "question": "How can you grow tomatoes in containers on a sunny patio?",
+    "intent": "Select container varieties, planting mix, drainage and supports. Match instructions to the plant type and climate.",
+    "terms85": [
+      "tomato",
+      "pot",
+      "container",
+      "plant",
+      "water",
+      "soil",
+      "drainage",
+      "patio",
+      "variety",
+      "indeterminate",
+      "determinate",
+      "support"
+    ],
+    "photos85": [
+      "tomato",
+      "tomatoes",
+      "tomato plant",
+      "vegetable garden",
+      "watering can",
+      "cherry tomatoes"
+    ]
   }
 ]
