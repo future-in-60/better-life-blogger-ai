@@ -122,3 +122,15 @@ class Hybrid(unittest.TestCase):
         pages=['https://first.edu/info','https://new.edu/info']
         self.assertEqual(topic814.untried(pages,seen),pages[1:])
         self.assertEqual(topic814.untried(pages,len(pages)),pages)
+
+    def test_pending_screen_reaches_live_checks_before_category_cut(self):
+        from budget82 import atomic, identity
+        q='A temporarily interrupted question'
+        pending=dict(task=dict(question=q),state='TEMPORARY',checks=9,verified=0)
+        other=[dict(task=dict(question=str(n)),state='DISCOVERED') for n in range(4)]
+        path=targeted884.ROOT/identity(q)/'current.json'
+        for name in ('foreign',q):
+            atomic(path,dict(question=name,pending={str(i):['url','text'] for i in range(21)}))
+            chosen=sorted(other+[pending],key=topic814.intake_order)[:4]
+            self.assertEqual(pending in chosen,name==q)
+        self.assertEqual(pending['verified'],0)

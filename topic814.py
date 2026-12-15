@@ -393,6 +393,21 @@ def expand(index,memo,pool,prior):
     atomic(ROOT/'expanded.json',tried)
     return {u for u in targets if memo.get(u)}
 
+def intake_order(row):
+    # A saved audit queue must reach live source validation before the
+    # category cut. Never count its entries as verified evidence.
+    from targeted884 import ROOT as research_root
+    question=row['task']['question']
+    pending=False
+    if row['state']=='TEMPORARY':
+        root=research_root/identity(question)
+        path=root/'revalidation.json'
+        saved=load(path if path.exists() else root/'current.json')
+        pending=saved.get('question')==question and bool(saved.get('pending'))
+    return (not pending,row.get('checks',0)>0 and not row.get('verified'),
+            row.get('origin')!='live',row.get('checks',0))
+
+
 def prepare(prior,memo=None,generate=None):
     known={u for urls in json.loads(Path(__file__).with_name('guides82.json').read_text()).values() for u in urls}
     index=load(INDEX)
@@ -430,7 +445,7 @@ def prepare(prior,memo=None,generate=None):
     result=[]
     for cat in CATEGORIES:
         rows=[r for r in pool.values() if r['task']['category']==cat and r['state'] not in TERMINAL]
-        rows.sort(key=lambda r:(r.get('checks',0)>0 and not r.get('verified'),r.get('origin')!='live',r.get('checks',0)))
+        rows.sort(key=intake_order)
         result.extend(r['task'] for r in rows[:4])
     return result
 

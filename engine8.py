@@ -184,7 +184,9 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             if not ready:
                 from queue87 import enqueue
                 enqueue(dict(question=q,stage='research'),os.getenv('GITHUB_RUN_ID','local'),'insufficient evidence' if not verified else 'prewriting photo or budget HOLD')
-        attempts.append({'prior_yield':item.get('research893',{}).get('prior'),'intent':item.get('intent'),'query_matches':item.get('query_matches',0),'guide':item.get('guide'),'question':q,'category' :item.get('category'),'reachable_institutions':len({old.institution(u) for u in pages}),'approved_excerpts':len(evidence),'sufficient':ready,'preflight':bool(strict and item.get('candidates85')),'pictures':len(item.get('candidates85',[])),'usable':item.get('usable',0),'details':log})
+        attempts.append({'estimate':item.get('research893',{}).get('estimated_requests'),
+                         'estimate_basis':item.get('research893',{}).get('estimate_basis'),
+                         'prior_yield':item.get('research893',{}).get('prior'),'intent':item.get('intent'),'query_matches':item.get('query_matches',0),'guide':item.get('guide'),'question':q,'category' :item.get('category'),'reachable_institutions':len({old.institution(u) for u in pages}),'approved_excerpts':len(evidence),'sufficient':ready,'preflight':bool(strict and item.get('candidates85')),'pictures':len(item.get('candidates85',[])),'usable':item.get('usable',0),'details':log})
         if strict and not ready and verified:
             attempts[-1]['reason']='prewriting photo or budget HOLD'
         data[q]={'urls':list(pages),'retry_after':0 if ready or not record_cooldown else now+21600}

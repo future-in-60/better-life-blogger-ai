@@ -22,6 +22,8 @@ summary = dict(
     viability=[(r['guide'],r['coverage'],r['pictures']) for r in read('preflight',[])],
     candidates=[(a.get('guide'),a.get('reachable_institutions'),a.get('approved_excerpts')) for a in attempts],
     checked_coverage=[dict(guide=a.get("guide"),prior=a.get("prior_yield"),reused=d.get("reused"),
+                           estimate=a.get("estimate"),basis=a.get("estimate_basis"),
+                           restored_pending=d.get("restored_pending"),
                            pending=d.get("pending_count"),verified=d["verified"],institutions=d.get("institutions"),
                            words=d.get("words"),distribution=d.get("distribution"),calls=d.get("calls"))
                  for a in attempts for d in a.get("details",[]) if "verified" in d and "distribution" in d],
