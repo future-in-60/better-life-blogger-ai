@@ -150,7 +150,7 @@ def portfolio(candidates):
                min(4,counts.get('slots',12)),bool(counts['pending']),
                int(counts.get('practical_orgs',0)>=3),
                not bool(re.search(r'\b(anxiety|dementia|grief|bereavement|death|mental health|illness|bullying)\b',item['question'],re.I)),
-               min(4,counts['potential_orgs']),-item.get('rotation',0),
+               min(3,counts.get('direct_orgs',0)),min(4,counts['potential_orgs']),-item.get('rotation',0),
                -counts.get('estimated_requests',2),
                min(18,counts.get('explainable',0)),
                sum(min(5,n) for n in counts.get('untested_by_org',{}).values()),

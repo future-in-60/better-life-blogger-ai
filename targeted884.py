@@ -290,7 +290,10 @@ def potential(q,pages):
     # Historical yield is a scheduling estimate only, never an approval gate.
     rate=prior['per_response']
     estimate=max(minimum,math.ceil(max(0,15-len(rows))/rate)) if rate else minimum
-    return dict(accessible_orgs=len({institution(u) for u in pages}),live_pages=len(pages),
+    focus_terms={w[:5] for w in re.findall('[a-z]{5,}',q.lower()) if w not in
+                 ('which','where','there','their','should','every','before','after','about','without','through','while','adults')}
+    direct=metrics.distribution([x for x in useful if sum(bool(metrics.anchor_pattern(t).search(x['excerpt'].lower())) for t in focus_terms)>=2])
+    return dict(direct_orgs=sum(n>=2 for n in direct.values()),accessible_orgs=len({institution(u) for u in pages}),live_pages=len(pages),
                 distinct_potential=len(possible),estimated_requests=estimate,
                 estimate_basis='prior_yield' if rate else 'minimum',screen_depth=sum(n>=2 for n in screen.values()),prior=prior,practical_orgs=len(orgs(useful)),
                 explainable=sum(len(x['excerpt'].split())>=15 for x in useful),

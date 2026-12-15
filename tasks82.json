@@ -352,23 +352,26 @@
     "question": "How can adults make new friends and turn casual acquaintances into closer friendships?",
     "intent": "Find recurring ways to meet people, start a conversation and follow up without pressure.",
     "terms85": [
-      "friend",
-      "friendship",
       "friends",
-      "conversation",
-      "social",
-      "connection",
+      "friendship",
+      "making",
       "meet",
-      "relationships",
-      "loneliness"
+      "people",
+      "activities",
+      "invite",
+      "interest",
+      "time",
+      "connect",
+      "relationship",
+      "contact"
     ],
     "photos85": [
-      "friends talking",
-      "friends walking",
+      "friends",
+      "friendship",
       "conversation",
       "group hiking",
-      "book club",
-      "people talking"
+      "walking together",
+      "volunteering"
     ]
   },
   {
@@ -2528,6 +2531,115 @@
       "strawberry garden",
       "strawberry field",
       "berries"
+    ]
+  },
+  {
+    "guide": "careerfair",
+    "category": "Personal Growth",
+    "question": "How do you prepare for a career fair, talk with recruiters and follow up afterward?",
+    "intent": "Research the employer list, prepare an introduction, ask relevant questions and keep track of conversations.",
+    "terms85": [
+      "fair",
+      "employer",
+      "recruit",
+      "booth",
+      "introduction",
+      "career",
+      "resume",
+      "follow",
+      "network",
+      "event",
+      "conversation"
+    ],
+    "photos85": [
+      "job fair",
+      "career fair",
+      "conference",
+      "networking",
+      "exhibition",
+      "job interview"
+    ]
+  },
+  {
+    "guide": "gratitude",
+    "category": "Personal Growth",
+    "question": "How can you start a gratitude journal and make entries more specific and meaningful?",
+    "intent": "Choose a manageable approach and reflect on specific people and experiences. Avoid mental health promises.",
+    "terms85": [
+      "gratitude",
+      "grateful",
+      "journal",
+      "writing",
+      "list",
+      "appreciate",
+      "thankful",
+      "entry",
+      "reflection",
+      "record"
+    ],
+    "photos85": [
+      "journal",
+      "diary",
+      "notebook",
+      "handwriting",
+      "pen",
+      "writing"
+    ]
+  },
+  {
+    "guide": "ironfoods",
+    "category": "Lifestyle",
+    "question": "Which foods provide iron and how can you pair plant sources with vitamin C at meals?",
+    "intent": "Distinguish heme and nonheme sources and use specific food pairings only when supported. Avoid supplement or treatment advice.",
+    "terms85": [
+      "iron",
+      "absorption",
+      "heme",
+      "nonheme",
+      "non-haem",
+      "vitamin",
+      "plant",
+      "beans",
+      "lentils",
+      "fortified",
+      "meat",
+      "absorb"
+    ],
+    "photos85": [
+      "lentils",
+      "beans",
+      "spinach",
+      "orange",
+      "broccoli",
+      "peppers"
+    ]
+  },
+  {
+    "guide": "grill",
+    "category": "Hobbies",
+    "question": "How do you set up a backyard barbecue and grill food safely from preparation to serving?",
+    "intent": "Separate raw and cooked items, control heat and check doneness with a thermometer. Tie any temperature to the correct food and jurisdiction.",
+    "terms85": [
+      "grill",
+      "barbecue",
+      "bbq",
+      "meat",
+      "raw",
+      "cook",
+      "poultry",
+      "temperature",
+      "thermometer",
+      "marinade",
+      "food",
+      "safe"
+    ],
+    "photos85": [
+      "barbecue",
+      "grilling",
+      "barbecue grill",
+      "grilled chicken",
+      "grilled vegetables",
+      "grill"
     ]
   }
 ]
