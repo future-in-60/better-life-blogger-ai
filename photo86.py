@@ -19,6 +19,13 @@ def finish(draft,selection,originals,excluded,folder):
                'mother comforting','father comforting','hugging child','toddler crying',
                'crying children','parent hugging','crying boy','crying girl','mother toddler',
                'father toddler','child upset','mother hugging','father hugging']+extra
+    if 'tantrum' in title.lower() and len(originals)==2:
+        extra=['crying','toddler','toddler mother','toddler father','child tears','child hug',
+               'parent child','mother child','mother daughter','father daughter','father son',
+               'child hugging','mother son','toddler playing','child comfort','child upset']+extra
+    if 'breathing' in title.lower():
+        extra=['meditation','breathing exercises','meditating','mindfulness','yoga meditation',
+               'deep breathing','pranayama','meditation posture','relaxation','breathing']+extra
     previous=folder/'photos'
     if (previous/'records.json').exists():
         saved=json.loads((previous/'records.json').read_text())
