@@ -143,3 +143,14 @@ class Meaning(unittest.TestCase):
             with self.assertRaises(ServicePaused):
                 support_result(prompt,raw)
         self.assertEqual(support_result(prompt,'{"b17_s6":"entailed"}')['excerpts'],['b17_s6'])
+
+    def test_extend_only_omitted(self):
+        import grounded89 as g
+        plan=[dict(heading='Heading',sources=list(range(i,14,4))) for i in range(4)]
+        prompt=g.OUTLINE+json.dumps(dict(question='q',sources=[dict(id=i) for i in range(15)],
+                 previous=plan,omitted=[14],extend=True,plan_points=True))
+        self.assertEqual(set(g.outline_schema(prompt)['required']),{'point_14','source_14'})
+        for target,n in [('omit',14),('third',15)]:
+            result=g.outline_result(prompt,json.dumps(dict(point_14='New condition',source_14=target)))
+            self.assertEqual(sum(len(x['sources']) for x in result['sections']),n)
+            self.assertEqual(result['sections'][0],plan[0])

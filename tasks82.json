@@ -2420,5 +2420,114 @@
       "watering can",
       "cherry tomatoes"
     ]
+  },
+  {
+    "guide": "calcium",
+    "category": "Lifestyle",
+    "question": "Which foods provide calcium and how can you include them if you avoid dairy?",
+    "intent": "Compare dairy, fortified alternatives, vegetables and other foods. Separate label guidance from individual medical advice.",
+    "terms85": [
+      "calcium",
+      "dairy",
+      "fortified",
+      "milk",
+      "yogurt",
+      "cheese",
+      "tofu",
+      "plant",
+      "food",
+      "greens",
+      "alternative",
+      "absorption"
+    ],
+    "photos85": [
+      "milk",
+      "yogurt",
+      "tofu",
+      "cheese",
+      "broccoli",
+      "almonds"
+    ]
+  },
+  {
+    "guide": "parentpraise",
+    "category": "Relationships",
+    "question": "How can parents use specific praise and positive attention when a young child is learning a new behavior?",
+    "intent": "Identify the behavior, acknowledge effort and distinguish attention from material rewards. No guarantees.",
+    "terms85": [
+      "praise",
+      "reward",
+      "behavior",
+      "behaviour",
+      "child",
+      "parent",
+      "positive",
+      "attention",
+      "effort",
+      "specific",
+      "encourage"
+    ],
+    "photos85": [
+      "parent",
+      "toddler",
+      "family",
+      "children",
+      "playground",
+      "high five"
+    ]
+  },
+  {
+    "guide": "negfeedback",
+    "category": "Personal Growth",
+    "question": "How can you give constructive feedback at work without making it personal?",
+    "intent": "Choose a time and setting, describe observed actions and invite dialogue and follow up.",
+    "terms85": [
+      "feedback",
+      "constructive",
+      "specific",
+      "behavior",
+      "conversation",
+      "listen",
+      "criticism",
+      "employee",
+      "performance",
+      "give",
+      "receive"
+    ],
+    "photos85": [
+      "meeting",
+      "conversation",
+      "discussion",
+      "workshop",
+      "office",
+      "teamwork"
+    ]
+  },
+  {
+    "guide": "strawberries",
+    "category": "Hobbies",
+    "question": "How do you choose strawberry plants and care for them through the first growing season?",
+    "intent": "Match June-bearing and day-neutral varieties to planting, runners, flowers, watering and harvest recommendations without generalizing regional calendars.",
+    "terms85": [
+      "strawberr",
+      "fruit",
+      "plant",
+      "berry",
+      "berries",
+      "runner",
+      "flower",
+      "harvest",
+      "day-neutral",
+      "june",
+      "soil"
+    ],
+    "photos85": [
+      "strawberries",
+      "strawberry plant",
+      "strawberry flower",
+      "strawberry garden",
+      "strawberry field",
+      "berries"
+    ]
   }
 ]
