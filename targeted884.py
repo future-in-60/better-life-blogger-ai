@@ -325,6 +325,15 @@ def depth_budget(q,*,outlined=False):
     return min(22-state.get('runs',{}).get(run,[0])[0],32-used,daily-sum(state['stages'].values()))>=reserve
 
 
+def candidate_cap(initial,available,verified,institutions,pending):
+    # A pending screen earns one audit, never an unlimited new search.
+    if institutions>=2 and verified>=12:
+        return available
+    if verified+pending>=15 and pending:
+        return min(available,initial+1)
+    return initial
+
+
 def collect(q,pages,generate,log,reserve=False):
     depth_audited=False
     pages,keys,cached,rows,path,old,seen,pending=restore(q,pages)
@@ -333,7 +342,7 @@ def collect(q,pages,generate,log,reserve=False):
     if os.getenv('GITHUB_ACTIONS')=='true':
         Path('output').mkdir(exist_ok=True)
     reused = len(rows)
-    cap = min(left,6 if reused or pending else 4)
+    initial = cap = min(left,6 if reused or pending else 4)
     events=[]
     requests = 0
     run = os.getenv('GITHUB_RUN_ID','local')+'-'+os.getenv('GITHUB_RUN_ATTEMPT','1')
@@ -381,8 +390,7 @@ def collect(q,pages,generate,log,reserve=False):
                 elif not pending or not needs_depth(rows):
                     break
                 depth_audited=True
-            if len(rows)>=5 and len(orgs(rows))>=2:
-                cap=left
+            cap=candidate_cap(initial,left,len(rows),len(orgs(rows)),len(pending))
             slots = min(cap-max(requests,remaining(q)[0]-start),remaining(q)[1])
             if slots<1:
                 break

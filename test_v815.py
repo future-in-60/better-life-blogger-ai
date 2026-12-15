@@ -95,3 +95,10 @@ class Protections(unittest.TestCase):
         with patch.dict('os.environ',{'CHECKPOINT_RUN':''}):
             self.assertRaises(TimeoutError,simulate)
             self.assertEqual(ready.minimum('visual'),0)
+
+    def test_sparse_candidate_cannot_take_entire_run(self):
+        from targeted884 import candidate_cap
+        self.assertEqual(candidate_cap(4,11,8,3,0),4)
+        self.assertEqual(candidate_cap(4,11,8,3,7),5)
+        self.assertEqual(candidate_cap(4,11,13,3,0),11)
+        self.assertEqual(candidate_cap(2,2,9,2,9),2)
