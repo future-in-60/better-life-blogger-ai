@@ -56,3 +56,25 @@ class Preflight(unittest.TestCase):
                 with patch.dict('os.environ',GITHUB_RUN_ID=run):
                     ready.note('question','HOLD',reason='photo supply')
                     self.assertEqual(ready.exhausted('question'),run=='two')
+
+    def test_oversize_isolated_repair(self):
+        import json
+        evidence=[]
+        claims=[]
+        body=''
+        for i in range(16):
+            text=' '.join(['detail'+chr(65+i)]*(90 if i<12 else 50))
+            e=dict(url=f'https://a{i}.edu/reference',excerpt=text)
+            evidence.append(e)
+            claims.append(dict(e,block=i,claim=text))
+            body+=f'<p>{text} <a href="{e["url"]}">reference</a></p>'
+        def shorten(prompt,stage):
+            slots=json.loads(prompt[prompt.index('{"slots":'):])['slots']
+            return {k:' '.join(v['original'].split()[:44]) for k,v in slots.items()}
+        with patch.object(ready,'room',return_value=7),patch('budget82.revision'):
+            original=dict(body=body,evidence_log=claims)
+            updated=ready.tighten(shorten,original,evidence)
+            self.assertEqual(updated['evidence_log'][-1],claims[-1])
+            self.assertEqual(updated['body'].count('href='),16)
+            self.assertEqual(original['body'],body)
+            self.assertNotEqual(body,updated['body'])

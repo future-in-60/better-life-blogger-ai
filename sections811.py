@@ -72,6 +72,7 @@ def compose(generate,root,fields,plan,question,title,rules):
             i=min(range(len(chunks)-1),key=lambda j:len(chunks[j])+len(chunks[j+1]))
             chunks[i:i+2]=[chunks[i]+chunks[i+1]]
         atomic(strategy,chunks)
+        atomic(root/'adaptive815.json',True)
     if os.getenv('GITHUB_ACTIONS')=='true':
         from repair887 import preflight
         from budget82 import _article,identity
@@ -86,6 +87,14 @@ def compose(generate,root,fields,plan,question,title,rules):
             require(fields[key]['source_id']==source,'Outline drift')
             group[key]=fields[key]
             position+=1
+        # Feedback from completed chunks only. Keep the original slot plan
+        # immutable so already saved chunks still have stable fingerprints.
+        if written and (root/'adaptive815.json').exists():
+            from writing811 import words as count_words
+            over=sum(count_words(text)-fields[k]['target_words'] for k,text in written.items() if k!='example')
+            if over>60:
+                remaining=sum(len(c) for c in chunks[n:])
+                group={k:dict(row,target_words=max(32,row['target_words']-min(15,over//remaining))) for k,row in group.items()}
         target=sum(row['target_words'] for row in group.values())
         if n==len(chunks)-1 and 'example' in fields:
             group['example']=fields['example']

@@ -578,6 +578,8 @@ def accept(ideas,pages,pool,previous,thin):
     for idea in ideas[:8]:
         q=idea.get('question','')
         cat=idea.get('category')
+        if isinstance(q,str) and re.search(r'\b(job seekers?|resumes?|cover letters?|career|studying|exams?)\b',q,re.I):
+            cat='Personal Growth'
         if cat not in thin or active[cat]>=15 or not isinstance(q,str) or not re.fullmatch("[A-Za-z][A-Za-z ,'-]{25,130}[?]",q) or related(q,previous):
             continue
         ids=idea.get('ids',[])

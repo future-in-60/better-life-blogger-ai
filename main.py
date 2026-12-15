@@ -419,6 +419,13 @@ def main():
             from integrity87 import protect
             if not revision:
                 resume82.record(brief,'review',verified,result,rules=rules)
+            if (not revision and quality['words']>1200 and len(issues)==1
+                    and issues[0].startswith('Article above 1200 words') and result.get('bound89')):
+                from ready815 import tighten
+                result=tighten(generate,result,verified)
+                resume82.record(brief,'review',verified,result,rules=rules)
+                save('write.json',result)
+                continue
             if (not revision and quality['words']<800 and len(issues)==1
                     and issues[0].startswith('Article below 800 words')):
                 from supplement86 import supplement
