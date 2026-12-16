@@ -100,6 +100,8 @@ if __name__=='__main__':
             q=json.loads(Path('output/hold84.json').read_text()).get('question')
             if q: note(q,'HOLD')
         summary()
+        from supply819 import emit
+        emit()
         for name in ('usage','research-yield','batches'):
             path=Path('output')/(name+'.jsonl')
             if path.exists():

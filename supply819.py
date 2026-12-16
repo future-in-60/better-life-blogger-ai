@@ -35,3 +35,53 @@ def record(group, stage, attempts, accepted, duplicates=()):
         data[org]=dict(total)
     atomic(FILE,data)
     print('::notice::'+json.dumps(dict(supply819=stats,stage=stage)))
+
+
+def emit():
+    rows=history()
+    if rows:
+        print('::notice::'+json.dumps(dict(publisher_totals={
+            org:[r.get(k,0) for k in ('screened','selected','audited','new','duplicates')]+[round(r['request_share'],3)]
+            for org,r in sorted(rows.items(),key=lambda pair:-pair[1].get('new',0))[:30]})))
+
+
+def shared_pages(memo,prior):
+    """Look for an uncovered hands-on task in university extension guides.
+    Probe seed URLs once. Only live independent passages can produce a question.
+    """
+    from evidence818 import cluster
+    from topic814 import related,load,INDEX
+    import research
+    from concurrent.futures import ThreadPoolExecutor
+    from urllib.parse import urlsplit
+    import re
+    path=FILE.with_name('extension819.json')
+    tried=load(path)
+    # Common extension guide slugs are discovery hints only.
+    for crop in ('garlic','onions','carrots','cucumbers','potatoes','peppers','peas','broccoli'):
+        subject='growing '+crop+' in a home garden'
+        if crop in tried or any(re.search(r'\b'+crop.rstrip('s')+r's?\b',str(row.get('question') or row.get('title') or ''),re.I) for row in prior):
+            continue
+        urls=[u for u in load(INDEX) if research.allowed(u) and crop in urlsplit(u).path.lower()]
+        urls.extend(['https://extension.umn.edu/vegetables/growing-'+crop,
+                     'https://extension.usu.edu/yardandgarden/research/'+crop+'-in-the-garden',
+                     'https://extension.umd.edu/resource/growing-'+crop+'-home-garden/',
+                     'https://extension.psu.edu/growing-'+crop,
+                     'https://hort.extension.wisc.edu/articles/'+crop+'/',
+                     'https://content.ces.ncsu.edu/growing-'+crop+'-in-the-home-garden'])
+        urls=research.diverse(urls)[:10]
+        missing=[u for u in urls if u not in memo]
+        with ThreadPoolExecutor(max_workers=3) as workers:
+            memo.update(zip(missing,workers.map(research.fetch,missing)))
+        row=dict(category='Hobbies',terms=[crop.rstrip('s'),'soil','plant','harvest','water','garden','grow','seed','mulch'],
+                 photos=[crop,crop+' plant',crop+' harvest','vegetable garden','garden soil'],action='grow and harvest '+crop+' in a home garden')
+        # Do not pull in pages about different crops simply because they mention soil.
+        pages={u:p for u,p in memo.items() if isinstance(p,str) and research.allowed(u)
+               and len(re.findall(r'\b'+crop.rstrip('s')+r's?\b',p,re.I))>=5}
+        report,task=cluster(subject,row,pages)
+        tried[crop]=dict(checked=urls,accessible=[u for u in urls if memo[u]],potential=report['potential_by_org'])
+        atomic(path,tried)
+        if task and not related(task['question'],prior):
+            return [task]
+        break
+    return []

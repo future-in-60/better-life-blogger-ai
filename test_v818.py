@@ -156,6 +156,7 @@ class Research(unittest.TestCase):
         self.enterContext(patch('topic814.sample'))
         self.enterContext(patch('topic814.prepare',return_value=[]))
         self.enterContext(patch('evidence818.supply',return_value=[]))
+        self.enterContext(patch('supply819.shared_pages',return_value=[]))
         self.enterContext(patch('ready815.reserve',side_effect=AssertionError('Visual review started')))
         self.enterContext(patch('queue87.enqueue',side_effect=AssertionError('Manuscript queue changed')))
         self.enterContext(patch('evidence818.claim',side_effect=AssertionError('Draft claimed')))

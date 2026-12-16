@@ -120,6 +120,9 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                     print('::notice::'+json.dumps(dict(research_inventory=inventory)))
                     return
                 leads=supply(thin,memo,unavailable+intake,inventory_run=stock_only) if thin else []
+                if stock_only and 'Hobbies' in thin and not any(t['category']=='Hobbies' for t in leads):
+                    from supply819 import shared_pages
+                    leads.extend(shared_pages(memo,unavailable+intake))
                 for i,category in enumerate(categories):
                     if any(t['category']==category for t in leads):
                         available.extend(dict(item,rotation=i) for item in shortlist(leads,memo,category))
