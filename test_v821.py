@@ -301,3 +301,23 @@ class Integration(unittest.TestCase):
         self.assertFalse(interrupted810.eligible(dict(state,sources='changed'),detail,pinned=True))
         b.atomic(queue87.ROOT/'legacy-recheck821'/key,dict(run='789'))
         self.assertFalse(interrupted810.eligible(state,detail,pinned=True))
+
+    def test_pinned_writer_can_correct_new_slots_within_recovery_budget(self):
+        from sections811 import fix_quantity
+        q,rows=self.lease()
+        b.bind(q,recovery=True)
+        fields={'p1':dict(excerpt='Check soil moisture.'),'p2':dict(excerpt='Remove weeds.')}
+        part={'p1':'Check every 15 minutes.','p2':'Remove weeds.'}
+        correct=Mock(return_value={'p1':'Check soil moisture.'})
+        with patch.dict(os.environ,WRITING_RUN='123'):
+            fixed=fix_quantity(part,fields,q,1,correct,Path('.'),'first')
+            self.assertEqual(fixed,dict(p1='Check soil moisture.',p2='Remove weeds.'))
+            self.assertEqual(b.read()['manuscripts'][b.identity(q)]['rounds'],['quantity-first'])
+            with self.assertRaises(ServicePaused):
+                fix_quantity(part,fields,q,1,Mock(return_value={'p1':'Check every 30 minutes.'}),Path('.'),'first')
+            state=b.read()
+            state['manuscripts'][b.identity(q)]['recovery']=6
+            b.save(state)
+            with self.assertRaisesRegex(ServicePaused,'Recovery budget'):
+                fix_quantity(part,fields,q,1,correct,Path('.'),'next')
+            correct.assert_called_once()

@@ -31,17 +31,21 @@ def groups(plan):
 
 
 def fix_quantity(part,group,question,remaining,generate,root,key):
-    """One bounded correction of rejected slots on fresh drafts only."""
+    """Correct only newly generated slots in fresh or pinned pre-draft writing."""
     from budget82 import _article,identity,revision
     from repair887 import preflight
     bad={k:group[k] for k,v in part.items() if k!='example' and isinstance(v,str)
          and unsupported_count(v,group[k]['excerpt'])}
-    if not bad or _article.get()!=(identity(question),False):
+    bound=_article.get()
+    recovery=bool(os.getenv('WRITING_RUN')) and bound==(identity(question),True)
+    if not bad or (not recovery and bound!=(identity(question),False)):
         return part
     path=root/f'rejected-quantity-{key}.json'
     if not path.exists():
         atomic(path,dict(part=part,digest=fingerprint([key,part]),slots=list(bad)))
-    preflight(question,dict(correction=1,sections=remaining,claims=1,editor=1,photos=3),fresh=True)
+    if recovery:
+        print('::notice::'+json.dumps(dict(scope_repair=list(bad),remaining_sections=remaining)))
+    preflight(question,dict(correction=1,sections=remaining,claims=1,editor=1,photos=3),fresh=not recovery)
     revision('quantity-'+key)
     prompt=PREFIX+"""Replace only the supplied paragraphs containing unsupported quantities or changes of scope. Remove unsupported statements.
 Use only each slot's own excerpt. No invented quantities, measurements, statistics, time
