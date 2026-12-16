@@ -120,6 +120,9 @@ def ranked(q,pages,accepted,skip,*,whole=False):
     for url,page in pages.items():
         dedicated=False
         if thematic:
+            from supply819 import topical
+            if whole and not topical(page,anchors,thematic):
+                continue
             hits=[w.rstrip('s') for w in re.findall('[a-z]{4,}',page[:1400].lower()) if w.rstrip('s') in thematic]
             dedicated=len(hits)>=4 and len(set(hits))>=2 and any(w[:5] in anchors for w in hits)
         for t in (evidence818.passages(page) if whole else metrics.passages(page)):

@@ -32,3 +32,16 @@ class Supply(unittest.TestCase):
         with patch.dict(os.environ,RESEARCH_STOCK='true'),patch.object(t,'atomic'),patch.object(t,'load',side_effect=[pool,{url:'procrastination'}]),patch.object(research,'cache_load',return_value={url:dict(status='failed',time=time.time())}),patch.object(research,'fetch') as fetch:
             self.assertEqual(t.resumable({},[],{q}),[])
             fetch.assert_not_called()
+
+    def test_generic_instructions(self):
+        self.assertFalse(s.topical('Set tasks. Complete tasks. Review tasks.',{'tasks','roomm'},{'roommates','chores'}))
+        self.assertTrue(s.topical('Roommates can discuss chores.',{'chore','roomm'},{'roommates','chores'}))
+
+    def test_old_provider_retained_but_refetched(self):
+        import source_first
+        cached='https://a.edu/verified'
+        item=dict(guide='auto123',question='How to study?',urls=['https://b%d.edu/x'%i for i in range(16)])
+        with patch.object(s,'providers',return_value=[cached]),patch.object(research,'fetch',return_value='') as fetch:
+            self.assertEqual(source_first.collect(item,{},[]),{})
+            self.assertIn(cached,[c.args[0] for c in fetch.call_args_list])
+            self.assertEqual(fetch.call_count,16)

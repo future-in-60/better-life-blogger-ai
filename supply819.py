@@ -85,3 +85,26 @@ def shared_pages(memo,prior):
             return [task]
         break
     return []
+
+
+def providers(question):
+    """Historical locations only. Never use cached text as a live citation."""
+    import time
+    from sources81 import REGISTRY
+    from research import allowed
+    if not REGISTRY.exists():
+        return []
+    records=json.loads(REGISTRY.read_text()).values()
+    return list(dict.fromkeys(r['url'] for r in sorted(records,key=lambda r:-r['time'])
+        if r['question']==question and r['excerpts'] and allowed(r['url'])
+        and 0<=time.time()-r['time']<7*86400))
+
+
+def topical(page, anchors, thematic):
+    """Require question-specific coverage before scoring generic action words."""
+    import re
+    stems=[w[:5] for w in re.findall('[a-z]{4,}',page.lower())]
+    counts=Counter(stems)
+    shared=anchors & {w[:5] for w in thematic}
+    return (len(anchors & counts.keys())>=2 or
+            any(len(w)>=5 and counts[w]>=3 for w in shared))

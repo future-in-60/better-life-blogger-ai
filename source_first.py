@@ -48,6 +48,12 @@ def collect(item, old, log):
     def get(u):
         local=[]; page=r.fetch(u,local); return u,page,local
     candidates = r.diverse(urls)[:16]
+    if item.get('guide','').startswith('auto'):
+        from supply819 import providers
+        # A second diversity sort could discard the very pages retained by
+        # resumable(). Include past providers first, still fetch and re-audit.
+        retained=providers(item['question'])
+        candidates=list(dict.fromkeys(retained+candidates))[:16]
     missing = [u for u in candidates if u not in memo]
     with ThreadPoolExecutor(max_workers=4) as pool:
         for u,page,local in pool.map(get,missing):
