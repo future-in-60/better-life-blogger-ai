@@ -67,6 +67,9 @@ def inventory(pages,subject,terms):
 def high_signal(q, pairs, accepted):
     """Prefer pages that answer the actual question, then diversify within tiers."""
     from engine8 import tokens
+    import review822, supply819
+    stats=supply819.history()
+    strong=set(review822.direct(q,pairs))
     focus={w[:6] for w in tokens(q) if len(w)>=5 and w not in
            ('their','people','using','small','tasks','individuals','should','other','while','avoid')}
     owners=Counter(institution(r['url']) for r in accepted)
@@ -79,7 +82,9 @@ def high_signal(q, pairs, accepted):
     def tier(pair):
         u,t=pair
         hits,action=scores[pair]
-        return (not bool(hits),not action,-min(2,hits),owners[institution(u)]>=5,-min(by_url[u],3))
+        org=institution(u)
+        return (pair not in strong,not bool(hits),not action,-min(2,hits),
+                owners[org]>=5,-review822.expected(stats,org),-min(by_url[u],3))
     # Keep the strongest tier first without giving a single host the full window.
     groups=defaultdict(list)
     for u,t in sorted(pairs,key=tier):
@@ -100,6 +105,8 @@ def log(q,events,rows,initial,potential,loss):
         group=[e for e in completed if e['stage']==stage]
         report[stage]=dict(items=sum(e['items'] for e in group),
                            rejected=dict(sum((Counter(e.get('rejections',{})) for e in group),Counter())))
+    report['review_count']=sum(e.get('review_count',0) for e in completed)
+    report['verifier_disagreement']=sum(e.get('verifier_disagreement',0) for e in completed)
     path=Path('output/inventory820.json')
     data=json.loads(path.read_text()) if path.exists() else []
     atomic(path,data+[report])

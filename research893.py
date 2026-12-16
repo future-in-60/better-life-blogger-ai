@@ -85,11 +85,12 @@ def rejection_schema(schema):
 
 
 def rejection_counts(result,group,selected):
+    import review822
     counts=Counter()
     reasons={}
     for item in result.get('rejections',[]):
         if (isinstance(item,dict) and isinstance(item.get('id'),str) and item['id'] in group
-                and item['id'] not in selected and item.get('reason') in REASONS):
+                and item['id'] not in selected and item.get('reason') in REASONS+review822.REASONS):
             reasons[item['id']]=item['reason']
     for k in group.keys()-selected:
         counts[reasons.get(k,'unspecified')]+=1

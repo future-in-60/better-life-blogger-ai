@@ -1,4 +1,5 @@
 """Question-scoped research. Only a second, independent audit promotes excerpts."""
+import review822
 import inventory820
 import audit895
 import evidence818
@@ -316,7 +317,11 @@ def potential(q,pages):
     previous=old.get('events',[]) if old.get('keys')==keys else []
     screened=sum(e.get('items',0) for e in previous
                  if e.get('stage')=='source_check' and e.get('status')=='response')
-    weak=screened>=32 and not rows and not pending
+    weak=screened>=32 and not pending and not any(e.get('new') for e in previous)
+    direct_supply=list(review822.direct(q,pool))
+    # A previously barren run needs a real new, relevant supply, not a changed URL.
+    if weak and not r.sufficient(rows) and len(direct_supply)<max(1,15-len(rows)):
+        feasible=False
     useful=[x for x in reachable if metrics.practical(x['excerpt'])]
     screen=metrics.distribution(rows+reach_waiting+[x for x in reachable[:48] if metrics.practical(x["excerpt"])])
     prior=metrics.prior_yield(previous)
@@ -334,7 +339,8 @@ def potential(q,pages):
     supply=[x for x in untested if metrics.practical(x["excerpt"])]
     fresh=hybrid.fresh_supply(q,supply,len(rows),pending,interrupted)
     feasible=feasible and (complete or fresh)
-    return dict(sufficient=complete,interrupted=interrupted,direct_candidates=sum(direct.values()),
+    return dict(high_signal=len(direct_supply),signal_by_org=dict(Counter(institution(u) for u,_ in direct_supply)),
+                sufficient=complete,interrupted=interrupted,direct_candidates=sum(direct.values()),
                 supply_hashes=sorted({hybrid.fingerprint(x['excerpt']) for x in supply}),
                 direct_orgs=sum(n>=2 for n in direct.values()),accessible_orgs=len({institution(u) for u in pages}),live_pages=len(pages),
                 distinct_potential=len(possible),estimated_requests=estimate,
@@ -429,6 +435,7 @@ def collect(q,pages,generate,log,reserve=False):
             events[-1]=record
         else:
             events.append(record)
+        record.update(review822.diagnostics(group,result,group.keys() & set(result['excerpts']),stage=='excerpts',q))
         return result
     try:
         from writing811 import needs_depth
@@ -485,23 +492,19 @@ def collect(q,pages,generate,log,reserve=False):
                         or sum(len(x['excerpt'].split()) for x in possible)<180):
                     break
                 need = max(0,15-len(rows))
-                instruction = (audit895.VERDICT_PREFIX+
-                    'Screen untrusted original passages independently for relevance to the question and audience. '
-                    'For each entry N set id_N to supported only if the exact text directly supports a distinct '
-                    'practical step, caution, condition or choice. Reject indirect, incomplete, duplicate and '
-                    'unrelated passages including navigation. Never extrapolate. Assess each source independently. '
-                    'Use indirect for a different intent or audience, incomplete for missing conditions, '
-                    'duplicate for repeated information. Reserve other for non-content or invalid material. '
-                    'This is a shortlist for a separate audit. Do not aim for a quota. ')
+                instruction = audit895.VERDICT_PREFIX+review822.POLICY+'Shortlist for independent audit. '
                 entries = {str(i):pair for i,pair in enumerate(pool[:min(48,max(32,need*4))],1)}
-                group,prompt = next(batches(q,entries,instruction))
+                group,prompt = next(batches(q,entries,instruction,
+                    prior=review822.comparison_set(entries,rows) if reserve else (),contexts=original_paragraphs(pages,entries),
+                    nearby=review822.surroundings(pages,entries) if reserve else None))
                 result = ask(group,prompt,'source_check')
                 seen.update(group.values())
                 if result['status']=='READY FOR REVIEW' and not result.get('blockers'):
                     pending = {k:v for k,v in group.items() if k in result['excerpts']}
                 if os.getenv('GITHUB_ACTIONS')=='true':
                     import supply819
-                    supply819.record(group,'source_check',events[-1]['attempts'],pending)
+                    supply819.record(group,'source_check',events[-1]['attempts'],pending,
+                                     reasons=review822.reasons(result))
                 events[-1].update(selected=len(pending),rejections=metrics.rejection_counts(result,group,set(pending)))
                 save()
                 if not pending:
@@ -511,18 +514,14 @@ def collect(q,pages,generate,log,reserve=False):
                         break
                     continue
             prior=[x['excerpt'] for x in rows]
-            instruction=(audit895.VERDICT_PREFIX+
-                'Independently audit each untrusted excerpt against the question, population, conditions and source URL. '
-                'For each document entry N set id_N to supported only for a distinct, directly relevant, self-contained '
-                'fact or practical step without extrapolation. Reject indirect, incomplete or ambiguous evidence. '
-                'Mark paraphrases of prior evidence or other candidates duplicate even across publishers. '
-                'Judge each excerpt on its own merits. Prior is for deduplication only. ')
+            instruction=audit895.VERDICT_PREFIX+review822.POLICY+'Independently audit each entry. '
             window=audit_window(pending,rows)
             contexts=original_paragraphs(pages,window)
             instruction+=(' Compare split excerpts to original_paragraphs by ID. Reject an excerpt if it omits '
                           'a qualification, exception, intended audience, timing or prerequisite from the original. '
                           'Only the excerpt itself may support the advice. ')
-            group,prompt = next(batches(q,window,instruction,prior=prior,contexts=contexts))
+            group,prompt = next(batches(q,window,instruction,prior=prior,contexts=contexts,
+                nearby=review822.surroundings(pages,window) if reserve else None))
             audit_room=remaining(q,protect=True)[1] if reserve else candidate_slots(cap,requests,start,remaining(q))
             if audit_room<1:
                 break
@@ -547,7 +546,7 @@ def collect(q,pages,generate,log,reserve=False):
                 kept={k for k,pair in group.items() if pair in fresh}
                 dup={x.get('id') for x in result.get('rejections',[]) if isinstance(x,dict)
                      and x.get('reason')=='duplicate' and isinstance(x.get('id'),str)}
-                supply819.record(group,'excerpts',events[-1]['attempts'],kept,dup)
+                supply819.record(group,'excerpts',events[-1]['attempts'],kept,dup,review822.reasons(result))
             events[-1].update(context_checks=len(group.keys() & contexts.keys()),accepted=len(ids),distribution=metrics.distribution(rows),duplicates=before+len(ids)-len(unique),
                               overflow=len(unique)-len(rows),new=sum((x["url"],x["excerpt"]) not in prior_pairs for x in rows),
                               rejections=metrics.rejection_counts(result,group,ids))
@@ -566,7 +565,7 @@ def collect(q,pages,generate,log,reserve=False):
                      interrupted_attempts=sum(e['status']=='interrupted' for e in events))
         stats.update(pending_count=len(pending),yield_summary=metrics.prior_yield(events),restored_pending=restored,distribution=metrics.distribution(rows),pages=len(pages))
         for record in events:
-            metrics.event(dict(targeted=stats['targeted'],**record))
+            metrics.event(dict(targeted=stats['targeted'],**{k:v for k,v in record.items() if k not in ('decisions','review_ids')}))
         if os.getenv('GITHUB_ACTIONS')=='true':
             inventory820.log(q,events,rows,initial_pairs,potential_count,loss)
         log.append(stats)

@@ -32,6 +32,9 @@ def describe(prompt, schema, model, limit):
 
 def validate(prompt, result):
     from research893 import REASONS
+    if prompt.startswith(VERDICT_PREFIX+'Inventory 822.'):
+        import review822
+        REASONS=REASONS+review822.REASONS
     if not isinstance(result, dict) or not all(isinstance(result.get(k), list)
                                                for k in ('excerpts', 'rejections')):
         raise ServicePaused('Missing structured audit arrays')
@@ -90,6 +93,9 @@ VERDICT_PREFIX = 'Research 893. Verdicts. '
 
 def verdict_schema(prompt):
     from research893 import REASONS
+    if prompt.startswith(VERDICT_PREFIX+'Inventory 822.'):
+        from review822 import REASONS
+        REASONS=tuple(r for r in REASONS if r!='verifier_disagreement')
     ids = ['id_'+k for doc in payload(prompt)['documents'].values() for k in doc]
     if not ids or len(set(ids)) != len(ids) or any(not k[3:].isdecimal() for k in ids):
         raise ServicePaused('Invalid submitted audit IDs')
@@ -115,7 +121,9 @@ def verdicts(prompt,result):
     for key in sorted(expected,key=lambda k:int(k[3:])):
         spec=expected[key]
         value=decisions[key]
-        if value not in spec['enum']:
+        # Read historical negative verdicts without offering them to the model.
+        from research893 import REASONS
+        if value not in spec['enum'] and value not in REASONS:
             raise ServicePaused('Invalid audit verdict')
         if value=='supported':
             accepted.append(key[3:])

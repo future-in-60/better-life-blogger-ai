@@ -148,7 +148,13 @@ def supply(categories,memo,prior,*,inventory_run=False):
         print('::notice::'+json.dumps(dict(catalog818=summary)))
         if full and summary['accessible'] and len(chosen)==len(index):
             atomic(receipt,summary)
-    return tasks
+    import review822, supply819
+    stats=supply819.history()
+    def conversion(task):
+        owners={institution(u) for u in task['urls']}
+        rates=sorted((review822.expected(stats,o) for o in owners),reverse=True)
+        return sum(rates[:3])/3
+    return sorted(tasks,key=conversion,reverse=True)
 
 
 def trusted(rows,pages):
@@ -351,7 +357,8 @@ def alternatives(row,report,memo,ages):
     known=set(report['potential_by_org'])
     stems={w[:5] for w in row['terms']}
     ranked=[]
-    for url,label in load(INDEX).items():
+    from review822 import replacement_index
+    for url,label in replacement_index(load(INDEX),row.get('category')).items():
         if (url in memo or not research.allowed(url) or institution(url) in known
                 or time.time()-ages.get(url,{}).get('at',0)<86400):
             continue

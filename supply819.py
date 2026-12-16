@@ -18,7 +18,7 @@ def quality(data,org):
     return (row.get('new',0)+1)/(row.get('audited',0)+4)
 
 
-def record(group, stage, attempts, accepted, duplicates=()):
+def record(group, stage, attempts, accepted, duplicates=(), reasons=None):
     data=history()
     stats={}
     for key,(url,_) in group.items():
@@ -27,6 +27,10 @@ def record(group, stage, attempts, accepted, duplicates=()):
         row['screened' if stage=='source_check' else 'audited']+=1
         row['selected' if stage=='source_check' else 'new']+=int(key in accepted)
         row['duplicates']+=int(key in duplicates)
+        if reasons and key not in accepted:
+            from review822 import REASONS
+            cause=reasons.get(key)
+            row['reject_'+(cause if cause in REASONS else 'unknown')]+=1
     for org,row in stats.items():
         # Shared calls are allocated by input count, not billed once per host.
         row['request_share']=attempts*(row['screened']+row['audited'])/len(group)

@@ -92,13 +92,15 @@ def interrupted(root, eligible):
 
 
 def stock_rank(item,resumed,inventory):
-    from supply819 import history,quality
+    from supply819 import history
+    from review822 import expected
     from source_first import institution
     c=item.get('research893',{})
     stats=history()
-    orgs={institution(u) for u in item.get('live85',{})}
-    yield_score=sum(sorted((quality(stats,o) for o in orgs),reverse=True)[:3])
+    orgs=set(c.get('signal_by_org',{})) or {institution(u) for u in item.get('live85',{})}
+    yield_score=sum(sorted((expected(stats,o) for o in orgs),reverse=True)[:3])
     return (bool(c.get('stalled') or c.get('low_yield')),
             inventory.get(item['category'],0),not c.get('one_audit_possible'),
+            -min(3,len(c.get('signal_by_org',{}))),-min(15,c.get('verified',0)),
             item['category'] not in ('Relationships','Lifestyle'),
             item['question'] not in resumed,-yield_score)
