@@ -9,7 +9,24 @@ import budget82
 import resume82
 
 
-def eligible(state,detail):
+def retry_legacy(state, marker, history):
+    # Only a pinned transport origin may follow the old pre-prose migration failure.
+    from queue87 import ROOT,identity
+    q=state['question']
+    detail=ROOT/'last-hold84.json'
+    if not detail.exists() or history.get('rounds') or history.get('recovery',0)>3:
+        return False
+    last=json.loads(detail.read_text())
+    prior=json.loads(marker.read_text())
+    return (prior.get('sources')==state.get('sources') and prior.get('run')
+            and prior['run']==last.get('run',{}).get('run_id')
+            and last.get('question')==q and last.get('stage')=='writing'
+            and last.get('pause',{}).get('reason')=='HOLD missing metadata or changed source order'
+            and not any(last.get(k) for k in ('review','error','blockers'))
+            and not (ROOT/'legacy-recheck821'/identity(q)).exists())
+
+
+def eligible(state,detail,*,pinned=False):
     from queue87 import ROOT,identity
     q=state.get('question')
     pause=detail.get('pause') or {}
@@ -33,7 +50,8 @@ def eligible(state,detail):
     budget82.check_service(ledger,budget82.PRIMARY)
     history=ledger.get('manuscripts',{}).get(identity(q),{})
     return (0<history.get('total',0)<32 and history.get('recovery',12)<12 and
-            not (ROOT/'server810'/identity(q)).exists())
+            (not (ROOT/'server810'/identity(q)).exists() or
+             pinned and retry_legacy(state,ROOT/'server810'/identity(q),history)))
 
 
 def ordered_evidence(snapshot,question,live):
@@ -147,7 +165,7 @@ def pinned(existing,run):
     record=json.loads(detail.read_text())
     if (record['run']['run_id']!=run or not 0<=time.time()-state['saved']<resume82.TTL
             or state['model']!=os.getenv('GEMINI_MODEL') or state.get('findings') or state.get('review')
-            or not eligible(state,record)):
+            or not eligible(state,record,pinned=True)):
         raise ServicePaused('HOLD invalid writing origin or budget')
     key=budget82.identity(state['question'])
     snapshot=Path('targeted884')/key/(run+'-1.json')
@@ -155,6 +173,10 @@ def pinned(existing,run):
         raise ServicePaused('HOLD changed original research snapshot')
     print('::notice::'+json.dumps(dict(transport_origin=run,question=state['question'],
           manuscript=budget82.read()['manuscripts'][key])))
+    prior=Path('checkpoint/server810')/key
+    if prior.exists():
+        budget82.atomic(Path('checkpoint/legacy-recheck821')/key,
+                        dict(previous=json.loads(prior.read_text()),run=os.getenv('GITHUB_RUN_ID')))
     result=_prepare_one(existing,state,detail)
     if not result:
         raise ServicePaused('HOLD pinned writing revalidation failed')

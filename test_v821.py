@@ -284,3 +284,20 @@ class Integration(unittest.TestCase):
             self.assertFalse(list(e.queue(['Personal Growth'],[])))
             self.assertEqual(sum(e.stock([self.item],[]).values()),0)
             self.assertEqual(b.read()['manuscripts'][b.identity(q)]['total'],26)
+
+    def test_only_pinned_legacy_migration_once(self):
+        q,rows=self.lease()
+        b.reserve('outline89')
+        state=dict(question=q,stage='writing',sources=resume82.signature(rows))
+        detail=dict(question=q,stage='writing',run=dict(run_id='123'),
+                    pause=dict(kind='server',next_stage='writing',reason='HTTP 503 circuit open'))
+        queue87.enqueue(state,'123',detail['pause']['reason'])
+        key=b.identity(q)
+        b.atomic(queue87.ROOT/'server810'/key,dict(run='456',sources=state['sources']))
+        last=dict(detail,run=dict(run_id='456'),pause=dict(reason='HOLD missing metadata or changed source order'))
+        b.atomic(queue87.ROOT/'last-hold84.json',last)
+        self.assertFalse(interrupted810.eligible(state,detail))
+        self.assertTrue(interrupted810.eligible(state,detail,pinned=True))
+        self.assertFalse(interrupted810.eligible(dict(state,sources='changed'),detail,pinned=True))
+        b.atomic(queue87.ROOT/'legacy-recheck821'/key,dict(run='789'))
+        self.assertFalse(interrupted810.eligible(state,detail,pinned=True))
