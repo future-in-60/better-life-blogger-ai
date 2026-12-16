@@ -15,7 +15,7 @@ on:
         type: boolean
         default: false
       checkpoint_id:
-        description: HOLD run number or blogger-auto-v84-RUN-ATTEMPT cache key (AUTO preview)
+        description: HOLD run or cache key. Prefix writing- for an interrupted first draft.
         type: string
         required: false
       restore_photos:
@@ -91,7 +91,7 @@ jobs:
         run: |
           if test -d checkpoint; then mv checkpoint source86; fi
           if test "$MATCH" != "$EXPECTED"; then echo "HOLD missing exact source cache"; exit 1; fi
-      - if: steps.source.outputs.run != ''
+      - if: steps.source.outputs.run != '' && steps.source.outputs.writing != 'true'
         uses: actions/download-artifact@v6
         with:
           github-token: ${{ github.token }}
@@ -133,7 +133,8 @@ jobs:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
-          CHECKPOINT_RUN: ${{ steps.source.outputs.run }}
+          CHECKPOINT_RUN: ${{ steps.source.outputs.writing != 'true' && steps.source.outputs.run || '' }}
+          WRITING_RUN: ${{ steps.source.outputs.writing == 'true' && steps.source.outputs.run || '' }}
           STOP_ON_LIMIT: '1'
           REQUIRE_ARTICLE_LEDGER: ${{ inputs.editor_mode == 'AUTO' && '1' || '0' }}
           PHOTO_RECOVERY: ${{ inputs.restore_photos }}

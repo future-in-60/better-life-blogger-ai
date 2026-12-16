@@ -222,3 +222,25 @@ class Integration(unittest.TestCase):
         self.assertLess(c.stock_rank(b1,set(),{}),c.stock_rank(a,{'A'},{}))
         a['research893']={}
         self.assertLess(c.stock_rank(a,set(),{}),c.stock_rank(b1,set(),{}))
+
+    def test_pinned_origin_rejects_drift_without_switching(self):
+        import shutil
+        q,rows=self.lease()
+        b.reserve('outline89')
+        resume82.record(q,'writing',rows,rules='rules')
+        reason='HTTP 503 circuit open'
+        queue87.enqueue(resume82.load(),'123',reason)
+        b.atomic(Path('checkpoint/last-hold84.json'),dict(run=dict(run_id='123'),question=q,
+            stage='writing',pause=dict(kind='server',next_stage='writing',reason=reason)))
+        path=Path('checkpoint/targeted884')/b.identity(q)/'123-1.json'
+        b.atomic(path,rows)
+        shutil.copytree('checkpoint','source86')
+        with patch.object(interrupted810,'_prepare_one',return_value=None) as prepare:
+            with self.assertRaisesRegex(ServicePaused,'revalidation'):
+                interrupted810.pinned([],'123')
+            b.atomic(path,rows[:-1])
+            with self.assertRaisesRegex(ServicePaused,'snapshot'):
+                interrupted810.pinned([],'123')
+            with self.assertRaisesRegex(ServicePaused,'origin'):
+                interrupted810.pinned([],'124')
+            prepare.assert_called_once()

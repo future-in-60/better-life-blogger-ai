@@ -318,7 +318,11 @@ def main():
             save('research-diagnostics.json',attempts)
             save('delivery.json',dict(status='RESEARCH ONLY',blogger_write_attempted=False))
             return
-        interrupted=None if os.getenv('STRICT_CATEGORY')=='true' else prepare(existing+history())
+        if os.getenv('WRITING_RUN'):
+            from interrupted810 import pinned
+            interrupted=pinned(existing+history(),os.environ['WRITING_RUN'])
+        else:
+            interrupted=None if os.getenv('STRICT_CATEGORY')=='true' else prepare(existing+history())
         if rt.POLICY.get('expect_resume') and not interrupted:
             raise ServicePaused('HOLD unmatched interrupted writing checkpoint')
         start=begin()
@@ -392,7 +396,7 @@ def main():
                 exclude(brief)
                 overlaps.append(brief)
                 save('overlaps.json',overlaps)
-                if candidate < 2:
+                if candidate < 2 and not os.getenv('WRITING_RUN'):
                     continue
             return
         break

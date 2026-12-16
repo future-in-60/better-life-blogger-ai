@@ -1,5 +1,6 @@
 """Recover only a transport-interrupted, pre-draft AUTO writing stage."""
 import hashlib
+import time
 import json
 import os
 from pathlib import Path
@@ -88,6 +89,8 @@ def _prepare_one(existing,state,detail):
     rules=resume82.policy(task)
     guides=json.loads((base/'guides82.json').read_text())
     options=shortlist([dict(task,urls=task.get('urls') or guides[task['guide']])],{},task['category'])
+    if os.getenv('WRITING_RUN'):
+        print('::notice::'+json.dumps(dict(transport_preflight=len(options))))
     if not options:
         return None
     item=options[0]
@@ -95,6 +98,10 @@ def _prepare_one(existing,state,detail):
         pages,_,_,rows,*_=restore(q,item['live85'])
     except CheckpointConflict:
         return None
+    if os.getenv('WRITING_RUN'):
+        print('::notice::'+json.dumps(dict(transport_live=len(rows),orgs=len(orgs(rows)),
+            words=sum(len(r['excerpt'].split()) for r in rows),same_sources=state['sources']==resume82.signature(rows),
+            same_policy=state['policy']==hashlib.sha256(rules.encode()).hexdigest())))
     if not (len(orgs(rows))>=3 and r.sufficient(rows) and state['sources']==resume82.signature(rows)
             and state['policy']==hashlib.sha256(rules.encode()).hexdigest()):
         return None
@@ -125,3 +132,26 @@ def _prepare_one(existing,state,detail):
                  pictures=len(staged),reachable_institutions=len({institution(u) for u in pages}),
                  details=[dict(reused=len(rows))])
     return q,rows,[attempt]
+
+
+def pinned(existing,run):
+    """Use original writing state, but only the current ledger, registry and approvals."""
+    from resilience import ServicePaused
+    root=Path('source86')
+    detail=root/'last-hold84.json'
+    state=json.loads((root/'pending-auto.json').read_text())
+    record=json.loads(detail.read_text())
+    if (record['run']['run_id']!=run or not 0<=time.time()-state['saved']<resume82.TTL
+            or state['model']!=os.getenv('GEMINI_MODEL') or state.get('findings') or state.get('review')
+            or not eligible(state,record)):
+        raise ServicePaused('HOLD invalid writing origin or budget')
+    key=budget82.identity(state['question'])
+    snapshot=Path('targeted884')/key/(run+'-1.json')
+    if (root/snapshot).read_bytes()!=(Path('checkpoint')/snapshot).read_bytes():
+        raise ServicePaused('HOLD changed original research snapshot')
+    print('::notice::'+json.dumps(dict(transport_origin=run,question=state['question'],
+          manuscript=budget82.read()['manuscripts'][key])))
+    result=_prepare_one(existing,state,detail)
+    if not result:
+        raise ServicePaused('HOLD pinned writing revalidation failed')
+    return result

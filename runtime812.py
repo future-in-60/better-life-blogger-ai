@@ -264,7 +264,7 @@ def resume_outline(question,indexed,rules):
         return
     base=Path('checkpoint/new89')/b.identity(question)
     folders=[d for d in base.glob('*') if (d/'outline.json').is_file() or list(d.glob('section-*.json'))]
-    if not folders and not POLICY.get('expect_resume'):
+    if not folders and not POLICY.get('expect_resume') and not os.getenv('WRITING_RUN'):
         return
     if len(folders)!=1:
         raise ServicePaused('HOLD ambiguous section origin')
@@ -288,6 +288,7 @@ def resume_outline(question,indexed,rules):
             continue
         if fingerprint([plan,indexed,value,rules])==root.name:
             POLICY['resume_root']=root
+            print('::notice::{"legacy_outline_restored":true}')
             return value,plan
     raise ServicePaused('HOLD missing metadata or changed source order')
 

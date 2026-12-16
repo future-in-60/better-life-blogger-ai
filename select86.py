@@ -14,6 +14,11 @@ def resolve(value):
 if __name__=='__main__':
     if os.getenv('EDITOR_MODE')!='AUTO' or os.getenv('DELIVERY')!='preview' or os.getenv('ARTICLE_BRIEF'):
         raise SystemExit('HOLD automatic preview only')
-    run,key=resolve(os.environ['CHECKPOINT'])
+    value=os.environ['CHECKPOINT']
+    writing=value.startswith('writing-')
+    run,key=resolve(value.removeprefix('writing-'))
+    if writing and key!='blogger-auto-v84-'+run+'-1':
+        raise SystemExit('HOLD original writing attempt required')
     with Path(os.environ['GITHUB_OUTPUT']).open('a') as f:
+        print('writing='+str(writing).lower(),file=f)
         print('run='+run,'key='+key,sep='\n',file=f)

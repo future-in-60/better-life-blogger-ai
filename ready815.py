@@ -125,6 +125,8 @@ def reserve(item,evidence,generate=None):
     shapes={}
     reasons={}
     old_approved={}
+    reused=[]
+    files=set()
     def unique(data,digest):
         sample=sketch(data)
         if near(sample,shapes.values()):
@@ -209,6 +211,7 @@ def reserve(item,evidence,generate=None):
         except (requests.RequestException,OSError,ValueError,Image.DecompressionBombError):
             continue
         digest=hashlib.sha256(data).hexdigest()
+        files.add(digest)
         if digest in seen or digest in DENIED or not unique(data,digest):
             continue
         seen.update((digest,m['source']))
@@ -217,6 +220,7 @@ def reserve(item,evidence,generate=None):
         if (prior and prior['rights']==m and prior['query']==query and previous.get('checked_at')
                 and 0<=time.time()-previous['checked_at']<7*86400):
             RESERVED.append((query,page,digest))
+            reused.append(digest)
             continue
         batch.append((query,page,data,digest))
         if len(batch)>=6:
@@ -245,11 +249,15 @@ def reserve(item,evidence,generate=None):
             m=photos.metadata(page)
             data=photos.prechecked[m['url']]
             digest=hashlib.sha256(data).hexdigest()
+            files.add(digest)
             if digest not in seen and digest not in DENIED and m['source'] not in seen and unique(data,digest):
                 seen.update((digest,m['source']))
                 batch.append((query,page,data,digest))
         if not defer():
             flush()
+    print('::notice::'+json.dumps(dict(photo_scan=dict(files=len(files),
+        original_matches=sum(h in old_approved for _,_,h in RESERVED),cached=len(reused),
+        similar=sum(v=='similar_image' for v in reasons.values()),previous_rejections=len(previous.get('rejected',[]))))))
     note(q,'VISUAL',passed=len(RESERVED),deferred=len(UNREVIEWED),batches=checks,rejected=len(DENIED))
     short=len(RESERVED)<3 and not UNREVIEWED
     budget_short=room()<(10 if UNREVIEWED else 9 if short else 8)
