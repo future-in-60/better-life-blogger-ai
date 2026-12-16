@@ -727,7 +727,12 @@ def resumable(memo,prior,priority):
             for url,label in index.items():
                 if url in memo or url in task['urls'] or not research.allowed(url):
                     continue
-                matches=stems & {w[:6] for w in words(label+' '+urlsplit(url).path.replace('-',' '))}
+                label_words=words(label+' '+urlsplit(url).path.replace('-',' '))
+                variants={w[:6] for w in label_words}
+                # Rejoin compound nouns split by spaces or URL hyphens for discovery only.
+                variants.update((a+b)[:6] for a,b in zip(label_words,label_words[1:])
+                                if (a+b)[:6] in distinctive)
+                matches=stems & variants
                 if len(matches)>=2 or matches & distinctive:
                     record=cache.get(url,{})
                     if record.get('status')=='failed' and time.time()-record['time']<record.get('ttl',3600):

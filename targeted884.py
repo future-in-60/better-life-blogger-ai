@@ -489,6 +489,8 @@ def collect(q,pages,generate,log,reserve=False):
                     'For each entry N set id_N to supported only if the exact text directly supports a distinct '
                     'practical step, caution, condition or choice. Reject indirect, incomplete, duplicate and '
                     'unrelated passages including navigation. Never extrapolate. Assess each source independently. '
+                    'Use indirect for a different intent or audience, incomplete for missing conditions, '
+                    'duplicate for repeated information. Reserve other for non-content or invalid material. '
                     'This is a shortlist for a separate audit. Do not aim for a quota. ')
                 entries = {str(i):pair for i,pair in enumerate(pool[:min(48,max(32,need*4))],1)}
                 group,prompt = next(batches(q,entries,instruction))
@@ -502,6 +504,10 @@ def collect(q,pages,generate,log,reserve=False):
                 events[-1].update(selected=len(pending),rejections=metrics.rejection_counts(result,group,set(pending)))
                 save()
                 if not pending:
+                    if reused and reserve and len(group)>=24 and not events[-1]['selected']:
+                        # No actionable leads in the strongest batch of a previously
+                        # researched topic. Do not charge for its weaker tail.
+                        break
                     continue
             prior=[x['excerpt'] for x in rows]
             instruction=(audit895.VERDICT_PREFIX+
