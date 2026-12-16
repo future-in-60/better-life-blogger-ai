@@ -80,7 +80,7 @@ def cluster(subject,row,pages):
                        intent=q,origin='passages818')
 
 
-def supply(categories,memo,prior):
+def supply(categories,memo,prior,*,inventory_run=False):
     from topic814 import related,load
     from auto82 import PRIOR,excluded
     from concurrent.futures import ThreadPoolExecutor
@@ -89,10 +89,15 @@ def supply(categories,memo,prior):
     avoid=prior+[dict(question=q) for q in PRIOR+excluded()]
     # Rotate one family per category per run. Reuse HTTP results in the
     # same process, never assume yesterday's transport success still holds.
+    receipt=ROOT/'catalog-check.json'
+    previous=load(receipt)
+    full=inventory_run and previous.get('catalog')!=digest(index)
     chosen=[]
     for category in categories:
         families=[(s,r) for s,r in index.items() if r['category']==category]
-        if families:
+        if full:
+            chosen.extend(families)
+        elif families:
             chosen.append(min(families,key=lambda pair:max(
                 (ages.get(u,{}).get('at',0) for u in pair[1]['urls']),default=0)))
     urls=list(dict.fromkeys(u for _,r in chosen for u in r['urls'] if research.allowed(u)))
@@ -105,13 +110,25 @@ def supply(categories,memo,prior):
                      intact_passages=len(list(passages(memo[u]))))
     atomic(ROOT/'access.json',ages)
     tasks=[]
+    results={}
     for subject,row in chosen:
         report,task=cluster(subject,row,memo)
         if task:
             report['duplicate']=related(task['question'],avoid+tasks)
             if not report['duplicate']:
                 tasks.append(task)
+        results[subject]=dict(checked=len(row['urls']),
+            accessible=sum(bool(memo.get(u)) for u in row['urls']),
+            relevant=len(set(row['urls']) & set(report['urls'])),
+            proposed=bool(task),novel=bool(task and not report['duplicate']))
         atomic(ROOT/'supply'/(identity(subject)+'.json'),report)
+    if inventory_run:
+        summary=dict(catalog=digest(index),full=full,checked=len(urls),
+                     accessible=sum(bool(memo[u]) for u in urls),families=results)
+        atomic(Path('output/catalog818.json'),dict(summary,urls={u:ages[u] for u in urls}))
+        print('::notice::'+json.dumps(dict(catalog818=summary)))
+        if full and summary['accessible'] and len(chosen)==len(index):
+            atomic(receipt,summary)
     return tasks
 
 

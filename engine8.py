@@ -97,11 +97,14 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 from evidence818 import stock
                 inventory.update(stock(available,unavailable,ready_questions=ready_questions))
                 live_items.extend(available)
+                if stock_only:
+                    print('::notice::'+json.dumps(dict(restored_tasks=len(queued),
+                        revalidated=sum(t['question'] in ready_questions for t in queued))))
                 thin=[c for c in categories if inventory[c]<3]
                 if stock_only and not thin:
                     print('::notice::'+json.dumps(dict(research_inventory=inventory)))
                     return
-                leads=supply(thin,memo,unavailable+intake) if thin else []
+                leads=supply(thin,memo,unavailable+intake,inventory_run=stock_only) if thin else []
                 for i,category in enumerate(categories):
                     if any(t['category']==category for t in leads):
                         available.extend(dict(item,rotation=i) for item in shortlist(leads,memo,category))

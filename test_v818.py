@@ -208,3 +208,15 @@ class Research(unittest.TestCase):
             self.assertEqual(json.loads(Path('output/research-stock.json').read_text()),full)
             supply.assert_not_called()
             prepare.assert_not_called()
+
+    def test_stock_catalogue_initial_then_rotate(self):
+        from queue87 import CATEGORIES
+        with patch('research.fetch',return_value='Accessible, no support.'),patch('builtins.print'):
+            for full in (True,False):
+                self.assertFalse(e.supply(CATEGORIES,{},[],inventory_run=True))
+                result=json.loads(Path('output/catalog818.json').read_text())
+                self.assertEqual(result['full'],full)
+                self.assertEqual(result['accessible'],result['checked'])
+                self.assertEqual(len(result['families']),13 if full else 4)
+                if full:
+                    self.assertEqual(result['checked'],58)
