@@ -271,6 +271,9 @@ def resume_outline(question,indexed,rules):
     root=folders[0]
     outline=json.loads((root/'outline.json').read_text())
     plan=outline['plan']
+    scope=root/'scope813.json'
+    if scope.exists() and json.loads(scope.read_text())['sources']!=fingerprint(indexed):
+        raise ServicePaused('HOLD changed indexed evidence before outline restore')
     metadata=root/'metadata821.json'
     if metadata.exists():
         value=json.loads(metadata.read_text())
@@ -279,18 +282,30 @@ def resume_outline(question,indexed,rules):
         POLICY['resume_root']=root
         return value,plan
     # The legacy writer stored metadata under the old prompt digest, not its title.
-    for path in Path('checkpoint').glob('?'*64+'.json'):
-        try:
-            value=json.loads(path.read_text())
-        except ValueError:
-            continue
-        if not isinstance(value,dict) or not value.get('title'):
-            continue
-        if fingerprint([plan,indexed,value,rules])==root.name:
-            POLICY['resume_root']=root
-            print('::notice::{"legacy_outline_restored":true}')
-            return value,plan
-    raise ServicePaused('HOLD missing metadata or changed source order')
+    locations=[Path('checkpoint')]
+    if os.getenv('WRITING_RUN'):
+        locations.append(Path('source86'))
+    checked=0
+    for folder in locations:
+        for path in folder.glob('?'*64+'.json'):
+            try:
+                value=json.loads(path.read_text())
+            except ValueError:
+                continue
+            if not isinstance(value,dict) or not value.get('title'):
+                continue
+            checked+=1
+            variants=[value]
+            # writer.write_article normalizes unknown URLs after caching metadata.
+            if value.get('overlap_url'):
+                variants.append(dict(value,ignored_overlap_url=value['overlap_url'],overlap_url=''))
+            for variant in variants:
+                if fingerprint([plan,indexed,variant,rules])==root.name:
+                    POLICY['resume_root']=root
+                    b.atomic(metadata,variant)
+                    print('::notice::'+json.dumps(dict(legacy_outline_restored=True,origin=folder.name)))
+                    return variant,plan
+    raise ServicePaused('HOLD metadata fingerprint mismatch' if checked else 'HOLD no cached metadata')
 
 
 def unframe(raw):

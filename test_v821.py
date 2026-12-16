@@ -244,3 +244,20 @@ class Integration(unittest.TestCase):
             with self.assertRaisesRegex(ServicePaused,'origin'):
                 interrupted810.pinned([],'124')
             prepare.assert_called_once()
+
+    def test_legacy_metadata_must_match_exact_outline_before_visual_spend(self):
+        q,rows=self.lease()
+        b.bind(q,recovery=True)
+        plan=[dict(sources=[0])]
+        meta=dict(title='Study',overlap_url='https://example.edu/')
+        expected=dict(meta,ignored_overlap_url=meta['overlap_url'],overlap_url='')
+        root=Path('checkpoint/new89')/b.identity(q)/fingerprint([plan,rows,expected,'rules'])
+        b.atomic(root/'outline.json',dict(plan=plan))
+        b.atomic(root/'scope813.json',dict(sources=fingerprint(rows)))
+        b.atomic(Path('source86')/('a'*64+'.json'),meta)
+        with patch.dict(rt.POLICY,clear=True),patch.dict(os.environ,WRITING_RUN='123'):
+            with self.assertRaisesRegex(ServicePaused,'indexed evidence'):
+                rt.resume_outline(q,rows[::-1],'rules')
+            with self.assertRaisesRegex(ServicePaused,'fingerprint'):
+                rt.resume_outline(q,rows,'different policy')
+            self.assertEqual(rt.resume_outline(q,rows,'rules'),(expected,plan))

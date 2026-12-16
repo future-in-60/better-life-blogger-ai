@@ -255,10 +255,10 @@ def reserve(item,evidence,generate=None):
                 batch.append((query,page,data,digest))
         if not defer():
             flush()
-    print('::notice::'+json.dumps(dict(photo_scan=dict(files=len(files),
+    scan=dict(files=len(files),
         original_matches=sum(h in old_approved for _,_,h in RESERVED),cached=len(reused),
-        similar=sum(v=='similar_image' for v in reasons.values()),previous_rejections=len(previous.get('rejected',[]))))))
-    note(q,'VISUAL',passed=len(RESERVED),deferred=len(UNREVIEWED),batches=checks,rejected=len(DENIED))
+        similar=sum(v=='similar_image' for v in reasons.values()),previous_rejections=len(previous.get('rejected',[])))
+    note(q,'VISUAL',photo_scan=scan,passed=len(RESERVED),deferred=len(UNREVIEWED),batches=checks,rejected=len(DENIED))
     short=len(RESERVED)<3 and not UNREVIEWED
     budget_short=room()<(10 if UNREVIEWED else 9 if short else 8)
     if short or budget_short:

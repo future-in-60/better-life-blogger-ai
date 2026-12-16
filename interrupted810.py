@@ -114,6 +114,10 @@ def _prepare_one(existing,state,detail):
         if rows is None:
             return None
     budget82.bind(q,recovery=True)
+    if os.getenv('WRITING_RUN'):
+        from runtime812 import resume_outline
+        indexed=[dict(row,id=i) for i,row in enumerate(r.dedupe(rows))]
+        resume_outline(q,indexed,rules)
     if lease.exists():
         from ready815 import reserve,room
         if room()<9:
