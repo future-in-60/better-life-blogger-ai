@@ -61,6 +61,39 @@ def pictures(queries):
     return [group[i] for i in range(5) for group in grouped.values() if i<len(group)]
 
 
+def refresh_shortfall(item,candidates):
+    """Use only current Commons metadata. A saved URL is a search hint."""
+    from urllib.parse import urlsplit,unquote
+    if len(candidates)>=6 or not item.get('photo_sources') or 'commons' in photos.offline_providers:
+        return candidates
+    found={photos.metadata(p)['source']:(q,p) for q,p in candidates}
+    titles=[]
+    for source in item['photo_sources']:
+        if source in found or not photos.trusted_https(source,'commons.wikimedia.org'):
+            continue
+        path=unquote(urlsplit(source).path)
+        if path.startswith('/wiki/File:') and '|' not in path:
+            titles.append(path[6:])
+    if titles:
+        try:
+            for page in photos.commons({'titles':'|'.join(titles[:25])}):
+                meta=photos.metadata(page)
+                if not meta or not meta['title']:
+                    continue
+                for q in item['photos85']:
+                    if photos.relevant(q,meta):
+                        found.setdefault(meta['source'],(q,page))
+                        break
+        except (photos.requests.RequestException,ValueError,TypeError) as exc:
+            photos.limited('commons',exc)
+    if len(found)<6:
+        terms=[w for q in item['photos85'] for w in q.split() if len(w)>=4 and w not in item['photos85']]
+        if terms:
+            for q,p in pictures(list(dict.fromkeys(terms))[:4]):
+                found.setdefault(photos.metadata(p)['source'],(q,p))
+    return list(found.values())
+
+
 def usable(candidates,limit=3):
     import requests
     verified={}
@@ -142,7 +175,7 @@ def shortlist(items,memo,category):
         from research893 import event
         event(dict(guide=item['guide'],pages=counts,screened=len(pages),potential=report['potential']))
         if report['hosts']>=3 and report['potential']>=15:
-            candidates=pictures(item['photos85'])
+            candidates=refresh_shortfall(item,pictures(item['photos85']))
             report['pictures']=len(candidates)
             report['candidate_queries']=len({q for q,_ in candidates})
             if len(candidates)>=6 and report['candidate_queries']>=2:

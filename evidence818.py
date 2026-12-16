@@ -238,6 +238,8 @@ def enqueue(item,rows,prior):
         return False
     task={k:item[k] for k in ('guide','category','question','terms85','photos85','intent') if k in item}
     task['urls']=list(pages)
+    task['photo_sources']=[m['source'] for _,p in item['candidates85']
+                           if (m:=photos.metadata(p))][:25]
     payload=dict(task=task,keys=keys,verified=rows,distribution=dict(counts),files=images,
                  created=time.time(),visual_pending=True)
     path=ROOT/'ready'/(identity(q)+'.json')
@@ -268,7 +270,7 @@ def queue(categories,prior):
                     and 0<=time.time()-payload['created']<7*86400
                     and task['category'] in categories and not related(task['question'],prior)
                     and not (ROOT/'claimed'/path.name).exists()):
-                yield task
+                yield dict(task,photo_sources=task.get('photo_sources') or list(payload['files'].values()))
         except (ValueError,KeyError,TypeError):
             continue
 
