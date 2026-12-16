@@ -104,15 +104,31 @@ def supply(categories,memo,prior,*,inventory_run=False):
     missing=[u for u in urls if u not in memo]
     with ThreadPoolExecutor(max_workers=4) as workers:
         memo.update(zip(missing,workers.map(research.fetch,missing)))
+    extra=[]
+    if inventory_run:
+        from itertools import islice
+        for subject,row in chosen:
+            if row['category'] not in ('Relationships','Personal Growth') or len(extra)>=6:
+                continue
+            report,task=cluster(subject,row,memo)
+            if task:
+                continue
+            for url in islice(alternatives(row,report,memo,ages),min(3,6-len(extra))):
+                memo[url]=research.fetch(url)
+                extra.append(url)
+    records=research.cache_load()
     checked_at=time.time()
-    for u in urls:
-        ages[u]=dict(at=checked_at,institution=institution(u),accessible=bool(memo[u]),
+    for u in urls+extra:
+        record=records.get(u,{})
+        ages[u]=dict(outcome=transport(memo[u],record),redirects=record.get('redirects',0),at=checked_at,institution=institution(u),accessible=bool(memo[u]),
                      intact_passages=len(list(passages(memo[u]))))
     atomic(ROOT/'access.json',ages)
     tasks=[]
     results={}
+    reports=[]
     for subject,row in chosen:
         report,task=cluster(subject,row,memo)
+        reports.append(report)
         if task:
             report['duplicate']=related(task['question'],avoid+tasks)
             if not report['duplicate']:
@@ -124,8 +140,11 @@ def supply(categories,memo,prior,*,inventory_run=False):
         atomic(ROOT/'supply'/(identity(subject)+'.json'),report)
     if inventory_run:
         summary=dict(catalog=digest(index),full=full,checked=len(urls),
-                     accessible=sum(bool(memo[u]) for u in urls),families=results)
-        atomic(Path('output/catalog818.json'),dict(summary,urls={u:ages[u] for u in urls}))
+                     accessible=sum(bool(memo[u]) for u in urls),families=results,
+                     outcomes=dict(Counter(ages[u]['outcome'] for u in urls)),
+                     replacements=dict(checked=len(extra),accessible=sum(bool(memo[u]) for u in extra),
+                         relevant=sum(any(u in report['urls'] for report in reports) for u in extra)))
+        atomic(Path('output/catalog818.json'),dict(summary,urls={u:ages[u] for u in urls+extra}))
         print('::notice::'+json.dumps(dict(catalog818=summary)))
         if full and summary['accessible'] and len(chosen)==len(index):
             atomic(receipt,summary)
@@ -287,3 +306,69 @@ def stock(available,prior,target=3,*,ready_questions=None):
         except CheckpointConflict:
             continue
     return {c:counts[c] for c in CATEGORIES}
+
+
+def transport(page, record):
+    if page:
+        return 'accessible'
+    reason=record.get('reason','')
+    if reason.startswith(('HTTP 401 ','HTTP 403 ','HTTP 429 ','host not allowed')):
+        return 'restricted'
+    if reason.startswith('redirect'):
+        return 'redirect'
+    if reason.startswith('HTTP 200'):
+        return 'unsupported_type'
+    if reason.startswith('HTTP '):
+        return reason.split(' or ')[0]
+    if reason.startswith('PDF extraction') or (record.get('status')=='failed' and not reason and 'reason' in record):
+        return 'extraction'
+    return reason or 'unknown'
+
+
+def alternatives(row,report,memo,ages):
+    """Bounded search of already indexed public links, never retry a blocked URL."""
+    from topic814 import load,INDEX
+    from urllib.parse import urlsplit
+    known=set(report['potential_by_org'])
+    stems={w[:5] for w in row['terms']}
+    ranked=[]
+    for url,label in load(INDEX).items():
+        if (url in memo or not research.allowed(url) or institution(url) in known
+                or time.time()-ages.get(url,{}).get('at',0)<86400):
+            continue
+        words={w[:5] for w in re.findall('[a-z]{4,}',(label+' '+urlsplit(url).path).lower())}
+        if len(words & stems)>=2:
+            ranked.append((len(words & stems),url))
+    for _,url in sorted(ranked,reverse=True):
+        if institution(url) not in known:
+            known.add(institution(url))
+            yield url
+
+
+def route(item):
+    guide=item.get('guide','')
+    return 'passages' if guide.startswith('supply') else 'autonomous' if guide.startswith('auto') else 'catalogue'
+
+
+def outcome(item, verified, calls):
+    from topic814 import load
+    from research893 import event
+    path=ROOT/'routes.json'
+    data=load(path)
+    key=route(item)
+    row=data.setdefault(key,dict(attempts=0,ready=0,research_calls=0))
+    row['attempts']+=1
+    row['ready']+=int(verified)
+    row['research_calls']+=calls
+    atomic(path,data)
+    event(dict(route=key,research_calls=calls,queue_ready=verified,route_totals=row))
+
+
+def preference(item,data):
+    # Only break ties between comparably feasible, non-stalled candidates.
+    if any(data.get(key,{}).get('attempts',0)<20 for key in ('passages','autonomous')):
+        return 0
+    row=data.get(route(item),{})
+    if row.get('attempts',0)<20:
+        return 0
+    return round(row['ready']/row['attempts'],1)

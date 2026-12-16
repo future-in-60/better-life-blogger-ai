@@ -70,6 +70,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
         raise ValueError('Stock requires a protected AUTO run')
     live_items=[]
     ready_questions=set()
+    restored_ready=set()
     inventory={}
     if strict:
         from auto82 import duplicate
@@ -89,6 +90,20 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             from evidence818 import queue,supply
             queued=list(queue(categories,unavailable))
             known={i['question'] for i in queued}
+            # Only a previously sealed, unclaimed lease can carry research
+            # spend into a new draft. Never revive an old writing attempt.
+            if queued and not stock_only and os.getenv('GITHUB_ACTIONS')=='true':
+                from evidence818 import stock
+                from ready815 import exhausted
+                live=[x for category in categories for x in shortlist(queued,memo,category)
+                      if not exhausted(x['question'])]
+                inventory.update(stock(live,unavailable,ready_questions=restored_ready))
+                ready_questions.update(restored_ready)
+                if restored_ready:
+                    yield from portfolio([x for x in live if x['question'] in restored_ready])
+                    return
+                if os.getenv('STRICT_CATEGORY')=='true':
+                    raise ValueError('Ready queue failed live revalidation')
             intake=queued+[i for i in ranked if i['question'] not in known]
             for priority_index,category in enumerate(categories):
                 if intake:
@@ -109,9 +124,19 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                     if any(t['category']==category for t in leads):
                         available.extend(dict(item,rotation=i) for item in shortlist(leads,memo,category))
             from topic814 import prepare,sample
-            from targeted884 import potential,CheckpointConflict
+            from targeted884 import potential,CheckpointConflict,remaining
             if os.getenv('GITHUB_ACTIONS')=='true':
                 print('::notice::'+json.dumps(dict(research_inventory=inventory)))
+            partial=[]
+            resumed=set()
+            if stock_only:
+                from topic814 import resumable
+                tasks=resumable(memo,unavailable,priority)
+                for category in thin:
+                    batch=[x for x in tasks if x['category']==category]
+                    if batch:
+                        resumed.update(x['question'] for x in batch)
+                        available.extend(shortlist(batch,memo,category))
             strong=0
             for candidate in available:
                 if stock_only and candidate['category'] not in thin:
@@ -125,15 +150,22 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                         continue
                     strong=2
                     break
+                partial.append(c)
                 strong+=int(c['possible'] and not c['low_yield'] and not c['stalled'] and c['screen_depth']>=3 and c['practical_orgs']>=3)
             # Do not spend the shared request while two deep candidates remain.
-            if strong>=2:
+            if strong>=2 or (stock_only and any(
+                    v['possible'] and not v['stalled'] and v['verified']>=8 and v['institutions']>=3
+                    for v in partial)):
                 generate_more=None
             else:
                 generate_more=generate
             if generate_more:
                 sample(memo)
-            discovered=prepare(unavailable,memo,generate_more)
+            before=remaining('')[0]
+            discovered=[x for x in prepare(unavailable,memo,generate_more) if x['question'] not in resumed]
+            if os.getenv('GITHUB_ACTIONS')=='true':
+                from research893 import event
+                event(dict(route='autonomous',discovery_calls=remaining('')[0]-before))
             for i,category in enumerate(categories):
                 if not any(task['category']==category for task in discovered):
                     continue
@@ -175,8 +207,10 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             unavailable.append(dict(question=q))
             if os.getenv('STRICT_CATEGORY')=='true':
                 # A fresh category trial must not spend a prior manuscript's budget.
-                if budget82.read().get('manuscripts',{}).get(budget82.identity(q),{}).get('total'):
+                entry=budget82.read().get('manuscripts',{}).get(budget82.identity(q),{})
+                if entry.get('rounds') or entry.get('recovery') or (entry.get('total') and q not in restored_ready):
                     continue
+            research_start=remaining(q)[0]
             budget82.bind(q)
             from topic814 import update
             update(item.get('guide'),'RESEARCHING',run=os.getenv('GITHUB_RUN_ID','local'))
@@ -230,6 +264,9 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 avoid=unavailable[:-1]+[dict(question=other) for other in ready_questions if other!=q]
                 ready=enqueue_ready(item,evidence,avoid)
             verified=ready
+            if os.getenv('GITHUB_ACTIONS')=='true' and q not in restored_ready:
+                from evidence818 import outcome
+                outcome(item,verified,remaining(q)[0]-research_start)
             if ready and stock_only:
                 live_items.append(item)
                 inventory[item['category']]+=1

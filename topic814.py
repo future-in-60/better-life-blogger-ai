@@ -685,3 +685,22 @@ def accept(ideas,pages,pool,previous,thin):
         added.append(key)
         active[cat]+=1
     return added
+
+
+def resumable(memo,prior,priority):
+    """Recheck at most one promising partial per category before buying proposals."""
+    pool=load(POOL)
+    candidates={k:v for k,v in pool.items()
+                if v['task']['question'] in priority and v.get('verified',0)>=8
+                and v.get('orgs',0)>=3 and v['state'] not in
+                ('APPROVED','DUPLICATE','HOLD','WRITABLE','RESEARCH_READY')
+                and not related(v['task']['question'],prior)}
+    if not candidates:
+        return []
+    broaden(candidates,memo,prior)
+    atomic(POOL,pool)
+    result={}
+    for row in sorted(candidates.values(),key=lambda v:-v['verified']):
+        if row['state'] not in TERMINAL:
+            result.setdefault(row['task']['category'],row['task'])
+    return list(result.values())

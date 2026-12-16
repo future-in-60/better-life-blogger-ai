@@ -25,6 +25,7 @@ def _fetch(url, diagnostics=None):
         try:
             with requests.get(url,timeout=12,allow_redirects=False,stream=True) as r:
                 if r.status_code in (301,302,303,307,308):
+                    log.append({'redirect':r.status_code})
                     url=urljoin(url,r.headers.get('Location','')); continue
                 kind=r.headers.get('Content-Type','').lower()
                 if r.status_code!=200 or not any(x in kind for x in ('html','application/pdf')):
@@ -72,12 +73,12 @@ def fetch(url, diagnostics=None):
     if not allowed(url): return ''
     cache=cache_load(); old=cache.get(url,{})
     if old.get('status')=='failed' and time.time()-old.get('time',0)<old.get('ttl',3600):
-        log.append({'url':url,'reason':'cached failure'}); return ''
+        log.append({'url':url,'reason':old.get('reason','cached failure'),'cached':True}); return ''
     start=len(log); page=_fetch(url,log)
     reason=log[-1].get('reason','') if len(log)>start else ''
     with _cache_lock:
         cache=cache_load()
-        cache[url]={'status':'ok' if page else 'failed','time':time.time(),'ttl':604800 if '404' in reason or '410' in reason else 3600 if '403' in reason else 300}
+        cache[url]={'reason':reason,'redirects':sum('redirect' in x for x in log[start:]),'status':'ok' if page else 'failed','time':time.time(),'ttl':604800 if '404' in reason or '410' in reason else 3600 if '403' in reason else 300}
         try: cache_save(cache)
         except OSError: pass
     return page

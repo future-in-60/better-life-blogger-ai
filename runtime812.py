@@ -185,7 +185,7 @@ def room(stage):
         if available()<=max(minimum(stage),_RESERVE.get()):
             mark('RETRY_WAIT',stage=stage,reason='protect remaining mandatory stages')
             raise b.QuotaStop('Retry reserve at '+stage)
-    if "days" in state and stage in b.RESEARCH:
+    if "days" in state and stage in b.RESEARCH and os.getenv('RESEARCH_STOCK')!='true':
         # Keep metadata, outline, at least one chunk, two reviews and three photo calls.
         if min(22-state["run_calls"],state["limit"]-sum(state["stages"].values()))<=8:
             raise b.QuotaStop("Research retry would exhaust writing and review reserve")

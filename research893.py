@@ -115,6 +115,9 @@ def portfolio(candidates):
     from targeted884 import potential, CheckpointConflict
     from budget82 import identity
     from discovery813 import replenish
+    from evidence818 import preference,ROOT
+    from topic814 import load
+    routes=load(ROOT/'routes.json')
     session={}
     scored=[]
     screened=[]
@@ -153,7 +156,7 @@ def portfolio(candidates):
                not counts.get('stalled',False),not counts.get('low_yield',False),
                counts.get('one_audit_possible',False),
                counts.get('screen_depth',3)>=3 or counts['institutions']>=3,
-               min(3,depth[0]),evidence_rank(counts),min(4,item.get('query_diversity',0)),
+               min(3,depth[0]),evidence_rank(counts),preference(item,routes),min(4,item.get('query_diversity',0)),
                min(15,counts['verified'])+2*min(3,counts['institutions']),
                min(3,counts['institutions']),min(3,item.get('usable',0)),
                min(15,counts['pending']+counts.get('reachable',counts['remaining'])),

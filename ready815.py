@@ -36,6 +36,9 @@ def protect_writing(fn):
     return run
 
 def minimum(stage):
+    if os.getenv('RESEARCH_STOCK')=='true' and stage in budget.RESEARCH:
+        # Keep room for second-pass verification, never for an absent writer.
+        return {'topic814':2,'source_check':1}.get(stage,0)
     if os.getenv('CHECKPOINT_RUN'):
         return 0
     if _PREFLIGHT.get():
