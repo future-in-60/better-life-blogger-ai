@@ -78,7 +78,17 @@ def fetch(url, diagnostics=None):
     reason=log[-1].get('reason','') if len(log)>start else ''
     with _cache_lock:
         cache=cache_load()
-        cache[url]={'reason':reason,'redirects':sum('redirect' in x for x in log[start:]),'status':'ok' if page else 'failed','time':time.time(),'ttl':604800 if '404' in reason or '410' in reason else 3600 if '403' in reason else 300}
+        old=cache.get(url,{})
+        now=time.time()
+        failures=0 if page else old.get('failures',0)+1
+        ttl=604800 if '404' in reason or '410' in reason else 3600 if '403' in reason else 300
+        cache[url]=dict(reason=reason,redirects=sum('redirect' in x for x in log[start:]),
+                        status='ok' if page else 'failed',time=now,failures=failures,
+                        ttl=min(604800,ttl*2**min(8,max(0,failures-1))),
+                        attempts=old.get('attempts',0)+1,
+                        downloads=old.get('downloads',0)+int(any(x.get('downloaded',False) for x in log[start:])),
+                        extracted=old.get('extracted',0)+int(bool(page)),
+                        last_success=now if page else old.get('last_success'))
         try: cache_save(cache)
         except OSError: pass
     return page

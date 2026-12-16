@@ -700,21 +700,29 @@ def resumable(memo,prior,priority):
     # Broaden used to see only unrelated pages already fetched for other tasks.
     # Probe a bounded set of indexed institutional links for the best shortfall.
     if os.getenv('RESEARCH_STOCK')=='true':
-        best=max(candidates.values(),key=lambda v:(v['verified'],v['orgs']))
-        task=best['task']
-        stems={w[:6] for w in task['terms85'] if len(w)>=5}
-        ranked=[]
-        for url,label in load(INDEX).items():
-            if url in memo or url in task['urls'] or not research.allowed(url):
-                continue
-            matches=stems & {w[:6] for w in words(label+' '+urlsplit(url).path.replace('-',' '))}
-            if len(matches)>=2 or any(len(w)>=10 and w[:6] in matches for w in task['terms85']):
-                ranked.append((len(matches),url))
-        leads=research.diverse([u for _,u in sorted(ranked,reverse=True)])[:6]
-        for url in leads:
-            memo[url]=research.fetch(url)
-        print('::notice::'+json.dumps(dict(partial=task['guide'],indexed=len(leads),
-                                           accessible=sum(bool(memo[u]) for u in leads))))
+        import supply819
+        history=supply819.history()
+        cache=research.cache_load()
+        index=load(INDEX)
+        for best in sorted(candidates.values(),key=lambda v:-v['verified'])[:2]:
+            task=best['task']
+            stems={w[:6] for w in task['terms85'] if len(w)>=5}
+            ranked=[]
+            for url,label in index.items():
+                if url in memo or url in task['urls'] or not research.allowed(url):
+                    continue
+                matches=stems & {w[:6] for w in words(label+' '+urlsplit(url).path.replace('-',' '))}
+                if len(matches)>=2 or any(len(w)>=10 and w[:6] in matches for w in task['terms85']):
+                    record=cache.get(url,{})
+                    if record.get('status')=='failed' and time.time()-record['time']<record.get('ttl',3600):
+                        continue
+                    ranked.append((len(matches),supply819.quality(history,institution(url)),
+                                   record.get('last_success') or 0,url))
+            leads=research.diverse([row[-1] for row in sorted(ranked,reverse=True)])[:6]
+            for url in leads:
+                memo[url]=research.fetch(url)
+            print('::notice::'+json.dumps(dict(partial=task['guide'],indexed=len(leads),
+                                               accessible=sum(bool(memo[u]) for u in leads))))
     broaden(candidates,memo,prior)
     atomic(POOL,pool)
     result={}

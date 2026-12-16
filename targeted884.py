@@ -143,9 +143,11 @@ def ranked(q,pages,accepted,skip,*,whole=False):
             groups[institution(u)].append((u,t))
             seen.add(key)
     result = []
+    import supply819
+    history=supply819.history() if whole else {}
     while groups:
         # Favor missing institutions without excluding high-relevance material.
-        for org in sorted(groups,key=lambda k:counts[k]):
+        for org in sorted(groups,key=lambda k:(counts[k],-supply819.quality(history,k))):
             take=2 if accepted and counts[org]==0 and len(counts)<3 else 1
             result.extend(groups[org][:take])
             del groups[org][:take]
@@ -401,7 +403,7 @@ def collect(q,pages,generate,log,reserve=False):
             after=remaining(q)[0]
             for n in range(before+1,after+1):
                 events.append(dict(request=n,stage=stage,items=len(group),submitted_by_org=distribution,new=0,status='interrupted'))
-        record=dict(stage=stage,items=len(group),submitted_by_org=distribution,new=0,status='response',request=after if after>before else None)
+        record=dict(attempts=after-before,stage=stage,items=len(group),submitted_by_org=distribution,new=0,status='response',request=after if after>before else None)
         if after>before:
             events[-1]=record
         else:
@@ -473,6 +475,9 @@ def collect(q,pages,generate,log,reserve=False):
                 seen.update(group.values())
                 if result['status']=='READY FOR REVIEW' and not result.get('blockers'):
                     pending = {k:v for k,v in group.items() if k in result['excerpts']}
+                if os.getenv('GITHUB_ACTIONS')=='true':
+                    import supply819
+                    supply819.record(group,'source_check',events[-1]['attempts'],pending)
                 events[-1].update(selected=len(pending),rejections=metrics.rejection_counts(result,group,set(pending)))
                 save()
                 if not pending:
@@ -508,6 +513,13 @@ def collect(q,pages,generate,log,reserve=False):
                     rows.append(dict(url=url,excerpt=t,checked=datetime.date.today().isoformat()))
             unique=r.dedupe(rows)
             rows=balanced_limit(evidence818.trusted(unique,pages) if reserve else unique)
+            if os.getenv('GITHUB_ACTIONS')=='true':
+                import supply819
+                fresh={(x['url'],x['excerpt']) for x in rows}-prior_pairs
+                kept={k for k,pair in group.items() if pair in fresh}
+                dup={x.get('id') for x in result.get('rejections',[]) if isinstance(x,dict)
+                     and x.get('reason')=='duplicate' and isinstance(x.get('id'),str)}
+                supply819.record(group,'excerpts',events[-1]['attempts'],kept,dup)
             events[-1].update(context_checks=len(group.keys() & contexts.keys()),accepted=len(ids),distribution=metrics.distribution(rows),duplicates=before+len(ids)-len(unique),
                               overflow=len(unique)-len(rows),new=sum((x["url"],x["excerpt"]) not in prior_pairs for x in rows),
                               rejections=metrics.rejection_counts(result,group,ids))
