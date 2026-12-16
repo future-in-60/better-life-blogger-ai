@@ -22,3 +22,13 @@ class Supply(unittest.TestCase):
                 with patch('research.time.time',return_value=now):
                     research.fetch(url)
             self.assertEqual(fetch.call_count,2)
+
+    def test_cached_partial(self):
+        import topic814 as t, os, time
+        q='How can students manage procrastination while studying?'
+        url='https://a.edu/procrastination'
+        task=dict(question=q,terms85=['procrastination'],urls=[],category='Personal Growth',guide='auto1')
+        pool={'auto1':dict(task=task,state='EXHAUSTED',verified=11,orgs=7)}
+        with patch.dict(os.environ,RESEARCH_STOCK='true'),patch.object(t,'atomic'),patch.object(t,'load',side_effect=[pool,{url:'procrastination'}]),patch.object(research,'cache_load',return_value={url:dict(status='failed',time=time.time())}),patch.object(research,'fetch') as fetch:
+            self.assertEqual(t.resumable({},[],{q}),[])
+            fetch.assert_not_called()

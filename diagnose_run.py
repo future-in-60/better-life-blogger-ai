@@ -77,6 +77,7 @@ if stock:
            and isinstance(counts,dict) and set(counts)==set(CATEGORIES)
            and all(type(v) is int and 0<=v<=3 for v in counts.values()))
     if not valid:
+        print('::notice::'+json.dumps(dict(stock_error=summary['error'],status=summary['status'],pause_kind=summary['pause'].get('kind'))))
         sys.exit('Invalid research-only result')
     print('::notice::'+json.dumps(dict(live_stock_checked=counts,restoration=read('queue-restored'))))
     for label,record in [('catalog818',read('catalog818',{})),
