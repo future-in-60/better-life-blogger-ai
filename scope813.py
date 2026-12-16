@@ -11,7 +11,10 @@ under which conditions and exceptions. Preserve negation, optionality, purpose
 and limits. Omit nonessential numbers. Never turn a practice interval into a
 recommended answer length, a drafting exercise into a final resume rule, a
 possibility into a guarantee, or an observation into advice. Do not infer
-effects or add actions. If a clause cannot be supported, leave it out.
+effects or add actions. Use plain international English. Preserve regional limits on
+laws, programmes and growing seasons. Prefer supported soil or climate conditions
+over local calendar dates. Never invent conversions. Keep everyday habit tips
+distinct from treatment. If a clause cannot be supported, leave it out.
 """
 AUDIT = """
 Independently reconstruct the scope from each original excerpt. Reject a changed
@@ -26,6 +29,11 @@ Separately provide reader_notes, a short concrete observation per dimension.
 Assess English phrasing, direct answer, practical usefulness, transitions,
 repetition, source fidelity and reliability, differentiation against supplied
 prior articles only and search intent. State unknown when evidence is missing.
+In source_meaning explicitly report international applicability. Reject local laws,
+climate-specific dates, seasons or standards presented as universal, unsupported
+unit conversions, and habit guidance presented as medical treatment. In
+source_reliability note any dependence on a single institution and distinguish
+a single source from independent consensus. Use concise notes.
 These notes cannot excuse any blocker or establish originality or ranking.
 """
 MARKERS={
