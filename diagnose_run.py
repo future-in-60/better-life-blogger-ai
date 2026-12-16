@@ -1,6 +1,7 @@
 """Summarise artifact counts without exposing prompts, credentials or excerpts."""
 import json
 import sys
+import os
 from collections import Counter
 from source_first import institution
 from pathlib import Path
@@ -65,6 +66,23 @@ for attempt in attempts:
     print('::notice::'+json.dumps({'research_candidate':{k:attempt.get(k) for k in
         ('guide','category','question','approved_excerpts','pictures','usable','reason')}}))
 summary['overlap_count']=len(read('overlaps',[]))
+stock=os.getenv('RESEARCH_STOCK')=='true'
+if stock:
+    from queue87 import CATEGORIES
+    counts=read('research-stock')
+    delivery=read('delivery',{})
+    valid=(os.getenv('EDITOR_MODE')=='AUTO' and os.getenv('DELIVERY')=='preview'
+           and summary['status']=='RESEARCH ONLY' and delivery.get('blogger_write_attempted') is False
+           and not (root/'write.json').exists() and not (root/'article.html').exists()
+           and isinstance(counts,dict) and set(counts)==set(CATEGORIES)
+           and all(type(v) is int and 0<=v<=3 for v in counts.values()))
+    if not valid:
+        sys.exit('Invalid research-only result')
+    print('::notice::'+json.dumps(dict(live_stock_checked=counts,restoration=read('queue-restored'))))
+    for label,record in [('catalog818',read('catalog818',{})),
+                         ('full_inventory',read('../checkpoint/evidence818/catalog-check',{}))]:
+        if record:
+            print('::notice::'+json.dumps({label:{k:v for k,v in record.items() if k!='urls'}}))
 coverage=summary.pop('viability')
 def compact():
     return json.dumps(summary,separators=(',',':'))
@@ -86,6 +104,9 @@ if (root/'recovery-input.json').exists():
         run_calls=budget.get('run_calls'),day_total=sum(budget.get('stages',{}).values()),
         pause=summary['pause'],words=summary['words'],cited=summary['cited'],
         verified=summary['evidence'],photos=summary['photos'])))
+
+if stock:
+    sys.exit(0)
 
 for i in range(0,len(coverage),6):
     print('::notice::'+json.dumps(dict(viability=coverage[i:i+6]),separators=(',',':')))

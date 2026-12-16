@@ -98,8 +98,8 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 inventory.update(stock(available,unavailable,ready_questions=ready_questions))
                 live_items.extend(available)
                 if stock_only:
-                    print('::notice::'+json.dumps(dict(restored_tasks=len(queued),
-                        revalidated=sum(t['question'] in ready_questions for t in queued))))
+                    budget82.atomic(Path('output/queue-restored.json'),dict(restored_tasks=len(queued),
+                        revalidated=sum(t['question'] in ready_questions for t in queued)))
                 thin=[c for c in categories if inventory[c]<3]
                 if stock_only and not thin:
                     print('::notice::'+json.dumps(dict(research_inventory=inventory)))

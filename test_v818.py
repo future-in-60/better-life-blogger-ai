@@ -220,3 +220,20 @@ class Research(unittest.TestCase):
                 self.assertEqual(len(result['families']),13 if full else 4)
                 if full:
                     self.assertEqual(result['checked'],58)
+
+    def test_diagnose_research_is_not_article_approval(self):
+        import runpy,sys,queue87
+        root=Path('output')
+        root.mkdir()
+        budget82.atomic(root/'delivery.json',dict(status='RESEARCH ONLY',blogger_write_attempted=False))
+        budget82.atomic(root/'research-stock.json',dict.fromkeys(queue87.CATEGORIES,0))
+        with patch.dict(os.environ,RESEARCH_STOCK='true',EDITOR_MODE='AUTO',DELIVERY='preview'), \
+                patch.object(sys,'argv',['diagnose_run.py','output']),patch('builtins.print'):
+            for stage in ('research','draft','preview'):
+                if stage=='draft':
+                    (root/'write.json').write_text('{}')
+                if stage=='preview':
+                    os.environ['RESEARCH_STOCK']='false'
+                with self.assertRaises(SystemExit) as result:
+                    runpy.run_path(str(Path(__file__).with_name('diagnose_run.py')))
+                self.assertEqual(result.exception.code==0,stage=='research')
