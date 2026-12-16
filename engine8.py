@@ -52,7 +52,7 @@ def select(question,pages,generate,log,combine=False):
         if r.sufficient(rows): break
     return r.dedupe(rows)
 
-def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True):
+def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True,*,stock_only=False):
     items=r.catalog(); data=old.state(); attempts=[]; now=time.time(); deadline=time.monotonic()+1200
     items=db.balanced(items,existing,data)
     if brief: items=[dict(x,question=brief) for x in items if similar(brief,x['question'])][:1] or [{'question':brief,'urls':[],'category':'Lifestyle'}]
@@ -66,11 +66,17 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
     memo={}
     import budget82
     strict=os.getenv('EDITOR_MODE')=='AUTO' and not brief
+    if stock_only and not (strict and os.getenv('GITHUB_ACTIONS')=='true'):
+        raise ValueError('Stock requires a protected AUTO run')
+    live_items=[]
+    ready_questions=set()
+    inventory={}
     if strict:
         from auto82 import duplicate
         from queue87 import blocked, order, approvals
         from feasibility85 import shortlist
         unavailable=existing+[dict(question=q) for q in blocked(priority)]
+        prior_intents=unavailable.copy()
         ranked=[x for x in items if not duplicate(x['question'],unavailable)]
         categories=order(approvals(),os.getenv('NEW_CATEGORY'))
         if os.getenv('STRICT_CATEGORY')=='true':
@@ -80,18 +86,43 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
         def candidates():
             from research893 import portfolio
             available=[]
+            from evidence818 import queue,supply
+            queued=list(queue(categories,unavailable))
+            known={i['question'] for i in queued}
+            intake=queued+[i for i in ranked if i['question'] not in known]
             for priority_index,category in enumerate(categories):
-                if ranked:
-                    available.extend(dict(item,rotation=priority_index) for item in shortlist(ranked,memo,category))
+                if intake:
+                    available.extend(dict(item,rotation=priority_index) for item in shortlist(intake,memo,category))
+            if os.getenv('GITHUB_ACTIONS')=='true':
+                from evidence818 import stock
+                inventory.update(stock(available,unavailable,ready_questions=ready_questions))
+                live_items.extend(available)
+                thin=[c for c in categories if inventory[c]<3]
+                if stock_only and not thin:
+                    print('::notice::'+json.dumps(dict(research_inventory=inventory)))
+                    return
+                leads=supply(thin,memo,unavailable+intake) if thin else []
+                for i,category in enumerate(categories):
+                    if any(t['category']==category for t in leads):
+                        available.extend(dict(item,rotation=i) for item in shortlist(leads,memo,category))
             from topic814 import prepare,sample
             from targeted884 import potential,CheckpointConflict
+            if os.getenv('GITHUB_ACTIONS')=='true':
+                print('::notice::'+json.dumps(dict(research_inventory=inventory)))
             strong=0
             for candidate in available:
+                if stock_only and candidate['category'] not in thin:
+                    continue
                 try:
                     c=potential(candidate['question'],candidate['live85'])
                 except CheckpointConflict:
                     continue
-                strong+=int(c.get('sufficient') or (c['possible'] and not c['low_yield'] and not c['stalled'] and c['screen_depth']>=3 and c['practical_orgs']>=3))
+                if c.get('sufficient'):
+                    if stock_only:
+                        continue
+                    strong=2
+                    break
+                strong+=int(c['possible'] and not c['low_yield'] and not c['stalled'] and c['screen_depth']>=3 and c['practical_orgs']>=3)
             # Do not spend the shared request while two deep candidates remain.
             if strong>=2:
                 generate_more=None
@@ -105,7 +136,12 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                     continue
                 available.extend(dict(item,rotation=i) for item in shortlist(discovered,memo,category))
             from ready815 import exhausted
-            yield from portfolio([a for a in available if not exhausted(a['question'])])
+            unique={}
+            for candidate in available:
+                if stock_only and candidate['category'] not in thin:
+                    continue
+                unique.setdefault(candidate['question'],candidate)
+            yield from portfolio([a for a in unique.values() if not exhausted(a['question'])])
         items=candidates()
     else:
         items=items[:24]
@@ -115,6 +151,12 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             if len(attempts)>=2:
                 break
             forecast=item.get('research893',{})
+            if stock_only:
+                if inventory[item['category']]>=3 or item['question'] in ready_questions:
+                    continue
+                if forecast.get('sufficient'):
+                    live_items.append(item)
+                    continue
             required=0 if forecast.get('sufficient') else (1 if forecast.get('pending') else 2)
             if remaining(item['question'],protect=True)[1]<required:
                 continue
@@ -136,7 +178,8 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             from topic814 import update
             update(item.get('guide'),'RESEARCHING',run=os.getenv('GITHUB_RUN_ID','local'))
             from queue87 import enqueue
-            enqueue(dict(question=q,stage='research'),os.getenv('GITHUB_RUN_ID','local'),'in progress')
+            if not stock_only:
+                enqueue(dict(question=q,stage='research'),os.getenv('GITHUB_RUN_ID','local'),'in progress')
         pages=item.get("live85") or old.collect(dict(item,_pages=memo),prior,log)
         if len({old.institution(u) for u in pages})<3 and (brief or item.get("curated")):
             for u in r.diverse(r.discover(q,log))[:6]:
@@ -145,7 +188,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                     if p: pages[u]=p
         evidence=[]
         if len({old.institution(u) for u in pages})>=3:
-            if not brief:
+            if not brief and not stock_only:
                 from resume82 import load, record
                 if load().get('question')!=q:
                     record(q,'research')
@@ -178,19 +221,33 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
         if strict:
             ready=ready and len({old.institution(e['url']) for e in evidence})>=3 and all(
                 r.allowed(e['url']) and e['excerpt'] in pages.get(e['url'],'') for e in evidence)
-            verified=ready
             if ready and os.getenv('GITHUB_ACTIONS')=='true':
+                from evidence818 import enqueue as enqueue_ready,trusted
+                evidence=trusted(evidence,pages)
+                avoid=unavailable[:-1]+[dict(question=other) for other in ready_questions if other!=q]
+                ready=enqueue_ready(item,evidence,avoid)
+            verified=ready
+            if ready and stock_only:
+                live_items.append(item)
+                inventory[item['category']]+=1
+            if ready and not stock_only and os.getenv('GITHUB_ACTIONS')=='true':
                 from ready815 import reserve
                 ready=reserve(item,evidence,generate)
+                if not ready:
+                    from evidence818 import suspend
+                    suspend(q,'visual or budget hold')
                 log.append(dict(verified_before_visual=True,visual_ready=ready))
             deferred=any(d.get('pending_count',0)>0 for d in log if isinstance(d,dict))
             if deferred and not verified:
                 hybrid816.record(q,'AUDIT_PENDING')
             elif not verified and any(d.get('calls',0)>0 for d in log if isinstance(d,dict)):
                 hybrid816.park(q,forecast)
-            update(item.get('guide'),'WRITABLE' if ready else ('TEMPORARY' if verified or deferred else 'EXHAUSTED'),verified=len(evidence),
+            state='TEMPORARY' if verified or deferred else 'EXHAUSTED'
+            if ready:
+                state='RESEARCH_READY' if stock_only else 'WRITABLE'
+            update(item.get('guide'),state,verified=len(evidence),
                    verified_sources=len({e['url'] for e in evidence}),orgs=len({old.institution(e['url']) for e in evidence}))
-            if not ready:
+            if not ready and not stock_only:
                 from queue87 import enqueue
                 enqueue(dict(question=q,stage='research'),os.getenv('GITHUB_RUN_ID','local'),'insufficient evidence' if not verified else 'prewriting photo or budget HOLD')
         attempts.append({'estimate':item.get('research893',{}).get('estimated_requests'),
@@ -204,10 +261,18 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             from budget82 import atomic
             atomic(Path('output/research-diagnostics.json'),attempts)
             atomic(Path('output/selection.json'),dict(question=q,category=item.get('category'),automatic=True))
-        if ready:
+        if ready and not stock_only:
+            if strict and os.getenv('GITHUB_ACTIONS')=='true':
+                from evidence818 import claim
+                claim(q)
             if item.get('candidates85'):
                 from photos import staged
                 staged.clear()
                 staged.extend(item['candidates85'])
             return q,evidence,attempts
+    if stock_only:
+        from evidence818 import stock
+        tally=stock(live_items,prior_intents)
+        budget82.atomic(Path('output/research-stock.json'),tally)
+        print('::notice::'+json.dumps(dict(live_stock_checked=tally)))
     return '',[],attempts

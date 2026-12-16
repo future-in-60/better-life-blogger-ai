@@ -234,11 +234,17 @@ def google_token():
 
 def main():
     token=None
-    save('run-info.json', {'version':'8.17.0','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
+    save('run-info.json', {'version':'8.18.0','commit':os.getenv('GITHUB_SHA','local'),'run_id':os.getenv('GITHUB_RUN_ID','local')})
     mode=os.getenv('EDITOR_MODE','PLAN').upper()
     if mode not in ('PLAN','WRITE','REVIEW','AUTO','DIAGNOSE','PHOTO_TEST','RESEARCH_TEST'): raise ValueError('Invalid editor mode')
     delivery=os.getenv('DELIVERY','preview').lower()
     if delivery not in ('preview','draft'): raise ValueError('Invalid delivery')
+    stock_only=os.getenv('RESEARCH_STOCK')=='true'
+    if stock_only and (os.getenv('STRICT_CATEGORY')=='true' or os.getenv('ARTICLE_BRIEF','').strip()
+                       or mode!='AUTO' or delivery!='preview' or os.getenv('CHECKPOINT_RUN')
+                       or os.getenv('PHOTO_RECOVERY','none')!='none' or os.getenv('RESUME_REVIEW')=='true'
+                       or os.getenv('GITHUB_ACTIONS')!='true'):
+        raise ServicePaused('Research stock requires a fresh AUTO preview runner')
     if mode=='AUTO':
         save('delivery.json',dict(status='HOLD',blogger_write_attempted=False))
         if delivery!='preview' or os.getenv('ARTICLE_BRIEF','').strip():
@@ -298,12 +304,20 @@ def main():
             if not page: break
     existing=[{'title':p.get('title'),'url':p.get('url'),'status':p['listing_status'],'excerpt':BeautifulSoup(p.get('content',''),'html.parser').get_text(' ',strip=True)[:500]} for p in posts]
     automatic=mode=='AUTO' and not os.getenv('ARTICLE_BRIEF','').strip()
-    config=json.load(open('editorial.json')); brief=os.getenv('ARTICLE_BRIEF','').strip() or open('brief.txt').read().strip()
+    from pathlib import Path
+    config=json.loads(Path('editorial.json').read_text())
+    brief=os.getenv('ARTICLE_BRIEF','').strip() or Path('brief.txt').read_text().strip()
     interrupted=None
     if automatic:
         from pipeline84 import begin
         from interrupted810 import prepare
         from quality import history
+        if stock_only:
+            from engine8 import choose
+            _,_,attempts=choose(generate,existing+history(),{},stock_only=True)
+            save('research-diagnostics.json',attempts)
+            save('delivery.json',dict(status='RESEARCH ONLY',blogger_write_attempted=False))
+            return
         interrupted=None if os.getenv('STRICT_CATEGORY')=='true' else prepare(existing+history())
         if rt.POLICY.get('expect_resume') and not interrupted:
             raise ServicePaused('HOLD unmatched interrupted writing checkpoint')

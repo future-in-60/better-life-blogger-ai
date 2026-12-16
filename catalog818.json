@@ -1,0 +1,294 @@
+{
+  "composting": {
+    "category": "Hobbies",
+    "terms": [
+      "compost",
+      "greens",
+      "browns",
+      "moisture",
+      "pile"
+    ],
+    "photos": [
+      "compost bin",
+      "garden fork",
+      "compost pile"
+    ],
+    "urls": [
+      "https://www.epa.gov/recycle/composting-home",
+      "https://content.ces.ncsu.edu/backyard-composting-of-yard-garden-and-food-discards",
+      "https://extension.umn.edu/managing-soil-and-nutrients/composting-home-gardens",
+      "https://extension.psu.edu/home-composting-a-guide-for-home-gardeners",
+      "https://extension.oregonstate.edu/catalog/pub/em-9308-composting-your-backyard",
+      "https://extension.colostate.edu/topic-areas/yard-garden/composting-yard-waste-7-212/"
+    ],
+    "action": "compost at home"
+  },
+  "taking notes": {
+    "category": "Personal Growth",
+    "terms": [
+      "notes",
+      "lecture",
+      "review",
+      "study",
+      "cornell"
+    ],
+    "photos": [
+      "notebook",
+      "lecture hall",
+      "writing notes"
+    ],
+    "urls": [
+      "https://learningcenter.unc.edu/tips-and-tools/effective-note-taking-in-class/",
+      "https://lsc.cornell.edu/how-to-study/taking-notes/cornell-note-taking-system/",
+      "https://www.usu.edu/academic-support/note-taking",
+      "https://learninglab.stanford.edu/learning-strategies/taking-notes"
+    ],
+    "action": "take notes"
+  },
+  "managing study time": {
+    "category": "Personal Growth",
+    "terms": [
+      "schedule",
+      "study",
+      "planning",
+      "calendar",
+      "assignments"
+    ],
+    "photos": [
+      "weekly planner",
+      "calendar",
+      "study desk"
+    ],
+    "urls": [
+      "https://learningcenter.unc.edu/tips-and-tools/using-planners/",
+      "https://learningcenter.unc.edu/tips-and-tools/studying-101-study-smarter-not-harder/",
+      "https://lsc.cornell.edu/how-to-study/studying-for-and-taking-exams/the-five-day-study-plan/",
+      "https://www.usu.edu/academic-support/time-management",
+      "https://success.oregonstate.edu/learning/time"
+    ],
+    "action": "manage study time"
+  },
+  "listening to children": {
+    "category": "Relationships",
+    "terms": [
+      "listening",
+      "feelings",
+      "communication",
+      "child",
+      "attention"
+    ],
+    "photos": [
+      "family conversation",
+      "parent child",
+      "family table"
+    ],
+    "urls": [
+      "https://www.unicef.org/parenting/child-care/9-tips-for-better-communication",
+      "https://www.cdc.gov/parenting-toddlers/communication/active-listening.html",
+      "https://raisingchildren.net.au/school-age/connecting-communicating/communicating/talking-listening",
+      "https://www.healthychildren.org/English/family-life/family-dynamics/communication-discipline/Pages/How-to-Communicate-with-a-Child.aspx",
+      "https://www.betterhealth.vic.gov.au/health/healthyliving/family-relationships-communication"
+    ],
+    "action": "listen to children"
+  },
+  "resolving roommate conflicts": {
+    "category": "Relationships",
+    "terms": [
+      "roommate",
+      "conflict",
+      "agreement",
+      "communicate",
+      "respect"
+    ],
+    "photos": [
+      "dorm room",
+      "shared kitchen",
+      "roommates"
+    ],
+    "urls": [
+      "https://housing.uiowa.edu/roommate-conflict",
+      "https://www.colorado.edu/living/roommate-conflict",
+      "https://housing.uga.edu/roommates/",
+      "https://housing.cornell.edu/community-life/living-campus/living-roommate",
+      "https://housing.ucsc.edu/roommates/index.html"
+    ],
+    "action": "resolve roommate conflicts"
+  },
+  "reducing food waste": {
+    "category": "Lifestyle",
+    "terms": [
+      "leftovers",
+      "waste",
+      "shopping",
+      "storage",
+      "food"
+    ],
+    "photos": [
+      "grocery list",
+      "refrigerator",
+      "vegetables"
+    ],
+    "urls": [
+      "https://www.epa.gov/recycle/preventing-wasted-food-home",
+      "https://www.fda.gov/food/consumers/tips-reduce-food-waste",
+      "https://www.usda.gov/foodlossandwaste/consumers",
+      "https://www.myplate.gov/eat-healthy/healthy-eating-budget/shop-smart",
+      "https://extension.umn.edu/preserve-food/reduce-food-waste"
+    ],
+    "action": "reduce food waste"
+  },
+  "watching birds responsibly": {
+    "category": "Hobbies",
+    "terms": [
+      "bird",
+      "wildlife",
+      "observe",
+      "distance",
+      "disturb"
+    ],
+    "photos": [
+      "binoculars",
+      "birdwatching",
+      "nature trail"
+    ],
+    "urls": [
+      "https://www.nps.gov/subjects/birds/birding.htm",
+      "https://www.fws.gov/story/2022-04/wildlife-viewing-etiquette",
+      "https://www.audubon.org/photography/ethics/audubons-guide-ethical-bird-photography-and-videography",
+      "https://www.allaboutbirds.org/news/birding-etiquette/"
+    ],
+    "action": "watch birds responsibly"
+  },
+  "preserving family photographs": {
+    "category": "Hobbies",
+    "terms": [
+      "photographs",
+      "prints",
+      "storage",
+      "albums",
+      "handling"
+    ],
+    "photos": [
+      "photo album",
+      "photographs",
+      "archival box"
+    ],
+    "urls": [
+      "https://www.archives.gov/preservation/family-archives/storing",
+      "https://www.loc.gov/preservation/care/photo.html",
+      "https://www.si.edu/spotlight/mci-preserving-artifacts/photographs",
+      "https://www.nps.gov/museum/publications/conserveogram/14-02.pdf"
+    ],
+    "action": "preserve family photographs"
+  },
+  "starting a container garden": {
+    "category": "Hobbies",
+    "terms": [
+      "container",
+      "potting",
+      "drainage",
+      "water",
+      "plants"
+    ],
+    "photos": [
+      "flower pot",
+      "potting soil",
+      "watering can"
+    ],
+    "urls": [
+      "https://extension.umd.edu/resource/growing-vegetables-containers/",
+      "https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers",
+      "https://extension.illinois.edu/container-gardens",
+      "https://extension.psu.edu/container-vegetable-gardening"
+    ],
+    "action": "start a container garden"
+  },
+  "preparing a presentation": {
+    "category": "Personal Growth",
+    "terms": [
+      "presentation",
+      "audience",
+      "rehearse",
+      "slides",
+      "speaking"
+    ],
+    "photos": [
+      "podium",
+      "lecture hall",
+      "projector"
+    ],
+    "urls": [
+      "https://writingcenter.unc.edu/tips-and-tools/speeches/",
+      "https://www.extension.harvard.edu/blog/10-tips-for-improving-your-public-speaking-skills/",
+      "https://www.cmu.edu/student-success/other-resources/handouts/comm-supp-pdfs/oral-presentations.pdf",
+      "https://writing.wisc.edu/handbook/assignments/oralpresentations/"
+    ],
+    "action": "prepare a presentation"
+  },
+  "planning family meals together": {
+    "category": "Relationships",
+    "terms": [
+      "family",
+      "mealtime",
+      "together",
+      "conversation",
+      "cooking"
+    ],
+    "photos": [
+      "family dinner",
+      "dining table",
+      "meal preparation"
+    ],
+    "urls": [
+      "https://www.myplate.gov/eat-healthy/healthy-eating-budget/make-plan",
+      "https://www.health.harvard.edu/blog/the-benefits-of-family-dinner-201502277837",
+      "https://extension.usu.edu/relationships/research/strengthening-families-through-family-meals",
+      "https://www.healthychildren.org/English/healthy-living/nutrition/Pages/The-Benefits-of-Family-Meals.aspx"
+    ],
+    "action": "plan family meals together"
+  },
+  "washing clothes efficiently": {
+    "category": "Lifestyle",
+    "terms": [
+      "laundry",
+      "washer",
+      "water",
+      "detergent",
+      "drying"
+    ],
+    "photos": [
+      "washing machine",
+      "laundry basket",
+      "clothesline"
+    ],
+    "urls": [
+      "https://www.energy.gov/energysaver/laundry",
+      "https://www.energystar.gov/products/clothes_washers",
+      "https://www.epa.gov/watersense/start-saving",
+      "https://extension.uga.edu/publications/detail.html?number=C1042"
+    ],
+    "action": "wash clothes efficiently"
+  },
+  "recycling household items": {
+    "category": "Lifestyle",
+    "terms": [
+      "recycling",
+      "recycle",
+      "collection",
+      "plastic",
+      "containers"
+    ],
+    "photos": [
+      "recycling bin",
+      "cardboard boxes",
+      "glass bottles"
+    ],
+    "urls": [
+      "https://www.epa.gov/recycle/how-do-i-recycle-common-recyclables",
+      "https://dec.ny.gov/environmental-protection/recycling-composting/recycling",
+      "https://calrecycle.ca.gov/publiced/earthday/what/",
+      "https://www.mass.gov/info-details/how-where-to-recycle"
+    ],
+    "action": "recycle household items"
+  }
+}

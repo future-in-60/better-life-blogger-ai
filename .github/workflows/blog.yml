@@ -28,6 +28,10 @@ on:
         type: choice
         options: [Default, Relationships, Personal Growth, Lifestyle, Hobbies]
         default: Default
+      research_stock:
+        description: AUTO preview only, build research inventory without drafting or approval
+        type: boolean
+        default: false
       private_draft:
         description: Strict new category, save private Blogger draft after approval
         type: boolean
@@ -47,6 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 55
     env:
+      RESEARCH_STOCK: ${{ inputs.research_stock }}
       EDITOR_MODE: ${{ inputs.editor_mode }}
       ALLOW_BLOGGER_WRITE: ${{ vars.ALLOW_BLOGGER_WRITE || 'false' }}
       DELIVERY: ${{ inputs.delivery }}
@@ -57,6 +62,8 @@ jobs:
       SEARCH_CONSOLE_SITE: ${{ vars.SEARCH_CONSOLE_SITE }}
       GA4_PROPERTY_ID: ${{ vars.GA4_PROPERTY_ID }}
     steps:
+      - if: inputs.research_stock && (inputs.editor_mode != 'AUTO' || inputs.delivery != 'preview' || inputs.private_draft || inputs.checkpoint_id != '' || inputs.restore_photos != 'none' || inputs.resume_review || inputs.brief != '')
+        run: exit 1
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
@@ -140,9 +147,9 @@ jobs:
         run: python main.py
       - if: always()
         run: python diagnose_run.py output
-      - if: inputs.delivery == 'preview' && (inputs.editor_mode == 'WRITE' || inputs.editor_mode == 'AUTO')
+      - if: inputs.research_stock != true && inputs.delivery == 'preview' && (inputs.editor_mode == 'WRITE' || inputs.editor_mode == 'AUTO')
         run: python verify_preview.py output
-      - if: failure() && inputs.editor_mode == 'AUTO'
+      - if: failure() && inputs.editor_mode == 'AUTO' && inputs.research_stock != true
         run: python pipeline84.py hold
       - if: always() && inputs.editor_mode == 'AUTO' && steps.latest.outputs.cache-matched-key != ''
         run: python audit88.py end
@@ -161,7 +168,7 @@ jobs:
     outputs:
       digest: ${{ steps.verify.outputs.digest }}
     needs: article
-    if: inputs.editor_mode == 'AUTO' && inputs.delivery == 'preview'
+    if: inputs.editor_mode == 'AUTO' && inputs.delivery == 'preview' && inputs.research_stock != true
     permissions:
       contents: read
       actions: read

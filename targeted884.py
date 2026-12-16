@@ -1,5 +1,6 @@
 """Question-scoped research. Only a second, independent audit promotes excerpts."""
 import audit895
+import evidence818
 from resilience import ServicePaused
 import datetime
 import json
@@ -90,7 +91,7 @@ def balanced_limit(unique,limit=24):
     return [unique[i] for i in sorted(i for _,i in order[:limit])]
 
 
-def ranked(q,pages,accepted,skip):
+def ranked(q,pages,accepted,skip,*,whole=False):
     from engine8 import tokens
     terms = set(tokens(q))
     anchors={w[:5] for w in terms if len(w)>=5 and w not in ('their','about','without','every','through','during','first')}
@@ -119,7 +120,7 @@ def ranked(q,pages,accepted,skip):
         if thematic:
             hits=[w.rstrip('s') for w in re.findall('[a-z]{4,}',page[:1400].lower()) if w.rstrip('s') in thematic]
             dedicated=len(hits)>=4 and len(set(hits))>=2 and any(w[:5] in anchors for w in hits)
-        for t in metrics.passages(page):
+        for t in (evidence818.passages(page) if whole else metrics.passages(page)):
             if not eligible(t) or NAV.search(t) or (url,t) in skip:
                 continue
             score=metrics.score(t,match,anchors) if terms else 0
@@ -260,11 +261,11 @@ def audit_window(pending,rows,limit=AUDIT_LIMIT):
 def diversity_pool(pool,rows):
     """Once volume is sufficient, spend screening calls on missing institutions."""
     known=orgs(rows)
-    if 10<=len(rows)<15 and len(known)<3 and len(pool)>48:
+    if rows and len(rows)<15 and len(known)<3 and len(pool)>32:
         missing=[(u,t) for u,t in pool if institution(u) not in known]
         if missing:
             # Reserve half of the next screen for as-yet unrepresented institutions.
-            priority=missing[:24]
+            priority=missing[:min(24,max(1,len(pool)//2))]
             return priority+[item for item in pool if item not in priority]
     if len(rows)>=15 and len(known)<3 and sum(len(e['excerpt'].split()) for e in rows)>=180:
         return [(u,t) for u,t in pool if institution(u) not in known]
@@ -273,7 +274,8 @@ def diversity_pool(pool,rows):
 
 def potential(q,pages):
     pages,keys,cached,rows,_,old,seen,pending=restore(q,pages)
-    pool=ranked(q,pages,rows,seen|{(x['url'],x['excerpt']) for x in cached})
+    rows=evidence818.trusted(rows,pages)
+    pool=list(evidence818.distinct(ranked(q,pages,rows,seen|{(x['url'],x['excerpt']) for x in cached},whole=True)))
     slots=remaining(q,protect=os.getenv('GITHUB_ACTIONS')=='true')[1]
     waiting=[dict(url=u,excerpt=t) for u,t in pending.values()]
     untested=[dict(url=u,excerpt=t) for u,t in pool]
@@ -365,6 +367,8 @@ def productive_cap(initial,left,verified,org_count,pending,reused,events):
 def collect(q,pages,generate,log,reserve=False):
     depth_audited=False
     pages,keys,cached,rows,path,old,seen,pending=restore(q,pages)
+    if reserve:
+        rows=evidence818.trusted(rows,pages)
     restored=len(pending)
     start,left = remaining(q,protect=reserve)
     if os.getenv('GITHUB_ACTIONS')=='true':
@@ -418,8 +422,12 @@ def collect(q,pages,generate,log,reserve=False):
                 elif not pending or not needs_depth(rows):
                     break
                 depth_audited=True
-            cap=productive_cap(initial,left,len(rows),len(orgs(rows)),len(pending),reused,events)
-            slots = candidate_slots(cap,requests,start,remaining(q))
+            if reserve:
+                slots=evidence818.opportunities(rows,reused,pending,events,remaining(q,protect=True)[1])
+                cap=requests+slots
+            else:
+                cap=productive_cap(initial,left,len(rows),len(orgs(rows)),len(pending),reused,events)
+                slots = candidate_slots(cap,requests,start,remaining(q))
             if slots<1:
                 break
             if not pending:
@@ -438,7 +446,12 @@ def collect(q,pages,generate,log,reserve=False):
                 if slots<2:
                     break
                 skip = seen | {(x['url'],x['excerpt']) for x in cached+rows}
-                pool = diversity_pool(ranked(q,pages,rows,skip),rows)
+                pool = diversity_pool(ranked(q,pages,rows,skip,whole=reserve),rows)
+                if reserve:
+                    pool=list(evidence818.distinct(pool))
+                    slots=evidence818.opportunities(rows,reused,pending,events,slots,pool)
+                    if slots<2:
+                        break
                 possible = r.dedupe(rows+[dict(url=u,excerpt=t) for u,t in pool[:(slots//2)*48]])
                 if requests>=4 and len(rows)-reused<=1:
                     break
@@ -475,7 +488,8 @@ def collect(q,pages,generate,log,reserve=False):
                           'a qualification, exception, intended audience, timing or prerequisite from the original. '
                           'Only the excerpt itself may support the advice. ')
             group,prompt = next(batches(q,window,instruction,prior=prior,contexts=contexts))
-            if candidate_slots(cap,requests,start,remaining(q))<1:
+            audit_room=remaining(q,protect=True)[1] if reserve else candidate_slots(cap,requests,start,remaining(q))
+            if audit_room<1:
                 break
             result=ask(group,prompt,'excerpts')
             ids=group.keys() & set(result['excerpts'])
@@ -491,7 +505,7 @@ def collect(q,pages,generate,log,reserve=False):
                     prior_text.append(' '.join(t.casefold().split()))
                     rows.append(dict(url=url,excerpt=t,checked=datetime.date.today().isoformat()))
             unique=r.dedupe(rows)
-            rows=balanced_limit(unique)
+            rows=balanced_limit(evidence818.trusted(unique,pages) if reserve else unique)
             events[-1].update(context_checks=len(group.keys() & contexts.keys()),accepted=len(ids),distribution=metrics.distribution(rows),duplicates=before+len(ids)-len(unique),
                               overflow=len(unique)-len(rows),new=sum((x["url"],x["excerpt"]) not in prior_pairs for x in rows),
                               rejections=metrics.rejection_counts(result,group,ids))
@@ -506,6 +520,8 @@ def collect(q,pages,generate,log,reserve=False):
         stats = dict(targeted=budget.identity(q)[:10],reused=reused,cap=cap,
                      calls=remaining(q)[0]-start,verified=len(rows),institutions=len(orgs(rows)),
                      words=sum(len(x['excerpt'].split()) for x in rows))
+        stats.update(logical_responses=sum(e['status']=='response' for e in events),
+                     interrupted_attempts=sum(e['status']=='interrupted' for e in events))
         stats.update(pending_count=len(pending),yield_summary=metrics.prior_yield(events),restored_pending=restored,distribution=metrics.distribution(rows),pages=len(pages))
         for record in events:
             metrics.event(dict(targeted=stats['targeted'],**record))

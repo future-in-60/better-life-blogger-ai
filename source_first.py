@@ -11,9 +11,13 @@ STATE=Path('checkpoint/source-first-v80.json')
 def institution(url):
     host=urlsplit(url).hostname or ''
     # MedlinePlus belongs to the National Library of Medicine at NIH.
-    if host=='medlineplus.gov' or host.endswith('.medlineplus.gov'): return 'nih.gov'
+    for owner,aliases in {'nih.gov':('medlineplus.gov','cancer.gov','nia.nih.gov'),
+                          'usda.gov':('myplate.gov','nutrition.gov','fsis.usda.gov'),
+                          'epa.gov':('energystar.gov',),'cornell.edu':('allaboutbirds.org',)}.items():
+        if any(host==alias or host.endswith('.'+alias) for alias in aliases):
+            return owner
     if host=='weather.gov' or host.endswith('.weather.gov'): return 'noaa.gov'
-    if host=="www.allaboutbirds.org": return "cornell.edu"
+
     return '.'.join(host.split('.')[-3 if host.endswith(('.org.uk','.gov.au')) else -2:])
 def state():
     try: return json.loads(STATE.read_text())

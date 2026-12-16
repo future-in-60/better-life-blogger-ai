@@ -230,7 +230,8 @@ def final_batch(inputs,title):
     return review_batch(inputs,title+' | Reviewed article: '+summary)
 
 def passages(pages,memo,common):
-    from research893 import practical,passages as split
+    from research893 import practical
+    from evidence818 import passages as split
     from evidence_gate import eligible
     groups={}
     seen=set()
