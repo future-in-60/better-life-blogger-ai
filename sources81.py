@@ -107,12 +107,16 @@ def lookup(question, url, page, model):
         return key, record['excerpts']
     return key, []
 
-def store(key, question, url, excerpts):
+def store(key, question, url, excerpts, *, page=None,model=None):
     try:
         db = json.loads(REGISTRY.read_text())
     except (OSError, ValueError):
         db = {}
     db[key] = dict(time=time.time(), question=question, url=url, excerpts=excerpts)
+    if page is not None:
+        import inventory820,audit895
+        binding=inventory820.bind(page,excerpts,model)
+        db[key].update(binding=binding,seal=audit895.digest([question,url,binding]))
     REGISTRY.parent.mkdir(exist_ok=True)
     tmp = REGISTRY.with_suffix('.tmp')
     tmp.write_text(json.dumps(dict(sorted(db.items(), key=lambda kv: kv[1]['time'])[-300:])))

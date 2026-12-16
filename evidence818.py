@@ -45,13 +45,12 @@ def cluster(subject,row,pages):
     hits=defaultdict(list)
     anchors={w[:5] for w in re.findall('[a-z]{4,}',subject)} | {row['terms'][0][:5]}
     support=defaultdict(set)
-    for url,page in pages.items():
-        if not isinstance(page,str) or not research.allowed(url):
-            continue
-        for line in passages(page):
+    from inventory820 import profiles
+    groups,tags=profiles(subject,pages,row['terms'])
+    for url,lines in groups.items():
+        for line in lines:
             tokens={w[:5] for w in re.findall('[a-z]{4,}',line.lower())}
-            if practical(line) and len(tokens & stems)>=2:
-                hits[url].append((line,tokens))
+            hits[url].append((line,tokens))
     hits={u:lines for u,lines in hits.items() if any(anchors & tokens for _,tokens in lines)}
     owners=Counter()
     urls=[]
@@ -69,12 +68,13 @@ def cluster(subject,row,pages):
             support[term].add(org)
     shared=[w for w in row['terms'] if len(support[w[:5]])>=3]
     report=dict(subject=subject,category=row['category'],potential_by_org=dict(owners),
-                urls=urls,shared=shared)
+                urls=urls,shared=shared,information_types=dict(tags))
     if sum(owners.values())<15 or sum(n>=2 for n in owners.values())<3 or len(shared)<2:
         return report,None
     # Only propose a caution angle when several institutions discuss limits.
-    q=(f'What should you avoid when {subject}?' if len(warnings)>=3 else
-       f"How can you {row['action']}?" if 'action' in row else f'What matters when {subject}?')
+    q=(f"How can you {row['action']}?" if 'action' in row else
+       f'What should you avoid when {subject}?' if len(warnings)>=3 and tags['caution']>=15
+       else f'What matters when {subject}?')
     return report,dict(question=q,guide='supply'+identity(q)[:16],category=row['category'],
                        urls=research.diverse(urls)[:16],terms85=shared,photos85=row['photos'],
                        intent=q,origin='passages818')

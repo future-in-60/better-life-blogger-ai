@@ -102,6 +102,8 @@ if __name__=='__main__':
         summary()
         from supply819 import emit
         emit()
+        import inventory820
+        inventory820.summary()
         for name in ('usage','research-yield','batches'):
             path=Path('output')/(name+'.jsonl')
             if path.exists():

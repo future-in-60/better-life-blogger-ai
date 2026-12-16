@@ -1,4 +1,5 @@
 """Question-scoped research. Only a second, independent audit promotes excerpts."""
+import inventory820
 import audit895
 import evidence818
 from resilience import ServicePaused
@@ -121,7 +122,7 @@ def ranked(q,pages,accepted,skip,*,whole=False):
         dedicated=False
         if thematic:
             from supply819 import topical
-            if whole and not topical(page,anchors,thematic):
+            if whole and not topical(page,anchors,thematic) and not any(r['url']==url for r in accepted):
                 continue
             hits=[w.rstrip('s') for w in re.findall('[a-z]{4,}',page[:1400].lower()) if w.rstrip('s') in thematic]
             dedicated=len(hits)>=4 and len(set(hits))>=2 and any(w[:5] in anchors for w in hits)
@@ -129,6 +130,8 @@ def ranked(q,pages,accepted,skip,*,whole=False):
             if not eligible(t) or NAV.search(t) or (url,t) in skip:
                 continue
             score=metrics.score(t,match,anchors) if terms else 0
+            if whole and thematic and accepted and not dedicated and not any(metrics.anchor_pattern(a).search(t.lower()) for a in anchors):
+                continue
             if dedicated and not score and metrics.practical(t) and len(t.split())>=12:
                 score=1
             if focus:
@@ -158,7 +161,7 @@ def ranked(q,pages,accepted,skip,*,whole=False):
                 del groups[org]
     if len(accepted)>=15 and len(counts)<3:
         return [(u,t) for u,t in result if institution(u) not in counts]
-    return result
+    return inventory820.high_signal(q,result,accepted) if whole else result
 
 
 def key_is_context_checked(key):
@@ -185,8 +188,15 @@ def restore(q,pages):
     pages = {u:p for u,p in pages.items() if r.allowed(u)}
     model = os.getenv('GEMINI_MODEL','default')
     keys, cached = {}, []
+    registry=json.loads(db.REGISTRY.read_text()) if db.REGISTRY.exists() else {}
     for url,page in pages.items():
         key,texts = db.lookup(q,url,page,model)
+        if not texts and key not in registry and registry:
+            for record in sorted(registry.values(),key=lambda v:-v.get('time',0)):
+                if record.get('url')==url:
+                    texts=inventory820.unchanged(record,q,url,page,model)
+                    if texts:
+                        break
         keys[url] = key
         live = {line.strip() for line in page.splitlines()} | (set(metrics.passages(page)) if key_is_context_checked(key) else set())
         cached.extend(dict(url=url,excerpt=t,checked=datetime.date.today().isoformat())
@@ -376,6 +386,13 @@ def collect(q,pages,generate,log,reserve=False):
     pages,keys,cached,rows,path,old,seen,pending=restore(q,pages)
     if reserve:
         rows=evidence818.trusted(rows,pages)
+    initial_pairs={(x['url'],x['excerpt']) for x in rows}
+    loss=Counter()
+    for x in old.get('verified',[]):
+        u=x['url']
+        if (u,x['excerpt']) not in initial_pairs:
+            loss['page_missing' if u not in pages else 'page_changed' if keys[u]!=old['keys'].get(u) else 'filtered']+=1
+    potential_count=0
     restored=len(pending)
     start,left = remaining(q,protect=reserve)
     if os.getenv('GITHUB_ACTIONS')=='true':
@@ -456,6 +473,7 @@ def collect(q,pages,generate,log,reserve=False):
                 pool = diversity_pool(ranked(q,pages,rows,skip,whole=reserve),rows)
                 if reserve:
                     pool=list(evidence818.distinct(pool))
+                    potential_count=max(potential_count,len(pool))
                     slots=evidence818.opportunities(rows,reused,pending,events,slots,pool)
                     if slots<2:
                         break
@@ -527,9 +545,9 @@ def collect(q,pages,generate,log,reserve=False):
                               overflow=len(unique)-len(rows),new=sum((x["url"],x["excerpt"]) not in prior_pairs for x in rows),
                               rejections=metrics.rejection_counts(result,group,ids))
             for u,key in keys.items():
-                texts = list(dict.fromkeys(x['excerpt'] for x in cached+unique if x['url']==u))
+                texts = list(dict.fromkeys(x['excerpt'] for x in cached+rows if x['url']==u))
                 if any((u,t) in group.values() for t in texts):
-                    db.store(key,q,u,texts)
+                    db.store(key,q,u,texts,page=pages[u],model=os.getenv('GEMINI_MODEL','default'))
                     budget.atomic(ROOT/'context894'/key,True)
             save()
     finally:
@@ -542,6 +560,8 @@ def collect(q,pages,generate,log,reserve=False):
         stats.update(pending_count=len(pending),yield_summary=metrics.prior_yield(events),restored_pending=restored,distribution=metrics.distribution(rows),pages=len(pages))
         for record in events:
             metrics.event(dict(targeted=stats['targeted'],**record))
+        if os.getenv('GITHUB_ACTIONS')=='true':
+            inventory820.log(q,events,rows,initial_pairs,potential_count,loss)
         log.append(stats)
         print('::notice::'+json.dumps(stats))
     return rows

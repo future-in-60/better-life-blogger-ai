@@ -579,6 +579,16 @@ def proposals(generate,memo,pool,prior,fresh_pages):
     from ready815 import passages
     common=dict(sorted(common.items(),key=lambda pair:(LEX.get(pair[0])!=supply[0],LEX.get(pair[0])!='Hobbies',-len(pair[1]))))
     groups=passages(pages,memo,common)
+    if os.getenv('RESEARCH_STOCK')=='true':
+        from inventory820 import inventory
+        dense={}
+        for term,examples in groups.items():
+            related_pages={pages[i][0]:memo[pages[i][0]] for i in examples}
+            co=Counter(w for i in examples for w in set(pages[i][1][2]))
+            details=inventory(related_pages,term,[term]+[w for w,n in co.items() if n>=2])
+            if sum(map(len,details.values()))>=15 and len({institution(u) for u in details})>=3:
+                dense[term]=examples
+        groups=dense
     if not groups:
         return []
     included={i for group in groups.values() for i in group}
@@ -706,18 +716,23 @@ def resumable(memo,prior,priority):
         cache=research.cache_load()
         index=load(INDEX)
         for best in sorted(candidates.values(),key=lambda v:-v['verified'])[:2]:
+            from inventory820 import prior_sources
             task=best['task']
+            prior_sources(task,index)
+            from supply819 import providers
+            supplied=Counter(institution(u) for u in providers(task['question']))
             stems={w[:6] for w in task['terms85'] if len(w)>=5}
+            distinctive={w[:6] for w in words(task['question']) if len(w)>=8 and w not in ('individuals','themselves')}
             ranked=[]
             for url,label in index.items():
                 if url in memo or url in task['urls'] or not research.allowed(url):
                     continue
                 matches=stems & {w[:6] for w in words(label+' '+urlsplit(url).path.replace('-',' '))}
-                if len(matches)>=2 or any(len(w)>=10 and w[:6] in matches for w in task['terms85']):
+                if len(matches)>=2 or matches & distinctive:
                     record=cache.get(url,{})
                     if record.get('status')=='failed' and time.time()-record['time']<record.get('ttl',3600):
                         continue
-                    ranked.append((len(matches),supply819.quality(history,institution(url)),
+                    ranked.append((institution(url) not in supplied,len(matches),supply819.quality(history,institution(url)),
                                    record.get('last_success') or 0,url))
             leads=research.diverse([row[-1] for row in sorted(ranked,reverse=True)])[:6]
             for url in leads:
