@@ -314,10 +314,13 @@ def potential(q,pages):
     one=bool(slots and pending and len(first)>=15 and len(orgs(first))>=3
              and sum(len(x['excerpt'].split()) for x in first)>=180)
     # Interrupted batches have unknown yield. Count only completed screens.
-    previous=old.get('events',[]) if old.get('keys')==keys else []
+    # Page keys govern evidence validity, not the cost history of this question.
+    previous=old.get('events',[]) if old.get('question')==q else []
     screened=sum(e.get('items',0) for e in previous
                  if e.get('stage')=='source_check' and e.get('status')=='response')
-    weak=screened>=32 and not pending and not any(e.get('new') for e in previous)
+    interrupted=(old.get('events') or [{}])[-1].get('status')=='interrupted'
+    weak=(screened>=32 or metrics.stalled(previous)) and not pending and not interrupted and not any(
+        e.get('new') for e in previous)
     direct_supply=list(review822.direct(q,pool))
     # A previously barren run needs a real new, relevant supply, not a changed URL.
     if weak and not r.sufficient(rows) and len(direct_supply)<max(1,15-len(rows)):
@@ -335,9 +338,10 @@ def potential(q,pages):
     direct=metrics.distribution([x for x in useful if sum(bool(metrics.anchor_pattern(t).search(x['excerpt'].lower())) for t in focus_terms)>=2])
     import hybrid816 as hybrid
     complete=r.sufficient(rows) and len(orgs(rows))>=3
-    interrupted=(old.get('events') or [{}])[-1].get('status')=='interrupted'
     supply=[x for x in untested if metrics.practical(x["excerpt"])]
-    fresh=hybrid.fresh_supply(q,supply,len(rows),pending,interrupted)
+    # After an empty funnel, only fresh direct passages may reopen the topic.
+    leads=[dict(url=u,excerpt=t) for u,t in direct_supply] if weak else supply
+    fresh=hybrid.fresh_supply(q,leads,len(rows),pending,interrupted)
     feasible=feasible and (complete or fresh)
     return dict(high_signal=len(direct_supply),signal_by_org=dict(Counter(institution(u) for u,_ in direct_supply)),
                 sufficient=complete,interrupted=interrupted,direct_candidates=sum(direct.values()),

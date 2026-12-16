@@ -124,3 +124,17 @@ class Inventory(unittest.TestCase):
         baseline=review822.expected(history,'b')
         history['b']['reject_extraction_error']=8
         self.assertLess(review822.expected(history,'b'),baseline)
+
+    def test_changed_page_does_not_erase_zero_yield_or_unlock_generic_leads(self):
+        from unittest.mock import patch
+        q=self.item['question']
+        events=[dict(stage='source_check',status='response',items=21,selected=0,
+                     request=i,new=0) for i in (1,2)]
+        old=dict(question=q,keys={'a':'old'},events=events)
+        restored=(self.pages,{'a':'new'},[],[],None,old,set(),{})
+        with patch.object(targeted884,'restore',return_value=restored), patch.object(
+                targeted884,'remaining',return_value=(0,12)):
+            counts=targeted884.potential(q,self.pages)
+        self.assertEqual(counts['prior']['completed'],2)
+        self.assertTrue(counts['low_yield'])
+        self.assertFalse(counts['possible'])
