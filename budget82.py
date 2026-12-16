@@ -15,6 +15,15 @@ BACKUP='gemini-3.1-flash-lite'
 PACIFIC = ZoneInfo('America/Los_Angeles')
 LEDGER = Path('checkpoint/gemini-budget.json')
 REPORT = Path('output/gemini-budget.json')
+# Stock and writing use separate runs but spend the same lifetime balance.
+WRITE_FLOOR = 9
+
+
+def stock_slots(state, question):
+    row=state.get('manuscripts',{}).get(identity(question),{})
+    return 32-row.get('total',0)-WRITE_FLOOR
+
+
 RESEARCH = {'source_check', 'excerpts', 'queries', 'urls', 'topic814'}
 
 
@@ -200,6 +209,9 @@ def _reserve(stage, estimate, model=PRIMARY):
         row = state.get('manuscripts',{}).get(key)
         if not row or row['total'] >= 32 or (recovery and row['recovery'] >= 12):
             raise QuotaStop('Manuscript request limit or missing ledger')
+        if (os.getenv('RESEARCH_STOCK')=='true' and stage in RESEARCH
+                and 32-row['total']<=WRITE_FLOOR):
+            raise QuotaStop('Stock must preserve manuscript writing budget')
         row['total'] += 1
         row['recovery'] += int(recovery)
     models[model]=models.get(model,0)+1

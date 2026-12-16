@@ -215,6 +215,11 @@ def enqueue(item,rows,prior):
     from auto82 import PRIOR,excluded
     import queue87
     q=item['question']
+    import budget82
+    if budget82.stock_slots(budget82.read(),q)<0:
+        from continuity821 import decide
+        decide(q,'WAIT_BUDGET',stage='stock')
+        return False
     if item['category'] not in queue87.CATEGORIES or related(q,prior+[dict(question=x) for x in PRIOR+excluded()]):
         return False
     pages=item['live85']
@@ -261,11 +266,15 @@ def suspend(question,reason):
 def queue(categories,prior,*,refills=False):
     """Queue entries are scheduling hints until refetched and verified."""
     from topic814 import related
+    import budget82
+    state=budget82.read()
     for path in sorted((ROOT/'ready').glob('*.json')):
         try:
             saved=json.loads(path.read_text())
             payload=saved['payload']
             task=payload['task']
+            if budget82.stock_slots(state,task['question'])<0:
+                continue
             hold=ROOT/'hold'/path.name
             from continuity821 import photo_retry
             if hold.exists()!=refills or (refills and not photo_retry(task)):

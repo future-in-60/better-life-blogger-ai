@@ -257,7 +257,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                        min(400,int(os.getenv('GEMINI_DAILY_CAP') or 400))-sum(state['stages'].values()))<9:
                     decide(q,'WAIT_BUDGET',stage='preflight')
                     raise budget82.QuotaStop('Insufficient remaining preflight and writing reserve')
-                if 32-used<9:
+                if 32-used<budget82.WRITE_FLOOR:
                     decide(q,'WAIT_BUDGET',remaining=32-used)
                     continue
             research_start=remaining(q)[0]

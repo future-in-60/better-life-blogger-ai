@@ -52,9 +52,10 @@ def remaining(q, *, protect=False):
     used = state.get('manuscripts',{}).get(budget.identity(q),{}).get('total',0)
     headroom=min(22-total,32-used,min(400,int(os.getenv('GEMINI_DAILY_CAP') or '400'))-sum(state['stages'].values()))
     if os.getenv('RESEARCH_STOCK')=='true':
+        headroom=min(headroom,budget.stock_slots(state,q))
         protect=False
     # One photo screen + the existing eight-call writing/review floor.
-    return research,max(0,min(12-research,headroom-(9 if protect else 0)))
+    return research,max(0,min(12-research,headroom-(budget.WRITE_FLOOR if protect else 0)))
 
 
 # Exclude broad matches such as "time" in a page about planners. These are

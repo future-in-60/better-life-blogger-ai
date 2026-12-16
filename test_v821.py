@@ -261,3 +261,26 @@ class Integration(unittest.TestCase):
             with self.assertRaisesRegex(ServicePaused,'fingerprint'):
                 rt.resume_outline(q,rows,'different policy')
             self.assertEqual(rt.resume_outline(q,rows,'rules'),(expected,plan))
+
+    def test_stock_preserves_next_run_lifetime_budget_only(self):
+        import targeted884 as t
+        q,rows=self.lease()
+        state=b.read()
+        row=state['manuscripts'][b.identity(q)]
+        row['total']=20
+        b.save(state)
+        with patch.dict(os.environ,RESEARCH_STOCK='true'):
+            self.assertEqual(t.remaining(q,protect=True)[1],3)
+            row['total']=23
+            b.save(state)
+            with self.assertRaises(b.QuotaStop):
+                b.reserve('excerpts')
+            self.assertEqual(b.read()['manuscripts'][b.identity(q)]['total'],23)
+            self.assertTrue(e.enqueue(self.item,rows,[]))
+            row['total']=26
+            b.save(state)
+            self.assertEqual(t.remaining(q)[1],0)
+            self.assertFalse(e.enqueue(self.item,rows,[]))
+            self.assertFalse(list(e.queue(['Personal Growth'],[])))
+            self.assertEqual(sum(e.stock([self.item],[]).values()),0)
+            self.assertEqual(b.read()['manuscripts'][b.identity(q)]['total'],26)

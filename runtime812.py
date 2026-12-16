@@ -192,6 +192,9 @@ def room(stage):
     if b._article.get():
         key,recover=b._article.get()
         row=state['manuscripts'][key]
+        if (stage in b.RESEARCH and os.getenv('RESEARCH_STOCK')=='true'
+                and 32-row['total']<=b.WRITE_FLOOR):
+            raise b.QuotaStop('No stock retry budget left for this manuscript')
         if row['total']>=32 or (recover and row['recovery']>=12):
             raise b.QuotaStop('No manuscript retry budget')
 
