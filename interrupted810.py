@@ -1,4 +1,5 @@
 """Recover only a transport-interrupted, pre-draft AUTO writing stage."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -46,6 +47,16 @@ def ordered_evidence(snapshot,question,live):
 
 
 def prepare(existing):
+    from queue87 import ROOT
+    from continuity821 import interrupted
+    for state,detail in interrupted(ROOT,eligible):
+        prepared=_prepare_one(existing,state,detail)
+        if prepared:
+            return prepared
+    return None
+
+
+def _prepare_one(existing,state,detail):
     from auto82 import duplicate,excluded,PRIOR
     from feasibility85 import shortlist
     from queue87 import approvals,ROOT
@@ -53,18 +64,25 @@ def prepare(existing):
     from targeted884 import restore,r,orgs,CheckpointConflict
     from photos import staged
     from source_first import institution
-    state=resume82.load()
-    detail=ROOT/'last-hold84.json'
-    if not state or not detail.exists() or not eligible(state,json.loads(detail.read_text())):
-        return None
     q=state['question']
-    if duplicate(q,existing+approvals()+[dict(question=x) for x in PRIOR+excluded()+list(held())]):
+    if any(json.loads(p.read_text()).get('draft',{}).get('question')==q
+           for p in (ROOT/'recovery86').glob('*/progress.json')):
+        return None
+    if duplicate(q,existing+approvals()+[dict(question=x) for x in PRIOR+excluded()+list(held()-{q})]):
         return None
     base=Path(__file__).parent
     tasks=json.loads((base/'tasks82.json').read_text())
     from topic814 import tasks as discovered
     tasks.extend(discovered())
     task=next((row for row in tasks if row['question']==q),None)
+    from evidence818 import ROOT as ready,digest
+    lease=ready/'ready'/(budget82.identity(q)+'.json')
+    if lease.exists():
+        doc=json.loads(lease.read_text())
+        payload=doc['payload']
+        if digest(payload)!=doc['sha256'] or payload['task']['question']!=q:
+            return None
+        task=dict(payload['task'],photo_sources=payload['task'].get('photo_sources') or list(payload['files'].values()))
     if not task:
         return None
     rules=resume82.policy(task)
@@ -77,15 +95,28 @@ def prepare(existing):
         pages,_,_,rows,*_=restore(q,item['live85'])
     except CheckpointConflict:
         return None
-    if not (len(orgs(rows))>=3 and r.sufficient(rows) and resume82.matching(q,rows,rules)):
+    if not (len(orgs(rows))>=3 and r.sufficient(rows) and state['sources']==resume82.signature(rows)
+            and state['policy']==hashlib.sha256(rules.encode()).hexdigest()):
         return None
     origin=json.loads(detail.read_text())['run']['run_id']
     snapshot=ROOT/'targeted884'/budget82.identity(q)/(origin+'-1.json')
+    if lease.exists() and not snapshot.exists():
+        return None
     if snapshot.exists():
         rows=ordered_evidence(snapshot,q,rows)
         if rows is None:
             return None
     budget82.bind(q,recovery=True)
+    if lease.exists():
+        from ready815 import reserve,room
+        if room()<9:
+            from continuity821 import decide
+            decide(q,'WAIT_BUDGET',stage='writing')
+            budget82._article.set(None)
+            return None
+        if not reserve(item,rows):
+            budget82._article.set(None)
+            return None
     budget82.atomic(ROOT/'server810'/budget82.identity(q),dict(run=os.getenv('GITHUB_RUN_ID'),sources=state['sources']))
     staged.clear()
     staged.extend(item['candidates85'])

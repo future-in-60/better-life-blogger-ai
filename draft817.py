@@ -40,12 +40,33 @@ def save(root,approval):
         if response.status_code not in (200,201):
             raise ValueError('Blogger HTTP '+str(response.status_code))
         return response.json()
-    created=call('POST',params={'isDraft':'true'},json=post)
-    if not str(created.get('id','')).isdigit():
-        raise ValueError('No draft receipt')
-    stored=call('GET','/'+str(created['id']),params={'view':'ADMIN'})
+    from budget82 import atomic
+    digest=verified.get('verified_digest')
+    journal=Path('checkpoint/delivery821')/(digest+'.json') if digest else None
+    def mark(status, **fields):
+        if journal:
+            atomic(journal,dict(status=status,**fields))
+            print('::notice::'+json.dumps(dict(draft_state=status)))
+    if journal and journal.exists():
+        saved=json.loads(journal.read_text())
+        post_id=saved.get('post_id')
+        if not isinstance(post_id,str) or not post_id.isdecimal():
+            raise ValueError('Ambiguous prior POST, reconcile manually')
+    else:
+        mark('POST_UNCONFIRMED')
+        created=call('POST',params={'isDraft':'true'},json=post)
+        post_id=str(created.get('id',''))
+        if not post_id.isdecimal():
+            raise ValueError('No draft receipt')
+    mark('VERIFY_DRAFT',post_id=post_id)
+    try:
+        stored=call('GET','/'+post_id,params={'view':'ADMIN'})
+    except (requests.Timeout,requests.ConnectionError):
+        # One read-only retry. Never repeat the insert after an ambiguous response.
+        stored=call('GET','/'+post_id,params={'view':'ADMIN'})
     if stored.get('status')!='DRAFT' or stored.get('title')!=post['title'] or stored.get('content')!=post['content']:
         raise ValueError('Draft not verified; check manually before any repeat')
+    mark('DRAFT_VERIFIED',post_id=post_id)
     print('::notice::{"blogger_draft_verified":true}')
 
 

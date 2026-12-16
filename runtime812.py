@@ -263,7 +263,7 @@ def resume_outline(question,indexed,rules):
     if b._article.get()!=(b.identity(question),True):
         return
     base=Path('checkpoint/new89')/b.identity(question)
-    folders=[d for d in base.glob('*') if list(d.glob('section-*.json'))]
+    folders=[d for d in base.glob('*') if (d/'outline.json').is_file() or list(d.glob('section-*.json'))]
     if not folders and not POLICY.get('expect_resume'):
         return
     if len(folders)!=1:
@@ -271,6 +271,13 @@ def resume_outline(question,indexed,rules):
     root=folders[0]
     outline=json.loads((root/'outline.json').read_text())
     plan=outline['plan']
+    metadata=root/'metadata821.json'
+    if metadata.exists():
+        value=json.loads(metadata.read_text())
+        if fingerprint([plan,indexed,value,rules])!=root.name:
+            raise ServicePaused('HOLD outline binding mismatch')
+        POLICY['resume_root']=root
+        return value,plan
     # The legacy writer stored metadata under the old prompt digest, not its title.
     for path in Path('checkpoint').glob('?'*64+'.json'):
         try:

@@ -226,6 +226,7 @@ sources. Do not invent associations. If infeasible mark unsupported entries omit
     if restored:
         require(json.loads((root/'outline.json').read_text())==dict(plan=plan,slots=fields),'Restored outline mismatch')
     else:
+        budget82.atomic(root/'metadata821.json',meta)
         budget82.atomic(root/'outline.json',dict(plan=plan,slots=fields))
     from sections811 import compose as write_sections
     prose=write_sections(generate,root,fields,plan,question,meta['title'],rules)

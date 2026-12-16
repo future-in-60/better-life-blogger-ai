@@ -1,5 +1,6 @@
 """Shared evidence and photo readiness, independent of how a topic was found."""
 import hashlib
+import time
 import re
 import io
 import json
@@ -51,7 +52,7 @@ def minimum(stage):
 def room():
     state=budget.read()
     run=os.getenv('GITHUB_RUN_ID','local')+'/'+os.getenv('GITHUB_RUN_ATTEMPT','1')
-    slots=min(22-state.get('runs',{}).get(run,[0])[0],400-sum(state['stages'].values()))
+    slots=min(22-state.get('runs',{}).get(run,[0])[0],min(400,int(os.getenv('GEMINI_DAILY_CAP') or '400'))-sum(state['stages'].values()))
     if budget._article.get():
         key,recover=budget._article.get()
         entry=state['manuscripts'][key]
@@ -102,7 +103,8 @@ def exhausted(q):
 @protect_writing
 def reserve(item,evidence,generate=None):
     import photos
-    from photo_test import review_batch
+    from photo_test import review_batch,reason
+    from continuity821 import sketch,near,alternatives as scene_terms,decide
     q=item['question']
     RESERVED.clear()
     UNREVIEWED.clear()
@@ -120,6 +122,16 @@ def reserve(item,evidence,generate=None):
     seen=set()
     batch=[]
     checks=0
+    shapes={}
+    reasons={}
+    old_approved={}
+    def unique(data,digest):
+        sample=sketch(data)
+        if near(sample,shapes.values()):
+            reasons[digest]='similar_image'
+            return False
+        shapes[digest]=sample
+        return True
     def defer():
         if (len(RESERVED)==2 and len(batch)>=3 and room()>=10
                 and len({query for query,*_ in batch})>=2):
@@ -139,20 +151,39 @@ def reserve(item,evidence,generate=None):
                 RESERVED.append((query,page,digest))
             else:
                 DENIED.add(digest)
+                reasons[digest]=reason(data,query,context)
+        print('::notice::'+json.dumps(dict(photo_verdicts=[
+            dict(image=h[:16],result='approved' if i in ok else reasons[h])
+            for i,(_,_,_,h) in enumerate(batch)])))
         batch.clear()
         budget.atomic(path,dict(signature=sig,question=q,model=budget.PRIMARY,
-            approved=[dict(query=a,hash=h,rights=photos.metadata(b)) for a,b,h in RESERVED],rejected=sorted(DENIED)))
+            checked_at=previous.get('checked_at',time.time()) if old_approved else time.time(),
+            approved=list({**old_approved,**{h:dict(query=a,hash=h,rights=photos.metadata(b)) for a,b,h in RESERVED}}.values()),
+            rejected=sorted(DENIED), reasons=reasons, shapes={k:v for k,v in shapes.items() if k in DENIED}))
     preferred=set()
     if previous.get('signature')==sig and previous.get('question')==q and previous.get('model')==budget.PRIMARY:
         DENIED.update(previous['rejected'])
+        old_approved.update({v['hash']:v for v in previous.get('approved',[])})
+        reasons.update(previous.get('reasons',{}))
+        shapes.update(previous.get('shapes',{}))
         preferred={v['rights']['source'] for v in previous.get('approved',[])}
     # Use alternate Commons pages only when the initial sample is short.
     qtext=q
     def candidates():
-        yield from photo_order(item['candidates85'],qtext,evidence,preferred)
+        leads=list(item['candidates85'])
+        if preferred and 'commons' not in photos.offline_providers:
+            from feasibility85 import refresh_shortfall
+            terms=[r['query'] for r in old_approved.values()]
+            known={photos.metadata(p)['source'] for _,p in leads if photos.metadata(p)}
+            if preferred-known:
+                leads=refresh_shortfall(dict(photo_sources=sorted(preferred-known),photos85=terms),[])+leads
+        yield from photo_order(leads,qtext,evidence,preferred)
         if len(RESERVED)>=3 or checks>=2 or room()<9:
             return
-        for q in list(dict.fromkeys(item.get('photos85',[])))[:6]:
+        terms=item.get('photos85',[])
+        if terms:
+            terms=scene_terms(qtext,evidence,terms,reasons.values())+terms
+        for q in list(dict.fromkeys(terms))[:6]:
             extra=0
             for page in photos.candidates(q):
                 m=photos.metadata(page)
@@ -178,10 +209,15 @@ def reserve(item,evidence,generate=None):
         except (requests.RequestException,OSError,ValueError,Image.DecompressionBombError):
             continue
         digest=hashlib.sha256(data).hexdigest()
-        if digest in seen or digest in DENIED:
+        if digest in seen or digest in DENIED or not unique(data,digest):
             continue
         seen.update((digest,m['source']))
         photos.prechecked[m['url']]=data
+        prior=old_approved.get(digest)
+        if (prior and prior['rights']==m and prior['query']==query and previous.get('checked_at')
+                and 0<=time.time()-previous['checked_at']<7*86400):
+            RESERVED.append((query,page,digest))
+            continue
         batch.append((query,page,data,digest))
         if len(batch)>=6:
             if defer():
@@ -209,17 +245,21 @@ def reserve(item,evidence,generate=None):
             m=photos.metadata(page)
             data=photos.prechecked[m['url']]
             digest=hashlib.sha256(data).hexdigest()
-            if digest not in seen and digest not in DENIED and m['source'] not in seen:
+            if digest not in seen and digest not in DENIED and m['source'] not in seen and unique(data,digest):
                 seen.update((digest,m['source']))
                 batch.append((query,page,data,digest))
         if not defer():
             flush()
     note(q,'VISUAL',passed=len(RESERVED),deferred=len(UNREVIEWED),batches=checks,rejected=len(DENIED))
-    if (len(RESERVED)<3 and not UNREVIEWED) or room()<(10 if UNREVIEWED else 8):
-        note(q,'HOLD',reason='photo supply' if len(RESERVED)<3 else 'writing reserve')
+    short=len(RESERVED)<3 and not UNREVIEWED
+    budget_short=room()<(10 if UNREVIEWED else 9 if short else 8)
+    if short or budget_short:
+        decide(q,'WAIT_BUDGET' if budget_short else 'REFILL_PHOTOS',passed=len(RESERVED),reasons=dict(Counter(reasons.values())))
+        note(q,'HOLD',reason='writing reserve' if budget_short else 'photo supply')
         RESERVED.clear()
         UNREVIEWED.clear()
         return False
+    decide(q,'WRITE',passed=len(RESERVED),deferred=len(UNREVIEWED))
     note(q,'READY',signature=sig,photos=len(RESERVED),pending_photos=len(UNREVIEWED))
     return True
 
@@ -230,7 +270,14 @@ def final_batch(inputs,title):
     body=json.loads(Path('output/write.json').read_text())['body']
     doc=BeautifulSoup(body,'html.parser')
     summary=' | '.join(t.get_text(' ',strip=True) for t in doc.select('h2,p'))[:7000]
-    return review_batch(inputs,title+' | Reviewed article: '+summary)
+    context=title+' | Reviewed article: '+summary
+    passed=review_batch(inputs,context)
+    from photo_test import reason
+    print('::notice::'+json.dumps(dict(final_photo_verdicts=[
+        dict(image=hashlib.sha256(data).hexdigest()[:16],
+             result='approved' if i in passed else reason(data,query,context))
+        for i,(data,query) in enumerate(inputs)])))
+    return passed
 
 def passages(pages,memo,common):
     from research893 import practical

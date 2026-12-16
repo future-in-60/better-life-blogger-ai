@@ -97,8 +97,11 @@ if __name__=='__main__':
         finish(Path('output'))
         if Path('output/hold84.json').exists():
             from ready815 import note
-            q=json.loads(Path('output/hold84.json').read_text()).get('question')
-            if q: note(q,'HOLD')
+            hold=json.loads(Path('output/hold84.json').read_text())
+            q=hold.get('question')
+            if q:
+                paused=(hold.get('pause') or {}).get('kind') in ('server','quota')
+                note(q,'RETRY_WAIT' if paused else 'HOLD')
         summary()
         from supply819 import emit
         emit()

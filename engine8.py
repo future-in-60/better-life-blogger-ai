@@ -76,6 +76,12 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
         from auto82 import duplicate
         from queue87 import blocked, order, approvals
         from feasibility85 import shortlist
+        refills=[]
+        if not stock_only and os.getenv('GITHUB_ACTIONS')=='true':
+            from evidence818 import queue as leases
+            from queue87 import CATEGORIES
+            refills=list(leases(CATEGORIES,existing,refills=True))
+            priority=set(priority)|{x['question'] for x in refills}
         unavailable=existing+[dict(question=q) for q in blocked(priority)]
         prior_intents=unavailable.copy()
         ranked=[x for x in items if not duplicate(x['question'],unavailable)]
@@ -86,6 +92,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 raise ValueError('Explicit category required')
         def candidates():
             from research893 import portfolio
+            from targeted884 import potential,CheckpointConflict,remaining
             available=[]
             from evidence818 import queue,supply
             queued=list(queue(categories,unavailable))
@@ -101,10 +108,35 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 ready_questions.update(restored_ready)
                 if restored_ready:
                     yield from portfolio([x for x in live if x['question'] in restored_ready])
-                    return
-                if os.getenv('STRICT_CATEGORY')=='true':
+                    # Exhausted leases must not mask a second, viable photo refill.
+                    if len(attempts)>=2:
+                        return
+                if not restored_ready and not refills and os.getenv('STRICT_CATEGORY')=='true':
+                    from continuity821 import decide
+                    for task in queued:
+                        decide(task['question'],'REVALIDATE_SOURCES_AND_PHOTOS')
                     raise ValueError('Ready queue failed live revalidation')
-            intake=queued+[i for i in ranked if i['question'] not in known]
+            if refills:
+                from ready815 import exhausted
+                for category in categories:
+                    for item in shortlist(refills,memo,category):
+                        if exhausted(item['question']):
+                            continue
+                        try:
+                            c=potential(item['question'],item['live85'])
+                        except CheckpointConflict:
+                            continue
+                        if c['sufficient']:
+                            item['research893']=c
+                            restored_ready.add(item['question'])
+                            yield item
+            if len(attempts)>=2 or (restored_ready and os.getenv('STRICT_CATEGORY')=='true'):
+                return
+            # Never discover or buy another screen after consuming the protected tail.
+            if attempts and remaining('',protect=True)[1]<1:
+                return
+            intake=[x for x in queued if x['question'] not in restored_ready]
+            intake.extend(i for i in ranked if i['question'] not in known|restored_ready)
             for priority_index,category in enumerate(categories):
                 if intake:
                     available.extend(dict(item,rotation=priority_index) for item in shortlist(intake,memo,category))
@@ -127,7 +159,6 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                     if any(t['category']==category for t in leads):
                         available.extend(dict(item,rotation=i) for item in shortlist(leads,memo,category))
             from topic814 import prepare,sample
-            from targeted884 import potential,CheckpointConflict,remaining
             if os.getenv('GITHUB_ACTIONS')=='true':
                 print('::notice::'+json.dumps(dict(research_inventory=inventory)))
             partial=[]
@@ -142,7 +173,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                         available.extend(shortlist(batch,memo,category))
             strong=0
             for candidate in available:
-                if stock_only and candidate['category'] not in thin:
+                if candidate['question'] in restored_ready or (stock_only and candidate['category'] not in thin):
                     continue
                 try:
                     c=potential(candidate['question'],candidate['live85'])
@@ -176,12 +207,13 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             from ready815 import exhausted
             unique={}
             for candidate in available:
-                if stock_only and candidate['category'] not in thin:
+                if candidate['question'] in restored_ready or (stock_only and candidate['category'] not in thin):
                     continue
                 unique.setdefault(candidate['question'],candidate)
             viable=portfolio([a for a in unique.values() if not exhausted(a['question'])])
-            if stock_only and resumed:
-                viable=sorted(viable,key=lambda a:a['question'] not in resumed)
+            if stock_only:
+                from continuity821 import stock_rank
+                viable=sorted(viable,key=lambda a:stock_rank(a,resumed,inventory))
             yield from viable
         items=candidates()
     else:
@@ -203,7 +235,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 continue
         if time.monotonic()>deadline: attempts.append({'reason':'research time budget'}); break
         q=item['question']; log=[]; prior=data.get(q,{})
-        if not brief and (prior.get('retry_after',0)>now or any(similar(q,p.get('title','')) for p in existing)):
+        if not brief and ((prior.get('retry_after',0)>now and not item.get('_refill821')) or any(similar(q,p.get('title','')) for p in existing)):
             attempts.append({'question':q,'reason':'duplicate or cooldown'}); continue
         if strict:
             import hybrid816
@@ -215,6 +247,18 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 # A fresh category trial must not spend a prior manuscript's budget.
                 entry=budget82.read().get('manuscripts',{}).get(budget82.identity(q),{})
                 if entry.get('rounds') or entry.get('recovery') or (entry.get('total') and q not in restored_ready):
+                    continue
+            from continuity821 import decide
+            if not stock_only and forecast.get('sufficient'):
+                state=budget82.read()
+                used=state.get('manuscripts',{}).get(budget82.identity(q),{}).get('total',0)
+                run=os.getenv('GITHUB_RUN_ID','local')+'/'+os.getenv('GITHUB_RUN_ATTEMPT','1')
+                if min(22-state.get('runs',{}).get(run,[0])[0],
+                       min(400,int(os.getenv('GEMINI_DAILY_CAP') or 400))-sum(state['stages'].values()))<9:
+                    decide(q,'WAIT_BUDGET',stage='preflight')
+                    raise budget82.QuotaStop('Insufficient remaining preflight and writing reserve')
+                if 32-used<9:
+                    decide(q,'WAIT_BUDGET',remaining=32-used)
                     continue
             research_start=remaining(q)[0]
             budget82.bind(q)
@@ -274,6 +318,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 from evidence818 import outcome
                 outcome(item,verified,remaining(q)[0]-research_start)
             if ready and stock_only:
+                decide(q,"CHECK_PHOTOS")
                 live_items.append(item)
                 inventory[item['category']]+=1
             if ready and not stock_only and os.getenv('GITHUB_ACTIONS')=='true':
@@ -293,6 +338,9 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 state='RESEARCH_READY' if stock_only else 'WRITABLE'
             update(item.get('guide'),state,verified=len(evidence),
                    verified_sources=len({e['url'] for e in evidence}),orgs=len({old.institution(e['url']) for e in evidence}))
+            if not verified:
+                from continuity821 import decide
+                decide(q,'VERIFY_PENDING' if deferred else 'WAIT_NEW_SOURCES',verified=len(evidence))
             if not ready and not stock_only:
                 from queue87 import enqueue
                 enqueue(dict(question=q,stage='research'),os.getenv('GITHUB_RUN_ID','local'),'insufficient evidence' if not verified else 'prewriting photo or budget HOLD')

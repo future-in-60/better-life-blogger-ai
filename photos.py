@@ -212,6 +212,10 @@ def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(
     plans = [(q,i) for q,i in plans if 1<=len(q.split())<=3 and not re.search(r"\b(lives|overhauling|optimizing|aligning|habits)\b",q)]
     plans += [(q.split()[-1],i) for q,i in plans if len(q.split())>1]
     plans=[(q,i%len(targets)) for i,q in enumerate(list(extra)+[q for q,_ in staged])]+plans
+    if early:
+        from continuity821 import alternatives
+        phrases=alternatives(title,[dict(excerpt=p.get_text(' ',strip=True)) for p in soup.select('p,h2')],set(),[])
+        specific.extend((q,i%len(targets)) for i,q in enumerate(phrases))
     if staged and not retained:
         # Ensure concrete subjects identified from the body reach the search
         # even when high-traffic title keywords fill the first result pages.
@@ -220,6 +224,8 @@ def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(
     visual_checks=0
     batch=getattr(verifier,'batch',None)
     pending=[]
+    from continuity821 import sketch,near
+    samples=[]
     fingerprints=set()
     service_failed=False
 
@@ -274,6 +280,11 @@ def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(
             data=download(m)
             if hashlib.sha256(data).hexdigest()!=expected or expected in fingerprints or m['source'] in fingerprints:
                 continue
+            sample=sketch(data)
+            if near(sample,samples):
+                rejected.append(dict(query=query,title=m['title'],reason='similar_image'))
+                continue
+            samples.append(sample)
             fingerprints.update((expected,m['source']))
             pending.append((data,query,len(pending)%len(targets),m,expected,page.get('pageid') or m['source']))
         flush()
@@ -318,6 +329,12 @@ def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(
                 if digest in fingerprints or m['source'] in fingerprints:
                     rejected.append(dict(query=query,title=name,reason='duplicate_content'))
                     continue
+                sample=sketch(data) if batch else None
+                if sample and near(sample,samples):
+                    rejected.append(dict(query=query,title=name,reason='similar_image'))
+                    continue
+                if sample:
+                    samples.append(sample)
                 fingerprints.update((digest,m['source']))
                 check=getattr(verifier,'cached_rejection',None)
                 if check and check(data,query,title) is True:

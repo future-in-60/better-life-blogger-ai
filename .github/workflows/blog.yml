@@ -221,6 +221,12 @@ jobs:
           path: verdict/approval.json
           if-no-files-found: error
 
+      - uses: actions/cache/restore@v5
+        if: inputs.private_draft
+        with:
+          path: checkpoint/delivery821
+          key: blogger-delivery-821-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: blogger-delivery-821-
       - name: Save approved private draft
         if: inputs.private_draft && github.ref == 'refs/heads/test/auto-v83' && inputs.checkpoint_id == '' && inputs.restore_photos == 'none'
         env:
@@ -230,3 +236,9 @@ jobs:
           BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
           NEW_CATEGORY: ${{ inputs.new_category }}
         run: python draft817.py
+      - name: Preserve private draft verification state even on readback failure
+        if: always() && inputs.private_draft && hashFiles('checkpoint/delivery821/*.json') != '' && steps.state.outputs.cache-hit == 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: checkpoint/delivery821
+          key: blogger-delivery-821-${{ github.run_id }}-${{ github.run_attempt }}

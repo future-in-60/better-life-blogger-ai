@@ -102,6 +102,12 @@ def hold(root):
     enqueue(state, info['run_id'], read('pause').get('reason','HOLD'))
     atomic(Path('checkpoint/last-hold84.json'),record)
     atomic(root/'hold84.json',record)
+    if record['question']:
+        from continuity821 import decide
+        kind=record['pause'].get('kind')
+        if kind in ('server','quota'):
+            decide(record['question'],'RETRY_WAIT' if kind=='server' else 'WAIT_BUDGET',
+                   stage=record['stage'],operation=record['pause'].get('operation'))
 
 
 if __name__=='__main__':

@@ -107,8 +107,8 @@ def supply(categories,memo,prior,*,inventory_run=False):
     extra=[]
     if inventory_run:
         from itertools import islice
-        for subject,row in chosen:
-            if row['category'] not in ('Relationships','Personal Growth') or len(extra)>=6:
+        for subject,row in sorted(chosen,key=lambda pair:pair[1]['category'] not in ('Relationships','Lifestyle')):
+            if row['category'] not in ('Relationships','Lifestyle','Personal Growth') or len(extra)>=6:
                 continue
             report,task=cluster(subject,row,memo)
             if task:
@@ -243,6 +243,9 @@ def enqueue(item,rows,prior):
     payload=dict(task=task,keys=keys,verified=rows,distribution=dict(counts),files=images,
                  created=time.time(),visual_pending=True)
     path=ROOT/'ready'/(identity(q)+'.json')
+    from continuity821 import photo_gap
+    if photo_gap(q) and not item.get('_refill821'):
+        return False
     if (ROOT/'claimed'/path.name).exists():
         return False
     atomic(path,dict(payload=payload,sha256=digest(payload)))
@@ -255,7 +258,7 @@ def suspend(question,reason):
         atomic(ROOT/'hold'/path.name,dict(at=time.time(),reason=reason))
 
 
-def queue(categories,prior):
+def queue(categories,prior,*,refills=False):
     """Queue entries are scheduling hints until refetched and verified."""
     from topic814 import related
     for path in sorted((ROOT/'ready').glob('*.json')):
@@ -264,13 +267,14 @@ def queue(categories,prior):
             payload=saved['payload']
             task=payload['task']
             hold=ROOT/'hold'/path.name
-            if hold.exists() and json.loads(hold.read_text())['at']>=payload['created']:
+            from continuity821 import photo_retry
+            if hold.exists()!=refills or (refills and not photo_retry(task)):
                 continue
             if (digest(payload)==saved['sha256'] and identity(task['question'])==path.stem
                     and 0<=time.time()-payload['created']<7*86400
                     and task['category'] in categories and not related(task['question'],prior)
                     and not (ROOT/'claimed'/path.name).exists()):
-                yield dict(task,photo_sources=task.get('photo_sources') or list(payload['files'].values()))
+                yield dict(task,_refill821=refills,photo_sources=task.get('photo_sources') or list(payload['files'].values()))
         except (ValueError,KeyError,TypeError):
             continue
 
@@ -296,7 +300,9 @@ def stock(available,prior,target=3,*,ready_questions=None):
     for item in available:
         cat=item['category']
         q=item['question']
-        if counts[cat]>=target or related(q,prior+active):
+        from continuity821 import photo_gap
+        from ready815 import exhausted
+        if counts[cat]>=target or photo_gap(q) or exhausted(q) or related(q,prior+active):
             continue
         try:
             rows=restore(q,item['live85'])[3]
@@ -331,6 +337,8 @@ def alternatives(row,report,memo,ages):
     """Bounded search of already indexed public links, never retry a blocked URL."""
     from topic814 import load,INDEX
     from urllib.parse import urlsplit
+    from supply819 import history,quality
+    stats=history()
     known=set(report['potential_by_org'])
     stems={w[:5] for w in row['terms']}
     ranked=[]
@@ -341,7 +349,7 @@ def alternatives(row,report,memo,ages):
         words={w[:5] for w in re.findall('[a-z]{4,}',(label+' '+urlsplit(url).path).lower())}
         if len(words & stems)>=2:
             ranked.append((len(words & stems),url))
-    for _,url in sorted(ranked,reverse=True):
+    for _,url in sorted(ranked,key=lambda pair:(pair[0],quality(stats,institution(pair[1]))),reverse=True):
         if institution(url) not in known:
             known.add(institution(url))
             yield url
