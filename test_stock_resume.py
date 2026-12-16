@@ -76,3 +76,16 @@ class Stock(unittest.TestCase):
             row=dict(task=self.item,verified=8,orgs=6,state=state)
             topic814.atomic(topic814.POOL,{'auto':row})
             self.assertEqual(bool(topic814.resumable({},[],priority)),state=='TEMPORARY')
+
+    def test_partial_retains_providers_and_new_urls_inside_fetch_limit(self):
+        import topic814
+        urls=['https://a.edu/page'+str(i) for i in range(19)]
+        self.item.update(terms85=['study'],urls=urls)
+        q=self.item['question']
+        topic814.atomic(topic814.POOL,{'auto':dict(task=self.item,verified=8,orgs=6,state='TEMPORARY')})
+        topic814.atomic(targeted884.ROOT/budget82.identity(q)/'current.json',
+                        dict(question=q,created=0,keys=dict.fromkeys(urls[:16]),verified=[dict(url=urls[15])]))
+        with patch.dict(os.environ,RESEARCH_STOCK='true'):
+            task=topic814.resumable({},[],{q})[0]
+        self.assertEqual(len(task['urls']),16)
+        self.assertTrue(set(urls[15:])<=set(task['urls']))

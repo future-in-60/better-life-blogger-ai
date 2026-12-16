@@ -176,7 +176,10 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 if stock_only and candidate['category'] not in thin:
                     continue
                 unique.setdefault(candidate['question'],candidate)
-            yield from portfolio([a for a in unique.values() if not exhausted(a['question'])])
+            viable=portfolio([a for a in unique.values() if not exhausted(a['question'])])
+            if stock_only and resumed:
+                viable=sorted(viable,key=lambda a:a['question'] not in resumed)
+            yield from viable
         items=candidates()
     else:
         items=items[:24]

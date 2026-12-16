@@ -697,10 +697,36 @@ def resumable(memo,prior,priority):
                 and not related(v['task']['question'],prior)}
     if not candidates:
         return []
+    # Broaden used to see only unrelated pages already fetched for other tasks.
+    # Probe a bounded set of indexed institutional links for the best shortfall.
+    if os.getenv('RESEARCH_STOCK')=='true':
+        best=max(candidates.values(),key=lambda v:(v['verified'],v['orgs']))
+        task=best['task']
+        stems={w[:6] for w in task['terms85'] if len(w)>=5}
+        ranked=[]
+        for url,label in load(INDEX).items():
+            if url in memo or url in task['urls'] or not research.allowed(url):
+                continue
+            matches=stems & {w[:6] for w in words(label+' '+urlsplit(url).path.replace('-',' '))}
+            if len(matches)>=2 or any(len(w)>=10 and w[:6] in matches for w in task['terms85']):
+                ranked.append((len(matches),url))
+        leads=research.diverse([u for _,u in sorted(ranked,reverse=True)])[:6]
+        for url in leads:
+            memo[url]=research.fetch(url)
+        print('::notice::'+json.dumps(dict(partial=task['guide'],indexed=len(leads),
+                                           accessible=sum(bool(memo[u]) for u in leads))))
     broaden(candidates,memo,prior)
     atomic(POOL,pool)
     result={}
     for row in sorted(candidates.values(),key=lambda v:-v['verified']):
         if row['state'] not in TERMINAL:
-            result.setdefault(row['task']['category'],row['task'])
+            from targeted884 import ROOT as research_root
+            task=row['task']
+            path=research_root/identity(task['question'])/'current.json'
+            saved=load(path)
+            # Keep the actual evidence providers inside the 16-page fetch window.
+            retained=[v['url'] for v in saved.get('verified',[]) if v['url'] in task['urls']]
+            extra=[u for u in task['urls'] if u not in saved.get('keys',{})]
+            urls=list(dict.fromkeys(retained+extra+task['urls']))[:16]
+            result.setdefault(task['category'],dict(task,urls=urls))
     return list(result.values())
