@@ -37,6 +37,7 @@ FAMILIES = {
     'compost': r'compost',
     'seed starting': r'start.*seed|seed.*indoors|transplant.*seedling',
     'garden planning': r'(vegetable garden|garden layout|planting schedule)',
+    'birdbath water care': r'(?=.*\bbird[ -]?baths?\b)(?=.*\b(?:fresh water|clean water|water clean|water fresh)\b)',
     'bird feeding': r'bird.*feed|feed.*bird',
     'studying': r'study|studying|exam prep|flashcard',
     'family communication': r'active listen|listen.*child|communicat.*child|parent.child communication',

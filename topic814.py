@@ -464,7 +464,7 @@ def prepare(prior,memo=None,generate=None):
           inventory=Counter(r['task']['category'] for r in pool.values() if r['state'] not in TERMINAL))))
     result=[]
     for cat in CATEGORIES:
-        rows=[r for r in pool.values() if r['task']['category']==cat and r['state'] not in TERMINAL]
+        rows=[r for k,r in pool.items() if r['task']['category']==cat and r['state'] not in TERMINAL and not earlier_intent(pool,k)]
         rows.sort(key=intake_order)
         result.extend(r['task'] for r in rows[:4])
     return result
@@ -717,11 +717,24 @@ def accept(ideas,pages,pool,previous,thin):
     return added
 
 
+def earlier_intent(pool, key):
+    """Preserve the first pool identity even when its ledger is no longer active."""
+    question=pool[key]['task']['question']
+    family=auto82.family(question)
+    if family:
+        for other,row in pool.items():
+            if other==key:
+                break
+            if row.get('verified',0) and auto82.family(row['task']['question'])==family:
+                return True
+    return False
+
+
 def resumable(memo,prior,priority):
     """Recheck at most one promising partial per category before buying proposals."""
     pool=load(POOL)
     candidates={k:v for k,v in pool.items()
-                if v['task']['question'] in priority and v.get('verified',0)>=8
+                if v['task']['question'] in priority and not earlier_intent(pool,k) and v.get('verified',0)>=8
                 and v.get('orgs',0)>=3 and v['state'] not in
                 ('APPROVED','DUPLICATE','HOLD','WRITABLE','RESEARCH_READY')
                 and not related(v['task']['question'],prior)}
