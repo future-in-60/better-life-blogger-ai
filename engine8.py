@@ -96,6 +96,18 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             available=[]
             from evidence818 import queue,supply
             queued=list(queue(categories,unavailable))
+            focus=os.getenv('FOCUS_GUIDE')
+            if focus:
+                if stock_only:
+                    from focus822 import select as focused
+                    category=os.getenv('NEW_CATEGORY')
+                    inventory[category]=0
+                    yield from focused(focus,category,unavailable,priority,memo)
+                    return
+                queued=[x for x in queued if x.get('guide')==focus and
+                        'auto'+budget82.identity(x['question'])[:16]==focus]
+                if not queued:
+                    return
             known={i['question'] for i in queued}
             # Only a previously sealed, unclaimed lease can carry research
             # spend into a new draft. Never revive an old writing attempt.
@@ -116,6 +128,8 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                     for task in queued:
                         decide(task['question'],'REVALIDATE_SOURCES_AND_PHOTOS')
                     raise ValueError('Ready queue failed live revalidation')
+            if focus:
+                return
             if refills:
                 from ready815 import exhausted
                 for category in categories:

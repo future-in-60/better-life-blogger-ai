@@ -36,6 +36,10 @@ on:
         description: Strict new category, save private Blogger draft after approval
         type: boolean
         default: false
+      focus_guide:
+        description: Optional existing AUTO guide ID, no fallback
+        type: string
+        required: false
       brief:
         description: Optional article question or review text
         type: string
@@ -138,6 +142,7 @@ jobs:
           STOP_ON_LIMIT: '1'
           REQUIRE_ARTICLE_LEDGER: ${{ inputs.editor_mode == 'AUTO' && '1' || '0' }}
           PHOTO_RECOVERY: ${{ inputs.restore_photos }}
+          FOCUS_GUIDE: ${{ inputs.focus_guide }}
           STRICT_CATEGORY: ${{ inputs.private_draft }}
           NEW_CATEGORY: ${{ inputs.new_category }}
           RESUME_REVIEW: "${{ inputs.resume_review }}"

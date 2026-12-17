@@ -452,6 +452,9 @@ def collect(q,pages,generate,log,reserve=False):
             events[-1]=record
         else:
             events.append(record)
+        if os.getenv('FOCUS_GUIDE') and os.getenv('RESEARCH_STOCK')=='true':
+            from focus822 import archive
+            archive(prompt,result,stage,pages)
         record.update(review822.diagnostics(group,result,group.keys() & set(result['excerpts']),stage=='excerpts',q))
         return result
     try:
