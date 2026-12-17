@@ -69,7 +69,8 @@ def high_signal(q, pairs, accepted):
     from engine8 import tokens
     import review822, supply819
     stats=supply819.history()
-    strong=set(review822.direct(q,pairs))
+    from precision822 import score,novel
+    pairs=list(novel(pairs,accepted))
     focus={w[:6] for w in tokens(q) if len(w)>=5 and w not in
            ('their','people','using','small','tasks','individuals','should','other','while','avoid')}
     owners=Counter(institution(r['url']) for r in accepted)
@@ -78,13 +79,13 @@ def high_signal(q, pairs, accepted):
     for u,t in pairs:
         hits=sum(bool(re.search(r'\b'+re.escape(w),t,re.I)) for w in focus)
         by_url[u]+=int(bool(hits))
-        scores[u,t]=(hits,bool(classify(t)))
+        scores[u,t]=(hits,bool(classify(t)),score(q,t))
     def tier(pair):
         u,t=pair
-        hits,action=scores[pair]
+        hits,action,level=scores[pair]
         org=institution(u)
-        return (pair not in strong,not bool(hits),not action,-min(2,hits),
-                owners[org]>=5,-review822.expected(stats,org),-min(by_url[u],3))
+        return (level<2,owners[org]>=5,-level,-review822.expected(stats,org),
+                not action,-min(2,hits),-min(by_url[u],3))
     # Keep the strongest tier first without giving a single host the full window.
     groups=defaultdict(list)
     for u,t in sorted(pairs,key=tier):
@@ -137,11 +138,12 @@ def prior_sources(task,index):
     root=Path(__file__).parent
     guides=json.loads((root/'guides82.json').read_text())
     focus={w[:6] for w in words(task['question']) if len(w)>=5}
+    from precision822 import dialogue_lead
     for other in json.loads((root/'tasks82.json').read_text()):
         if other['category']!=task['category']:
             continue
         label=other['question'].lower()
         matches=focus & {w[:6] for w in words(label)}
-        if len(matches)>=2 or any(w[:6] in matches and len(w)>=10 for w in words(label)):
+        if dialogue_lead(task['question'],label) or len(matches)>=2 or any(w[:6] in matches and len(w)>=10 for w in words(label)):
             for u in guides.get(other['guide'],[]):
                 index.setdefault(u,label)

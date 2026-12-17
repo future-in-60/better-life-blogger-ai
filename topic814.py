@@ -312,20 +312,39 @@ def broaden(pool,memo,prior):
         parts=[re.escape(w.rstrip('s'))+'s?' for w in task['terms85']]
         joiner='|' if row.get('origin')=='live' else r'\s+'
         phrase=re.compile(r'\b(?:'+joiner.join(parts)+r')\b',re.I)
+        from precision822 import intent,supplemental
+        talk=row.get('origin')=='live' and intent(task['question'])[1]
         known=set(task['urls'])
         candidates={u:p for u,p in memo.items() if u not in known and isinstance(p,str) and
                     research.allowed(u) and len(phrase.findall(p))>=2 and
                     (row.get('origin')!='live' or len(set(phrase.findall(p.lower())))>=3)}
+        if talk:
+            from precision822 import score
+            from evidence818 import passages
+            for u,page in memo.items():
+                if u not in known and isinstance(page,str) and research.allowed(u) and any(
+                        score(task['question'],t)>=2 for t in passages(page)):
+                    candidates[u]=page
         accepted,_=screen(task,candidates)
-        ranked=sorted(accepted,key=lambda u:-sum(bool(phrase.search(line)) and practical(line)
-                                               for line in research.units(accepted[u])))
+        if talk:
+            from targeted884 import ROOT as research_root
+            previous=load(research_root/identity(task['question'])/'current.json')
+            ranked,_=supplemental(task,accepted,previous)
+        else:
+            ranked=sorted(accepted,key=lambda u:-sum(bool(phrase.search(line)) and practical(line)
+                                                   for line in research.units(accepted[u])))
         if not ranked:
             continue
         new=research.diverse(ranked)[:6]
         if row.get('run') and row.get('orgs',0)<3 and not ({institution(u) for u in new}-{institution(u) for u in known}):
             continue
-        if (row.get('run') or row['state']=='EXHAUSTED') and not gap_supply(row,(accepted[u] for u in new),phrase):
-            continue
+        if row.get('run') or row['state']=='EXHAUSTED':
+            if talk:
+                _,count=supplemental(task,{u:accepted[u] for u in new},previous)
+                if count<max(2,15-row.get('verified',0)):
+                    continue
+            elif not gap_supply(row,(accepted[u] for u in new),phrase):
+                continue
         task['urls']=list(dict.fromkeys(task['urls']+new))
         row['checks']=0
         if row['state']=='EXHAUSTED':
@@ -712,6 +731,7 @@ def resumable(memo,prior,priority):
     # Probe a bounded set of indexed institutional links for the best shortfall.
     if os.getenv('RESEARCH_STOCK')=='true':
         import supply819
+        from precision822 import dialogue_lead,different_audience
         history=supply819.history()
         cache=research.cache_load()
         index=load(INDEX)
@@ -733,11 +753,14 @@ def resumable(memo,prior,priority):
                 variants.update((a+b)[:6] for a,b in zip(label_words,label_words[1:])
                                 if (a+b)[:6] in distinctive)
                 matches=stems & variants
-                if len(matches)>=2 or matches & distinctive:
+                path=urlsplit(url).path.replace('-',' ')
+                if different_audience(task['question'],label+' '+path):
+                    continue
+                if len(matches)>=2 or matches & distinctive or dialogue_lead(task['question'],path):
                     record=cache.get(url,{})
                     if record.get('status')=='failed' and time.time()-record['time']<record.get('ttl',3600):
                         continue
-                    ranked.append((institution(url) not in supplied,len(matches),supply819.quality(history,institution(url)),
+                    ranked.append((institution(url) not in supplied,dialogue_lead(task['question'],path),len(matches),supply819.quality(history,institution(url)),
                                    record.get('last_success') or 0,url))
             leads=research.diverse([row[-1] for row in sorted(ranked,reverse=True)])[:6]
             for url in leads:

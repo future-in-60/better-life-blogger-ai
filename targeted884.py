@@ -98,6 +98,7 @@ def balanced_limit(unique,limit=24):
 
 def ranked(q,pages,accepted,skip,*,whole=False):
     from engine8 import tokens
+    from precision822 import score as precision, intent
     terms = set(tokens(q))
     anchors={w[:5] for w in terms if len(w)>=5 and w not in ('their','about','without','every','through','during','first')}
     focus=None
@@ -120,11 +121,14 @@ def ranked(q,pages,accepted,skip,*,whole=False):
     counts = Counter(institution(x['url']) for x in accepted)
     pool = []
     previous=[' '.join(t.casefold().split()) for _,t in skip]
+    dialogue=whole and thematic and intent(q)[1]
     for url,page in pages.items():
         dedicated=False
         if thematic:
             from supply819 import topical
-            if whole and not topical(page,anchors,thematic) and not any(r['url']==url for r in accepted):
+            if (whole and not topical(page,anchors,thematic)
+                    and not any(r['url']==url for r in accepted)
+                    and not (dialogue and any(precision(q,t)>=2 for t in evidence818.passages(page)))):
                 continue
             hits=[w.rstrip('s') for w in re.findall('[a-z]{4,}',page[:1400].lower()) if w.rstrip('s') in thematic]
             dedicated=len(hits)>=4 and len(set(hits))>=2 and any(w[:5] in anchors for w in hits)
@@ -132,7 +136,14 @@ def ranked(q,pages,accepted,skip,*,whole=False):
             if not eligible(t) or NAV.search(t) or (url,t) in skip:
                 continue
             score=metrics.score(t,match,anchors) if terms else 0
-            if whole and thematic and accepted and not dedicated and not any(metrics.anchor_pattern(a).search(t.lower()) for a in anchors):
+            if dialogue:
+                # Require a local conversational action or relevant context. Never
+                # credit surrounding paragraphs as part of the candidate.
+                level=precision(q,t)
+                if not level:
+                    continue
+                score=max(score,level)
+            elif whole and thematic and accepted and not dedicated and not any(metrics.anchor_pattern(a).search(t.lower()) for a in anchors):
                 continue
             if dedicated and not score and metrics.practical(t) and len(t.split())>=12:
                 score=1
@@ -338,7 +349,9 @@ def potential(q,pages):
     direct=metrics.distribution([x for x in useful if sum(bool(metrics.anchor_pattern(t).search(x['excerpt'].lower())) for t in focus_terms)>=2])
     import hybrid816 as hybrid
     complete=r.sufficient(rows) and len(orgs(rows))>=3
-    supply=[x for x in untested if metrics.practical(x["excerpt"])]
+    from precision822 import intent
+    supply=([dict(url=u,excerpt=t) for u,t in direct_supply] if intent(q)[1] else
+            [x for x in untested if metrics.practical(x["excerpt"])])
     # After an empty funnel, only fresh direct passages may reopen the topic.
     leads=[dict(url=u,excerpt=t) for u,t in direct_supply] if weak else supply
     fresh=hybrid.fresh_supply(q,leads,len(rows),pending,interrupted)

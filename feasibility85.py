@@ -17,6 +17,8 @@ def screen(item,pages):
         from engine8 import tokens
         stems=list(stems)+[w for w in tokens(item['question']) if len(w)>=5 and w not in
                            ('using','first','their','daily','steps','while','without','start','choose')]
+    from precision822 import intent,score as passage_score
+    dialogue=str(item.get('guide','')).startswith('auto') and intent(item['question'])[1]
     accepted={}
     seen=set()
     strength=Counter()
@@ -27,6 +29,9 @@ def screen(item,pages):
         if len(lines)<4 or sum(len(x.split()) for x in lines)<90:
             continue
         matches=[x for x in lines if any(re.search(r'\b'+re.escape(term),x.lower()) for term in stems)]
+        if dialogue and len(matches)<2:
+            from evidence818 import passages
+            matches.extend(t for t in passages(page) if passage_score(item['question'],t)>=2)
         fresh={re.sub(r'\W+',' ',x.lower()) for x in matches}-seen
         if len(fresh)<2:
             continue

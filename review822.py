@@ -64,13 +64,9 @@ def expected(history,org):
 
 
 def direct(q,pairs):
-    from engine8 import tokens
-    from inventory820 import classify
-    focus={w[:5] for w in tokens(q) if len(w)>=4 and w not in
-           'their people using should other while adults help when what which about with have'.split()}
+    from precision822 import score
     for u,t in pairs:
-        hits=focus & {w[:5] for w in re.findall('[a-z]{4,}',t.lower())}
-        if len(hits)>=min(2,max(1,len(focus))) and classify(t):
+        if score(q,t)>=2:
             yield u,t
 
 
