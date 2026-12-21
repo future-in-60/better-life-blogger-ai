@@ -555,6 +555,25 @@ def briefs(memo):
             pages.append((url,[institution(url),urlsplit(url).path.rstrip('/').split('/')[-1][:64],terms,depth]))
     return sorted(pages,key=lambda pair:-pair[1][-1])[:220]
 
+def uncovered(term, examples, pages, pool):
+    """Keep new decisions on a familiar page, not the same task on the same URL."""
+    from precision822 import intent
+    core = term[:5]
+    covered = defaultdict(list)
+    for row in pool.values():
+        task = row['task']
+        focus = intent(task['question'])[0]
+        if core in focus:
+            for url in task.get('urls', []):
+                covered[url].append(focus - {core})
+    result = {}
+    for i, text in examples.items():
+        cues = {w[:5] for w in words(text)}
+        if not any(len(cues & focus) >= 2 for focus in covered[pages[i][0]]):
+            result[i] = text
+    return result
+
+
 def proposals(generate,memo,pool,prior,fresh_pages):
     """One shared research call for several questions, charged to the supply batch."""
     import budget82
@@ -585,6 +604,8 @@ def proposals(generate,memo,pool,prior,fresh_pages):
     avoid=sorted({text for p in archive for text in (p.get('question'),p.get('title')) if text})
     candidates={k:r['task']['question'] for k,r in pool.items() if r['state'] not in TERMINAL}
     used=Counter(w[:6] for title in avoid for w in words(title) if len(w)>=5)
+    if os.getenv('RESEARCH_STOCK')=='true':
+        used.update(w[:6] for row in pool.values() for w in words(row['task']['question']))
     # Prioritize new article families over closely matching high-volume clusters.
     pages.sort(key=lambda pair:sum(bool(used[w[:6]]) for w in pair[1][2][:4]))
     # Reserve supply for newly reached institutions. Keep the rest diverse.
@@ -601,6 +622,8 @@ def proposals(generate,memo,pool,prior,fresh_pages):
     common={w:ids for w,ids in common.items() if len({pages[i][1][0] for i in ids})>=3}
     from ready815 import passages
     common=dict(sorted(common.items(),key=lambda pair:(LEX.get(pair[0])!=supply[0],LEX.get(pair[0])!='Hobbies',-len(pair[1]))))
+    if os.getenv('RESEARCH_STOCK')=='true':
+        common=dict(sorted(common.items(),key=lambda pair:used[pair[0][:6]]))
     groups=passages(pages,memo,common)
     from research893 import event
     actionable=set(groups)
@@ -610,7 +633,12 @@ def proposals(generate,memo,pool,prior,fresh_pages):
     if os.getenv('RESEARCH_STOCK')=='true':
         from inventory820 import inventory
         dense={}
+        covered=set()
         for term,examples in groups.items():
+            examples=uncovered(term,examples,pages,pool)
+            if len({pages[i][1][0] for i in examples})<3:
+                covered.add(term)
+                continue
             related_pages={pages[i][0]:memo[pages[i][0]] for i in examples}
             co=Counter(w for i in examples for w in set(pages[i][1][2]))
             details=inventory(related_pages,term,[term]+[w for w,n in co.items() if n>=2])
@@ -623,6 +651,7 @@ def proposals(generate,memo,pool,prior,fresh_pages):
         for term,ids in common.items():
             event(dict(stage='source_group',group=identity(term)[:16],pages=len(ids),
                        reason='eligible' if term in dense else
+                       'existing_task_sources' if term in covered else
                        'previous_empty_group' if term in group_keys else
                        'insufficient_density' if term in actionable else 'insufficient_actions'))
         groups=dense

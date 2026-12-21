@@ -111,6 +111,10 @@ if __name__=='__main__':
             path=Path('output')/(name+'.jsonl')
             if path.exists():
                 rows=[json.loads(line) for line in path.read_text().splitlines()]
+                if name=='research-yield':
+                    admission=[r for r in rows if r.get('stage')=='research_admission']
+                    if admission:
+                        print('::notice::'+json.dumps(dict(stock_decisions=admission)))
                 if name=='usage':
                     totals=model_totals(rows)
                     budget82.atomic(Path('checkpoint/models812')/(os.getenv('GITHUB_RUN_ID','local')+'-'+os.getenv('GITHUB_RUN_ATTEMPT','1')+'.json'),totals)

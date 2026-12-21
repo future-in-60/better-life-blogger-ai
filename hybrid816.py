@@ -104,7 +104,10 @@ def admission(c, remaining=None):
         return 'audit'
     if c.get('interrupted'):
         return 'resume'
-    spent = c.get('stalled') or c.get('low_yield') or c.get('empty_batch')
+    prior = c.get('prior') or {}
+    # A completed, barren research cycle has no usable rate estimate.
+    barren = prior.get('completed', 0) >= 2 and prior.get('per_response') == 0
+    spent = barren or c.get('stalled') or c.get('low_yield') or c.get('empty_batch')
     if spent or c.get('estimated_requests', 2) > slots:
         if (c.get('fresh_direct', 0) >= max(1, 15-c['verified'])
                 and c.get('fresh_orgs', 0) >= max(1, 3-c['institutions'])):
