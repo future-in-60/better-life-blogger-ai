@@ -187,11 +187,17 @@ def shortlist(items,memo,category):
                 checked=usable(candidates)
                 report['usable']=len(checked)
                 if len(checked)<3:
+                    event(dict(guide=item['guide'],stage='photo_preflight',reason='insufficient_files',usable=len(checked)))
                     atomic(Path('output/preflight.json'),reports)
                     continue
                 candidates=checked+[c for c in candidates if c not in checked]
                 score=(min(item.get('query_matches',0),3),min(len(candidates),10),min(report['hosts'],5),report['potential'])
                 qualified.append((score,dict(item,live85=pages,candidates85=candidates,usable=len(checked),query_diversity=report['candidate_queries'])))
+        reason=('no_access' if not pages else 'institution_gap' if report['hosts']<3 else
+                'passage_gap' if report['potential']<15 else 'photo_candidates' if report['pictures']<6
+                else 'photo_diversity' if report['candidate_queries']<2 else 'eligible')
+        event(dict(guide=item['guide'],stage='preflight',reason=reason,hosts=report['hosts'],
+                   potential=report['potential'],pictures=report['pictures'],usable=report.get('usable',0)))
         atomic(Path('output/preflight.json'),reports)
         # Source and photo preflight cannot see previously exhausted evidence
         # pools. Let portfolio compare every viable task in this category.

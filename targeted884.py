@@ -98,7 +98,7 @@ def balanced_limit(unique,limit=24):
 
 def ranked(q,pages,accepted,skip,*,whole=False):
     from engine8 import tokens
-    from precision822 import score as precision, intent
+    from precision822 import score as precision, intent, local_signal
     terms = set(tokens(q))
     anchors={w[:5] for w in terms if len(w)>=5 and w not in ('their','about','without','every','through','during','first')}
     focus=None
@@ -145,6 +145,14 @@ def ranked(q,pages,accepted,skip,*,whole=False):
                 score=max(score,level)
             elif whole and thematic and accepted and not dedicated and not any(metrics.anchor_pattern(a).search(t.lower()) for a in anchors):
                 continue
+            if whole and thematic and not dialogue:
+                # A page-wide match is not a local instruction. Deprioritize
+                # generic prose but retain contextual exceptions and short steps.
+                level=local_signal(q,t,dedicated)
+                if not level:
+                    continue
+                if score or level>=2:
+                    score+=level*4
             if dedicated and not score and metrics.practical(t) and len(t.split())>=12:
                 score=1
             if focus:
@@ -341,7 +349,7 @@ def potential(q,pages):
     prior=metrics.prior_yield(previous)
     import math
     minimum=0 if r.sufficient(rows) and len(orgs(rows))>=3 else (1 if one else 2)
-    # Historical yield is a scheduling estimate only, never an approval gate.
+    # Used for stock admission, never for evidence approval.
     rate=prior['per_response']
     estimate=max(minimum,math.ceil(max(0,15-len(rows))/rate)) if rate else minimum
     focus_terms={w[:5] for w in re.findall('[a-z]{5,}',q.lower()) if w not in
@@ -356,7 +364,12 @@ def potential(q,pages):
     leads=[dict(url=u,excerpt=t) for u,t in direct_supply] if weak else supply
     fresh=hybrid.fresh_supply(q,leads,len(rows),pending,interrupted)
     feasible=feasible and (complete or fresh)
-    return dict(high_signal=len(direct_supply),signal_by_org=dict(Counter(institution(u) for u,_ in direct_supply)),
+    fresh_direct,fresh_orgs=hybrid.new_supply(direct_supply,old,rows)
+    last=next((e for e in reversed(previous) if e.get('status')=='response'),{})
+    empty_batch=(last.get('stage')=='source_check' and last.get('selected')==0
+                 and last.get('items',0)>=24)
+    return dict(fresh_direct=fresh_direct,fresh_orgs=fresh_orgs,empty_batch=empty_batch,
+                high_signal=len(direct_supply),signal_by_org=dict(Counter(institution(u) for u,_ in direct_supply)),
                 sufficient=complete,interrupted=interrupted,direct_candidates=sum(direct.values()),
                 supply_hashes=sorted({hybrid.fingerprint(x['excerpt']) for x in supply}),
                 direct_orgs=sum(n>=2 for n in direct.values()),accessible_orgs=len({institution(u) for u in pages}),live_pages=len(pages),
@@ -405,7 +418,7 @@ def productive_cap(initial,left,verified,org_count,pending,reused,events):
     return cap
 
 
-def collect(q,pages,generate,log,reserve=False):
+def collect(q,pages,generate,log,reserve=False,*,mode=None):
     depth_audited=False
     pages,keys,cached,rows,path,old,seen,pending=restore(q,pages)
     if reserve:
@@ -460,6 +473,8 @@ def collect(q,pages,generate,log,reserve=False):
     try:
         from writing811 import needs_depth
         while True:
+            if mode=='trial' and requests>=2:
+                break
             if r.sufficient(rows) and len(orgs(rows))>=3:
                 # A single supplemental pass over already downloaded material.
                 # Prefer pending IDs, never resubmit previously screened excerpts.
@@ -483,6 +498,9 @@ def collect(q,pages,generate,log,reserve=False):
             if slots<1:
                 break
             if not pending:
+                # A budget exception buys only one screen and its independent audit.
+                if mode=='audit' or (mode=='trial' and requests):
+                    break
                 # On a resumed low-yield topic stop after one completed empty
                 # audit instead of paying for a second screen of weaker matches.
                 if reused and len(rows)==reused and any(
@@ -501,6 +519,9 @@ def collect(q,pages,generate,log,reserve=False):
                 pool = diversity_pool(ranked(q,pages,rows,skip,whole=reserve),rows)
                 if reserve:
                     pool=list(evidence818.distinct(pool))
+                    if mode=='trial':
+                        import hybrid816
+                        pool=list(hybrid816.independent_pairs(review822.direct(q,pool),old,rows))
                     potential_count=max(potential_count,len(pool))
                     slots=evidence818.opportunities(rows,reused,pending,events,slots,pool)
                     if slots<2:

@@ -185,6 +185,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                     if batch:
                         resumed.update(x['question'] for x in batch)
                         available.extend(shortlist(batch,memo,category))
+            from hybrid816 import admission, ADMITTED
             strong=0
             for candidate in available:
                 if candidate['question'] in restored_ready or (stock_only and candidate['category'] not in thin):
@@ -198,6 +199,8 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                         continue
                     strong=2
                     break
+                if stock_only and admission(c) not in ADMITTED:
+                    continue
                 partial.append(c)
                 strong+=int(c['possible'] and not c['low_yield'] and not c['stalled'] and c['screen_depth']>=3 and c['practical_orgs']>=3)
             # Do not spend the shared request while two deep candidates remain.
@@ -244,6 +247,18 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 if forecast.get('sufficient'):
                     live_items.append(item)
                     continue
+            if stock_only and not os.getenv('FOCUS_GUIDE'):
+                from hybrid816 import admission, ADMITTED
+                from research893 import event
+                slots=remaining(item['question'],protect=True)[1]
+                mode=admission(forecast,slots)
+                event(dict(guide=item.get('guide'),stage='research_admission',decision=mode,
+                           slots=slots,estimate=forecast.get('estimated_requests'),
+                           verified=forecast.get('verified'),fresh_direct=forecast.get('fresh_direct'),
+                           fresh_orgs=forecast.get('fresh_orgs')))
+                if mode not in ADMITTED:
+                    continue
+                item['_stock_mode']=mode
             required=0 if forecast.get('sufficient') else (1 if forecast.get('pending') else 2)
             if remaining(item['question'],protect=True)[1]<required:
                 continue
@@ -309,7 +324,8 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                     from targeted884 import collect
                     from resilience import ServicePaused
                     try:
-                        evidence=collect(q,pages,generate,log,strict)
+                        options={'mode':item['_stock_mode']} if item.get('_stock_mode') in ('audit','trial') else {}
+                        evidence=collect(q,pages,generate,log,strict,**options)
                     except InvalidResponse:
                         log.append(dict(reason='invalid batch response'))
                     except (budget82.QuotaStop, ServicePaused):

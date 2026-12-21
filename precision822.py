@@ -101,3 +101,17 @@ def supplemental(task,pages,previous):
         -max(score(q,t) for _,t in by_url[u]),-review822.expected(stats,institution(u))))
     unique=list(distinct(novel((pair for u in order for pair in by_url[u]),accepted)))
     return list(dict.fromkeys(u for u,_ in unique)),len(unique)
+
+
+def local_signal(question, text, dedicated):
+    """Rank the intact paragraph. Preserve steps that rely on the page heading."""
+    if NAV.search(text):
+        return 0
+    level = score(question, text)
+    if level:
+        return level
+    focus, _ = intent(question)
+    hits = focus & {w[:5] for w in re.findall('[a-z]{4,}', text.lower())}
+    if hits or dedicated and (ACTION.search(text) or DO.search(text) or DETAIL.search(text)):
+        return 1
+    return 0

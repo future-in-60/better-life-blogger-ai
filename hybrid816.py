@@ -74,3 +74,43 @@ def inventory(item, c):
            prior=c.get('prior'),verified=c['verified'],
            verified_orgs=c['institutions'],direct_candidates=c.get('direct_candidates'),
            pending=c['pending'],files=item.get('usable',0),duplicate=False)
+
+
+def independent_pairs(pairs, old, rows):
+    """Only previously unseen providers with distinct, unscreened text."""
+    from precision822 import novel
+    known = {institution(u) for u in old.get('keys', {})}
+    known.update(institution(row['url']) for row in rows)
+    seen = [{'excerpt': text} for _, text in old.get('seen', [])]
+    previous = list(rows) + seen + list(old.get('verified', []))
+    return novel(((u, t) for u, t in pairs if institution(u) not in known), previous)
+
+
+def new_supply(pairs, old, rows):
+    leads = list(independent_pairs(pairs, old, rows))
+    return len(leads), len({institution(u) for u, _ in leads})
+
+
+def admission(c, remaining=None):
+    """Research scheduling only. Never promote an unverified candidate."""
+    if c.get('sufficient'):
+        return 'ready'
+    slots = c.get('slots', 0) if remaining is None else remaining
+    if slots < (1 if c.get('pending') else 2):
+        return 'budget'
+    if not c.get('possible'):
+        return 'insufficient_supply'
+    if c.get('pending'):
+        return 'audit'
+    if c.get('interrupted'):
+        return 'resume'
+    spent = c.get('stalled') or c.get('low_yield') or c.get('empty_batch')
+    if spent or c.get('estimated_requests', 2) > slots:
+        if (c.get('fresh_direct', 0) >= max(1, 15-c['verified'])
+                and c.get('fresh_orgs', 0) >= max(1, 3-c['institutions'])):
+            return 'trial'
+        return 'spent' if spent else 'over_budget'
+    return 'research'
+
+
+ADMITTED = {'ready', 'research', 'audit', 'trial', 'resume'}

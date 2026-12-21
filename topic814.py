@@ -452,6 +452,8 @@ def prepare(prior,memo=None,generate=None):
     for k in added:
         if same_focus(pool[k],prior,pool):
             pool[k]['state']='DUPLICATE'
+            from research893 import event
+            event(dict(guide=k,stage='post_proposal',reason='same_focus'))
     if memo:
         broaden(pool,memo,prior)
     atomic(POOL,pool)
@@ -575,6 +577,8 @@ def proposals(generate,memo,pool,prior,fresh_pages):
             by_term[term].add(org)
     pages.sort(key=lambda pair:(pair[0] not in fresh_pages,-sum(3<=len(by_term[w])<=14 for w in pair[1][2])))
     if len(pages)<3:
+        from research893 import event
+        event(dict(stage='source_group',reason='insufficient_pages',pages=len(pages)))
         return []
     archive=prior+[dict(question=q) for q in auto82.PRIOR+auto82.excluded()]
     previous=archive+[r['task'] for r in pool.values()]
@@ -598,6 +602,11 @@ def proposals(generate,memo,pool,prior,fresh_pages):
     from ready815 import passages
     common=dict(sorted(common.items(),key=lambda pair:(LEX.get(pair[0])!=supply[0],LEX.get(pair[0])!='Hobbies',-len(pair[1]))))
     groups=passages(pages,memo,common)
+    from research893 import event
+    actionable=set(groups)
+    misses=ROOT/'empty816.json'
+    empty=load(misses)
+    group_keys={}
     if os.getenv('RESEARCH_STOCK')=='true':
         from inventory820 import inventory
         dense={}
@@ -606,9 +615,19 @@ def proposals(generate,memo,pool,prior,fresh_pages):
             co=Counter(w for i in examples for w in set(pages[i][1][2]))
             details=inventory(related_pages,term,[term]+[w for w,n in co.items() if n>=2])
             if sum(map(len,details.values()))>=15 and len({institution(u) for u in details})>=3:
-                dense[term]=examples
+                # Reordering the batch or adding unrelated terms is not new evidence.
+                group_keys[term]='group:'+identity(json.dumps(sorted(
+                    (institution(u),text) for u,texts in details.items() for text in texts)))
+                if group_keys[term] not in empty:
+                    dense[term]=examples
+        for term,ids in common.items():
+            event(dict(stage='source_group',group=identity(term)[:16],pages=len(ids),
+                       reason='eligible' if term in dense else
+                       'previous_empty_group' if term in group_keys else
+                       'insufficient_density' if term in actionable else 'insufficient_actions'))
         groups=dense
     if not groups:
+        event(dict(stage='source_group',reason='no_eligible_group',shared=len(common)))
         return []
     included={i for group in groups.values() for i in group}
     payload=dict(categories=supply,avoid=avoid,candidates=candidates,
@@ -616,11 +635,12 @@ def proposals(generate,memo,pool,prior,fresh_pages):
     # Keep the evidence pool stable across document renumbering and rotation.
     supply_key=identity(json.dumps(sorted((term,pages[i][0],text)
                         for term,examples in groups.items() for i,text in examples.items())))
-    misses=ROOT/'empty816.json'
-    if supply_key in load(misses):
+    if supply_key in empty:
+        event(dict(stage='proposal_batch',group=supply_key[:16],reason='unchanged_supply'))
         return []
     batch='discovery814 '+identity(json.dumps(payload))
     if remaining(batch)[1]<5:
+        event(dict(stage='proposal_batch',group=supply_key[:16],reason='budget'))
         return []
     budget82.bind(batch)
     atomic(batches,dict(run=run))
@@ -651,15 +671,36 @@ IDs (three suffice when each represents a different institution), 4-9 focused re
         reply=generate(prompt,'topic814')
         ideas=reply['ideas']
     except InvalidResponse:
+        event(dict(stage='proposal_batch',group=supply_key[:16],reason='invalid_response'))
         return []
     excluded=exclude_overlaps(reply.get('overlaps',[]),candidates,pool)
-    ideas=[r for r in ideas if all(type(i) is int and i in included for i in r['ids'])]
-    added=accept(ideas,pages,pool,previous,thin)
+    decisions=[]
+    added=accept(ideas,pages,pool,previous,thin,decisions,included)
+    if not decisions:
+        event(dict(stage='proposal_batch',group=supply_key[:16],reason='no_ideas'))
+    for decision,idea in zip(decisions,ideas):
+        ids=idea.get('ids',[])
+        if isinstance(ids,list) and all(type(i) is int for i in ids):
+            decision['groups']=[identity(term)[:16] for term,examples in groups.items()
+                                if set(ids).intersection(examples)]
+        event(decision)
     if not added:
-        empty=load(misses)
+        # Only park groups actually used by rejected proposals. Unused groups
+        # may still support a different question on the next rotation.
+        for term,examples in groups.items():
+            if term not in group_keys:
+                continue
+            for idea,decision in zip(ideas,decisions):
+                if decision['reason'] not in ('intent_overlap','existing_identity','prior_intent','core_overlap'):
+                    continue
+                ids=idea.get('ids',[])
+                if (isinstance(ids,list) and all(type(i) is int for i in ids)
+                        and len({pages[i][1][0] for i in ids if i in examples})>=3):
+                    empty[group_keys[term]]=run
+                    break
         empty[supply_key]=run
-        atomic(misses,dict(list(empty.items())[-32:]))
-    atomic(ROOT/'supply.json',dict(run=run,pages=len(pages),shared=len(common),proposed=len(ideas),admitted=len(added),excluded=excluded))
+        atomic(misses,dict(list(empty.items())[-256:]))
+    atomic(ROOT/'supply.json',dict(run=run,pages=len(pages),shared=len(common),proposed=len(ideas),admitted=len(added),excluded=excluded,decisions=decisions))
     return added
 
 def exclude_overlaps(keys,candidates,pool):
@@ -670,21 +711,47 @@ def exclude_overlaps(keys,candidates,pool):
             excluded.append(k)
     return excluded
 
-def accept(ideas,pages,pool,previous,thin):
+def accept(ideas,pages,pool,previous,thin,records=None,included=None):
     added=[]
     active=Counter(r['task']['category'] for r in pool.values() if r['state'] not in TERMINAL)
-    for idea in ideas[:8]:
+    for index,idea in enumerate(ideas):
         q=idea.get('question','')
         cat=idea.get('category')
         if isinstance(q,str) and re.search(r'\b(job seekers?|resumes?|cover letters?|career|studying|exams?)\b',q,re.I):
             cat='Personal Growth'
-        if cat not in thin or active[cat]>=15 or not isinstance(q,str) or not re.fullmatch("[A-Za-z][A-Za-z ,'-]{25,130}[?]",q) or related(q,previous):
+        key='auto'+identity(str(q))[:16]
+        def trace(reason,**fields):
+            if records is not None:
+                records.append(dict(guide=key,stage='proposal',category=cat,reason=reason,**fields))
+        if index>=8:
+            trace('batch_limit')
+            continue
+        if cat not in thin or active[cat]>=15:
+            trace('category_full' if cat in thin else 'category_ineligible')
+            continue
+        if not isinstance(q,str) or not re.fullmatch("[A-Za-z][A-Za-z ,'-]{25,130}[?]",q):
+            trace('question_format')
+            continue
+        if key in pool:
+            trace('existing_identity',state=pool[key]['state'])
+            continue
+        match=next((k for k,row in pool.items() if related(q,[row['task']])),None)
+        if match:
+            trace('intent_overlap',prior_guide=match,state=pool[match]['state'])
+            continue
+        if related(q,previous):
+            from queue87 import approvals
+            state='APPROVED' if related(q,approvals()) else 'blocked_or_prior'
+            trace('prior_intent',state=state)
             continue
         ids=idea.get('ids',[])
-        if not isinstance(ids,list) or not all(type(i) is int and 0<=i<len(pages) for i in ids):
+        if not isinstance(ids,list) or not ids or not all(
+                type(i) is int and 0<=i<len(pages) and (included is None or i in included) for i in ids):
+            trace('invalid_documents')
             continue
         urls=research.diverse([pages[i][0] for i in ids])[:16]
         if not urls:
+            trace('no_sources')
             continue
         known={w for i in ids for w in pages[i][1][2]}
         terms=list(dict.fromkeys(w.lower() for w in idea.get('terms',[]) if isinstance(w,str) and w.lower() in known))
@@ -693,22 +760,24 @@ def accept(ideas,pages,pool,previous,thin):
         # already covered subject into a fresh reader decision.
         core={w[:5] for w in words(q) if len(w)>=5 and w not in ('beginner','beginners','daily','their','should','while','during','without','first','avoid','using','start','manage','every','improve')}
         if len(core)>=3 and any(len(core & {w[:5] for w in words(p.get('title') or p.get('question') or '')})>=max(3,.67*len(core)) for p in previous):
+            trace('core_overlap')
             continue
         # Recover vocabulary omissions only from supplied page indexes.
         shared=Counter(w for i in set(ids) for w in set(pages[i][1][2]))
         terms.extend(w for w,n in shared.most_common() if n>=2 and w not in terms
                      and len(w)>=4 and any(t.startswith(w[:5]) for t in words(q)))
         if len(terms)<2 or len(photos)<3:
+            trace('insufficient_terms' if len(terms)<2 else 'photo_queries',terms=len(terms),photos=len(photos))
             continue
         # For a new angle, retain additional institutions that also use
         # several focus words prominently, never model-suggested URLs.
         supplemental=[u for u,info in pages if u not in urls and len(set(info[2])&set(terms))>=3]
         urls=research.diverse(urls+supplemental)[:16]
-        if len({institution(u) for u in urls})<3:
+        orgs=len({institution(u) for u in urls})
+        if orgs<3:
+            trace('institution_gap',institutions=orgs)
             continue
-        key='auto'+identity(q)[:16]
-        if key in pool:
-            continue
+        trace('discovered',institutions=orgs,photo_queries=len(photos))
         task=dict(question=q,category=cat,guide=key,terms85=terms[:10],photos85=photos[:8],urls=urls,intent=q)
         pool[key]=dict(task=task,state='DISCOVERED',subject=' '.join(terms[:3]),origin='live')
         previous.append(task)
