@@ -11,6 +11,10 @@ from research import units, allowed
 from budget82 import atomic
 import photos
 
+def substantial(lines):
+    return len(lines)>=4 and sum(len(x.split()) for x in lines)>=90
+
+
 def screen(item,pages):
     stems=item.get('terms85') or [w for w in re.findall('[a-z]{5,}',item['question'].lower()) if w not in ('should','their','beginners','adults','households','during','before','after','without','about')]
     if str(item.get('guide','')).startswith('auto'):
@@ -26,7 +30,7 @@ def screen(item,pages):
         if not allowed(url):
             continue
         lines=list(dict.fromkeys(x for x in units(page) if eligible(x)))
-        if len(lines)<4 or sum(len(x.split()) for x in lines)<90:
+        if not substantial(lines):
             continue
         matches=[x for x in lines if any(re.search(r'\b'+re.escape(term),x.lower()) for term in stems)]
         if dialogue and len(matches)<2:
@@ -163,9 +167,24 @@ def shortlist(items,memo,category):
         log=[]
         counts={}
         pages=collect(dict(item,_pages=memo,_counts=counts,_downloaded=memo.setdefault('_downloaded',set())),{},log)
+        raw=pages
         pages,report=screen(item,pages)
-        if os.getenv('STRICT_CATEGORY')=='true' and report['hosts']==2 and report['potential']>=15:
-            pages,report=bridge(item,pages,memo,log)
+        if os.getenv('RESEARCH_STOCK')=='true':
+            from supply823 import trail
+            from budget82 import identity
+            for u,p in raw.items():
+                result='screened' if u in pages else ('short_body' if not substantial(
+                    [line for line in units(p) if eligible(line)]) else 'duplicate_or_off_topic')
+                trail('page_screen',guide=item['guide'],url_id=identity(u),reason=result)
+        if report['hosts']==2 and report['potential']>=15:
+            if os.getenv('RESEARCH_STOCK')=='true':
+                from supply823 import third
+                from topic814 import INDEX,load
+                from review822 import replacement_index
+                index=replacement_index(load(INDEX),item['category'])
+                pages,report=third(item,pages,memo,log,index)
+            elif os.getenv('STRICT_CATEGORY')=='true':
+                pages,report=bridge(item,pages,memo,log)
         report.update(counts)
         report.update(guide=item['guide'],reachable=list(pages),pictures=0)
         reports.append(report)
@@ -193,7 +212,7 @@ def shortlist(items,memo,category):
                 candidates=checked+[c for c in candidates if c not in checked]
                 score=(min(item.get('query_matches',0),3),min(len(candidates),10),min(report['hosts'],5),report['potential'])
                 qualified.append((score,dict(item,live85=pages,candidates85=candidates,usable=len(checked),query_diversity=report['candidate_queries'])))
-        reason=('no_access' if not pages else 'institution_gap' if report['hosts']<3 else
+        reason=('no_access' if not counts.get('extracted') and not pages else 'body_or_relevance' if not pages else 'institution_gap' if report['hosts']<3 else
                 'passage_gap' if report['potential']<15 else 'photo_candidates' if report['pictures']<6
                 else 'photo_diversity' if report['candidate_queries']<2 else 'eligible')
         event(dict(guide=item['guide'],stage='preflight',reason=reason,hosts=report['hosts'],

@@ -378,7 +378,7 @@ def expand(index,memo,pool,prior):
             continue
         tokens.update(words(label))
         # Combine singular and plural forms in page labels and paths.
-        for word in tokens-old:
+        for word in tokens:
             if len(word)>=5:
                 stem=re.sub(r'ies$', 'y',word) if word.endswith('ies') else word.removesuffix('s')
                 subjects[stem][u]=len(tokens)
@@ -389,20 +389,27 @@ def expand(index,memo,pool,prior):
         if len(orgs)<3 or not untried(urls,tried.get(term)):
             continue
         categories=Counter(hosts[urlsplit(u).netloc].most_common(1)[0][0] for u in urls if hosts[urlsplit(u).netloc])
-        if not categories:
+        if not categories and term not in LEX:
             continue
-        cat=LEX.get(term,categories.most_common(1)[0][0])
-        picks[cat].append((len(orgs),term,urls))
+        cat=LEX.get(term) or categories.most_common(1)[0][0]
+        picks[cat].append((term not in old,len(orgs),term,urls))
     targets=[]
     selected={}
     for cat in order(approvals(),os.getenv('NEW_CATEGORY') if os.getenv('STRICT_CATEGORY')=='true' else None):
-        for _,term,urls in sorted(picks[cat],reverse=True)[:(3 if not targets else 1)]:
+        for _,_,term,urls in sorted(picks[cat],reverse=True)[:(3 if not targets else 1)]:
             unseen=untried(urls,tried.get(term))
             selected[term]=research.diverse(sorted(unseen,key=lambda u:(urls[u]==1,urls[u],u)))[:7]
             targets.extend(selected[term])
-    extra=[u for u in dict.fromkeys(targets) if u not in memo][:20]
+    # Interleave terms and institutions rather than spending the entire budget
+    # on the first category. Links outside the window remain untried.
+    picks_by_term=list(selected.values())
+    order_urls=dict.fromkeys(group[i] for i in range(7) for group in picks_by_term if i<len(group))
+    extra=[u for u in order_urls if u not in memo][:20]
     with ThreadPoolExecutor(max_workers=4) as workers:
         memo.update(zip(extra,workers.map(research.fetch,extra)))
+    from supply823 import trail
+    trail('links',indexed=len(index),shared_terms=len(subjects),selected=len(order_urls),
+          scheduled=len(extra),available=sum(bool(memo.get(u)) for u in order_urls))
     for term,group in selected.items():
         previous=tried.get(term)
         visited=set(previous) if isinstance(previous,list) else set()
@@ -525,6 +532,8 @@ def summary():
         researched=len(live&reached),verified=len(live&verified),approved_pool=len(live&approved),
         pool=len(rows),approved_topics=sum(r['state']=='APPROVED' for r in rows.values()),
         states=Counter(r['state'] for r in rows.values()))))
+    from supply823 import summary as supply_summary
+    supply_summary()
     supply=load(ROOT/'supply.json')
     if supply.get('run')==run:
         print('::notice::'+json.dumps(dict(topic814='supply',**supply)))
@@ -545,13 +554,19 @@ def briefs(memo):
         if not isinstance(page,str) or not research.allowed(url):
             continue
         lines=[line for line in research.units(page) if eligible(line)]
+        if os.getenv('RESEARCH_STOCK')=='true':
+            from feasibility85 import substantial
+            from supply823 import article,trail
+            if not article(url) or not substantial(lines):
+                trail('brief',url_id=identity(url),reason='short_body' if article(url) else 'not_article')
+                continue
         depth=sum(practical(t) for t in lines)
         if len(lines)<7 or depth<2:
             continue
         freq=Counter(w for line in lines for w in set(words(line)) if w not in
                      {'have','there','they','them','will','than','been','which','some','these','also','other','more','very','those','would','could','just','being','often','such','each','only','well','into','many','during','most','take','because','over','while','find','after','much','like','them','might','then','want','both','good','keep','first','best','help'})
         terms=[w for w,n in freq.most_common(10) if n>=2]
-        if len(terms)>=4:
+        if len(terms)>=4 or (os.getenv('RESEARCH_STOCK')=='true' and len(terms)>=2 and depth>=3):
             pages.append((url,[institution(url),urlsplit(url).path.rstrip('/').split('/')[-1][:64],terms,depth]))
     return sorted(pages,key=lambda pair:-pair[1][-1])[:220]
 
@@ -595,6 +610,10 @@ def proposals(generate,memo,pool,prior,fresh_pages):
         for term in terms:
             by_term[term].add(org)
     pages.sort(key=lambda pair:(pair[0] not in fresh_pages,-sum(3<=len(by_term[w])<=14 for w in pair[1][2])))
+    if os.getenv('RESEARCH_STOCK')=='true':
+        from supply823 import trace_pages
+        from research893 import event
+        event(dict(stage='source_funnel',outcomes=trace_pages(memo)))
     if len(pages)<3:
         from research893 import event
         event(dict(stage='source_group',reason='insufficient_pages',pages=len(pages)))
@@ -631,11 +650,18 @@ def proposals(generate,memo,pool,prior,fresh_pages):
     empty=load(misses)
     group_keys={}
     if os.getenv('RESEARCH_STOCK')=='true':
+        from supply823 import bundles
+        mined,group_keys=bundles(pages,memo,pool,prior,empty)
         from inventory820 import inventory
         dense={}
+        from supply823 import article,trace_group
+        from feasibility85 import pictures
         covered=set()
+        photo_checks=0
         for term,examples in groups.items():
-            examples=uncovered(term,examples,pages,pool)
+            if mined:
+                break
+            examples=uncovered(term,{i:t for i,t in examples.items() if article(pages[i][0])},pages,pool)
             if len({pages[i][1][0] for i in examples})<3:
                 covered.add(term)
                 continue
@@ -646,15 +672,27 @@ def proposals(generate,memo,pool,prior,fresh_pages):
                 # Reordering the batch or adding unrelated terms is not new evidence.
                 group_keys[term]='group:'+identity(json.dumps(sorted(
                     (institution(u),text) for u,texts in details.items() for text in texts)))
-                if group_keys[term] not in empty:
+                if group_keys[term] in empty or photo_checks>=3:
+                    continue
+                from inventory820 import classify
+                rows=[(i,text) for i in examples for text in details.get(pages[i][0],[])]
+                if sum(len(t.split()) for _,t in rows)<180 or not any(set(classify(t))-{'action'} for _,t in rows):
+                    continue
+                photo_checks+=1
+                leads=pictures([term])
+                if len(leads)>=3:
                     dense[term]=examples
-        for term,ids in common.items():
+                    trace_group(term,rows,pages,memo,len(leads))
+                else:
+                    event(dict(stage='photo_supply',group=identity(term)[:16],reason='insufficient_metadata'))
+        for term,ids in (() if mined else common.items()):
             event(dict(stage='source_group',group=identity(term)[:16],pages=len(ids),
                        reason='eligible' if term in dense else
                        'existing_task_sources' if term in covered else
-                       'previous_empty_group' if term in group_keys else
+                       'previous_empty_group' if group_keys.get(term) in empty else
+                       'scope_or_photo_gap' if term in group_keys else
                        'insufficient_density' if term in actionable else 'insufficient_actions'))
-        groups=dense
+        groups=mined or dense
     if not groups:
         event(dict(stage='source_group',reason='no_eligible_group',shared=len(common)))
         return []
@@ -713,6 +751,8 @@ IDs (three suffice when each represents a different institution), 4-9 focused re
             decision['groups']=[identity(term)[:16] for term,examples in groups.items()
                                 if set(ids).intersection(examples)]
         event(decision)
+        from supply823 import trail
+        trail('registration',**{k:v for k,v in decision.items() if k!='stage'})
     if not added:
         # Only park groups actually used by rejected proposals. Unused groups
         # may still support a different question on the next rotation.

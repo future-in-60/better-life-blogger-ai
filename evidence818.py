@@ -108,7 +108,7 @@ def supply(categories,memo,prior,*,inventory_run=False):
     if inventory_run:
         from itertools import islice
         for subject,row in sorted(chosen,key=lambda pair:pair[1]['category'] not in ('Relationships','Lifestyle')):
-            if row['category'] not in ('Relationships','Lifestyle','Personal Growth') or len(extra)>=6:
+            if len(extra)>=6:
                 continue
             report,task=cluster(subject,row,memo)
             if task:
@@ -120,7 +120,9 @@ def supply(categories,memo,prior,*,inventory_run=False):
     checked_at=time.time()
     for u in urls+extra:
         record=records.get(u,{})
-        ages[u]=dict(outcome=transport(memo[u],record),redirects=record.get('redirects',0),at=checked_at,institution=institution(u),accessible=bool(memo[u]),
+        from supply823 import reason
+        ages[u]=dict(outcome=transport(memo[u],record),diagnosis=reason(memo[u],record),
+                     http=record.get('http'),structure_changed=record.get('structure_changed'),redirects=record.get('redirects',0),at=checked_at,institution=institution(u),accessible=bool(memo[u]),
                      intact_passages=len(list(passages(memo[u]))))
     atomic(ROOT/'access.json',ages)
     tasks=[]
@@ -142,6 +144,8 @@ def supply(categories,memo,prior,*,inventory_run=False):
         summary=dict(catalog=digest(index),full=full,checked=len(urls),
                      accessible=sum(bool(memo[u]) for u in urls),families=results,
                      outcomes=dict(Counter(ages[u]['outcome'] for u in urls)),
+                     latest_known=dict(Counter(ages.get(u,{}).get('diagnosis','not_observed')
+                         for u in {u for row in index.values() for u in row['urls']})),
                      replacements=dict(checked=len(extra),accessible=sum(bool(memo[u]) for u in extra),
                          relevant=sum(any(u in report['urls'] for report in reports) for u in extra)))
         atomic(Path('output/catalog818.json'),dict(summary,urls={u:ages[u] for u in urls+extra}))

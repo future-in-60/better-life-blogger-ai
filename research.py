@@ -24,6 +24,7 @@ def _fetch(url, diagnostics=None):
         if not allowed(url): log.append({'url':url,'reason':'host not allowed'}); return ''
         try:
             with requests.get(url,timeout=12,allow_redirects=False,stream=True) as r:
+                log.append({'http':r.status_code})
                 if r.status_code in (301,302,303,307,308):
                     log.append({'redirect':r.status_code})
                     url=urljoin(url,r.headers.get('Location','')); continue
@@ -47,7 +48,17 @@ def _fetch(url, diagnostics=None):
             from topic814 import capture
             capture(url,soup)
             for t in soup(['script','style','nav','footer','header']): t.decompose()
-            return structured_text(soup)
+            root=soup.find('main') or soup.find('article') or soup
+            structure='blocks' if root.find(['p','li','tr','dt','dd']) else 'fallback'
+            text=structured_text(soup)
+            reason=''
+            if re.search(r'(?:enable|requires?) javascript|javascript (?:is )?required',text,re.I) and len(text.split())<60:
+                reason='javascript_hint'
+                text=''
+            elif not text:
+                reason='extraction'
+            log.append(dict(structure=structure,reason=reason))
+            return text
         except requests.RequestException as e:
             log.append({'url':url,'reason':type(e).__name__}); return ''
     log.append({'url':url,'reason':'redirect limit'}); return ''
@@ -82,7 +93,12 @@ def fetch(url, diagnostics=None):
         now=time.time()
         failures=0 if page else old.get('failures',0)+1
         ttl=604800 if '404' in reason or '410' in reason else 3600 if '403' in reason else 300
-        cache[url]=dict(reason=reason,redirects=sum('redirect' in x for x in log[start:]),
+        trace=log[start:]
+        structure=next((e['structure'] for e in trace if 'structure' in e),None)
+        cache[url]=dict(reason=reason,structure=structure,
+                        structure_changed=bool(structure and old.get('structure') and old['structure']!=structure),
+                        http=next((e['http'] for e in reversed(trace) if 'http' in e),None),
+                        downloaded=any(e.get('downloaded') for e in trace),redirects=sum('redirect' in x for x in log[start:]),
                         status='ok' if page else 'failed',time=now,failures=failures,
                         ttl=min(604800,ttl*2**min(8,max(0,failures-1))),
                         attempts=old.get('attempts',0)+1,
