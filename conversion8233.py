@@ -44,6 +44,7 @@ def supplement(item,pages,report,memo,log):
     locations=providers(q)
     from admission8234 import restoration,trace_pairs
     old={}
+    cached=[]
     if locations:
         _,_,cached,records,_,old,seen,pending=restore(q,pages)
         rows=trusted(records,pages)
@@ -53,6 +54,8 @@ def supplement(item,pages,report,memo,log):
             trail('restore',guide=guide,reason='provider_missing_or_filtered',pages=unavailable)
         trail('restore',guide=guide,verified=len(rows),missing=max(0,loss),
               reason='restore_loss' if loss>0 else 'checked')
+    from integrity8243 import inspect
+    inspect(item,pages,memo,rows,old,cached)
     report.update(restoration(q,pages,memo,rows,old))
     known={institution(r['url']) for r in rows}
     gap=len(rows)>=15 and len(known)<3 and sum(len(r['excerpt'].split()) for r in rows)>=180
@@ -81,7 +84,7 @@ def supplement(item,pages,report,memo,log):
                         else 'ranking_or_institution_gap')
                 trail('conversion_source',guide=guide,url_id=identity(u),reason=reason)
             index=replacement_index(load(INDEX),item['category'])
-            pages,report=third(item,pages,memo,log,index,known=known,ready=enough)
+            pages,report=third(dict(item,_closing_orgs=known),pages,memo,log,index,known=known,ready=enough)
         from evidence818 import passages
         pool=ranked(q,pages,rows,skip,whole=True)
         trace_pairs(q,'supplement',pool)

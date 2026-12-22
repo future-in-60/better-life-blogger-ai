@@ -10,6 +10,10 @@ root = Path(sys.argv[1])
 def read(name, default=None):
     path = root / (name + '.json')
     return json.loads(path.read_text()) if path.is_file() else default
+if (root/'integrity8243.json').exists():
+    from integrity8243 import notices
+    notices(read('integrity8243'))
+
 
 if read('first-pass'):
     print('::notice::'+json.dumps(dict(initial_writing=read('first-pass'))))

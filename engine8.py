@@ -129,6 +129,11 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
         unavailable=existing+[dict(question=q) for q in blocked(priority)]
         prior_intents=unavailable.copy()
         ranked=[x for x in items if not duplicate(x['question'],unavailable)]
+        if stock_only:
+            from integrity8243 import note
+            for task in items:
+                note(task['question'],'rank',guide=task.get('guide'),category=task.get('category'),
+                     decision='choose:duplicate' if task not in ranked else 'choose:outside_intake')
         categories=order(approvals(),os.getenv('NEW_CATEGORY'))
         if os.getenv('STRICT_CATEGORY')=='true' and os.getenv('NEW_CATEGORY')!='Default':
             categories=[c for c in categories if c==os.getenv('NEW_CATEGORY')]
@@ -282,6 +287,10 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 if candidate['question'] in restored_ready or (stock_only and candidate['category'] not in thin):
                     continue
                 unique.setdefault(candidate['question'],candidate)
+            if stock_only:
+                for task in available:
+                    if task['question'] not in unique:
+                        trace.mark(task['question'],'choose:stock_full_or_ready')
             eligible=[]
             for a in unique.values():
                 q=a['question']

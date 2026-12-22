@@ -13,6 +13,8 @@ _trace=ContextVar('stock_decisions',default=None)
 
 
 def mark(q,reason=None,**fields):
+    from integrity8243 import note
+    note(q,reason or "screen",**fields)
     trace=_trace.get()
     if trace is None or q not in trace:
         return
@@ -51,12 +53,18 @@ def track(fn):
     def wrapper(*args,**kw):
         if not kw.get('stock_only'):
             return fn(*args,**kw)
+        import integrity8243 as audit
+        state=audit.audit.set({})
         token=_trace.set({})
         try:
             return fn(*args,**kw)
         finally:
             rows=list(_trace.get().values())
             _trace.reset(token)
+            try:
+                audit.finish(rows)
+            finally:
+                audit.audit.reset(state)
             budget.atomic(Path('output/stock-admission.json'),rows)
             # Emit last as well as an artifact: GitHub can truncate notices.
             from intelligence8242 import portfolio,summary

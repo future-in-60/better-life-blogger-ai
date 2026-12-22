@@ -73,6 +73,9 @@ def linked_guidance(item,lines):
     for line in lines:
         if NAV.search(line):
             continue
+        if contextual(item,line):
+            result.append(line)
+            continue
         for s in re.split(r'(?<=[.!?])\s+',line):
             if not (classify(s) or DO.search(s) or VERB.search(s)):
                 continue
@@ -86,3 +89,46 @@ def linked_guidance(item,lines):
                 result.append(line)
                 break
     return result
+
+
+def contextual(item,text):
+    """A local observable distinction or safety instruction, never page-wide inference."""
+    from precision822 import NAV
+    if NAV.search(text) or facets(item):
+        return None
+    q=item.get('question','')
+    def has(pattern,s):
+        return re.search(r'\b(?:'+pattern+r')\b',s,re.I)
+    if has('identify|recogni[sz]e|distinguish',q) and has('birds?|birdwatching',q):
+        subject='birds?|sparrows?|finches|finch|raptors?|waterfowl|warblers?|plumage'
+        action='compare|note|look for|listen for|distinguish|identified by|notice|check'
+        criterion='silhouettes?|outlines?|colou?rs?|bill|beak|wing[s]?|calls?|song|markings?|patterns?|flight|tails?|plumage'
+    elif has('food|meat|poultry',q) and has(r'grill\w*|barbecue|cook\w*|safe\w*',q):
+        subject='meat|poultry|chicken|burgers?|steaks?|food'
+        action='avoid|never|do not|separate|use|keep|wash|discard|check|measure'
+        criterion='raw|uncooked|cooked|cross.contamination|thermometer|internal temperature|clean utensils'
+    else:
+        # An explicit reference can carry the task into the following
+        # sentence inside the same original paragraph. Never join pages.
+        focus=concepts(q)-{'your','with','their','these','that','this'}
+        previous=''
+        for line in re.split(r'(?<=[.!?])\s+',text):
+            target=concepts(previous)&focus
+            cue=has('compare|check|measure|avoid|inspect|adjust|choose|never|use|look for',line)
+            if (len(target)>=2 and cue and has('its|them|their|these|those',line)
+                    and has('before|unless|instead|against|after|when|if|for example',line)
+                    and not TEEN.search(q)):
+                return dict(target=sorted(target),action=cue.group().lower(),kind=['reference'],conditional=True)
+            previous=line
+        return None
+    previous=''
+    for sentence in re.split(r'(?<=[.!?])\s+',text):
+        match=has(action,sentence)
+        target=has(subject,sentence)
+        if not target and has('it|its|them|their|these|those',sentence):
+            target=has(subject,previous)
+        if target and match and has(criterion,sentence):
+            return dict(target=[target.group().lower()],action=match.group().lower(),
+                        kind=['contextual'],conditional=bool(has('if|when|unless|never|before',text)))
+        previous=sentence
+    return None

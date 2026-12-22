@@ -162,6 +162,10 @@ def ranked(q,pages,accepted,skip,*,whole=False):
                 if not direct:
                     continue
                 score+=4*len(set(w.lower() for w in direct))
+            if whole and not score and os.getenv('RESEARCH_STOCK')=='true':
+                from relevance823 import contextual
+                if contextual(profile,t):
+                    score=1
             if score and not metrics.overlaps(t,previous):
                 pool.append((-score,not 12<=len(t.split())<=60,url,t))
     seen = {re.sub(r'\W+',' ',t.lower()) for _,t in skip}

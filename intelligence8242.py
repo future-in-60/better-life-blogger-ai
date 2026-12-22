@@ -43,8 +43,14 @@ def answer(item,text):
     q=item['question']
     if NAV.search(text):
         return None
+    from relevance823 import contextual
+    context=contextual(item,text)
+    if context:
+        return context
     # A location alone ("on a walk", "in a container") is not the reader's task.
     primary=re.split(r'\b(?:on your|during|in a|in containers|for better|while)\b',q,1,flags=re.I)[0]
+    if re.search(r'\bidentify\b',primary,re.I) and not (concepts(primary)-{'ident','your'}) & concepts(text):
+        return None
     if len(concepts(primary))>=2 and not concepts(primary)&concepts(text) and not item.get('terms85'):
         return None
     profile=direct(item,[text])
@@ -125,7 +131,7 @@ def select(item,pairs,rows,skip,pages):
         known.add(k)
         kept.append((u,t))
     prior=Counter((d['org'],d['type'],d['decision']) for d in history.values())
-    mark(q,screen_excluded=dict(excluded),direct_count=len(kept),
+    mark(q,new_orgs=len({institution(u) for u,_ in kept}-existing),screen_excluded=dict(excluded),direct_count=len(kept),
          accessible_orgs=sorted({institution(u) for u in pages if pages[u]}),
          direct_org_ids=sorted({institution(u) for u,_ in kept}),history_count=len(history),
          provider_results=[[*k,v] for k,v in prior.items()][:20])
@@ -207,19 +213,30 @@ def link(groups,pages,pool,prior):
         for guide,row in pool.items():
             task=row['task']
             q=task['question']
-            # Require both a specific intent phrase and overlapping source material.
-            if len(concepts(term))<2 or not concepts(term)<=concepts(q):
+            shared=urls & set(task.get('urls',[]))
+            terms=concepts(term)
+            exact=set(signature(term))==set(signature(row.get('subject','')))
+            if len(terms)<2 or not terms<=concepts(q) or not shared:
                 continue
-            if len(urls & set(task.get('urls',[])))<2:
+            # A reordered intent with one common source needs corroboration
+            # across institutions, including the same action, not just nouns.
+            linked={institution(pages[i][0]) for i,t in examples.items() if answer(task,t)}
+            if not linked:
                 continue
-            if not any(answer(task,t) for t in examples.values()):
-                continue
-            if set(signature(term))!=set(signature(row.get('subject',''))):
-                continue
+            if not (exact and len(shared)>=2):
+                verbs=set(re.findall(r'\b(?:identif|compar|organis|organiz|prepar|repair|protect|clean|select|measur)\w*',term.lower()))
+                if len(linked)<2 or not any(v[:5] in concepts(q) for v in verbs):
+                    continue
+                if not any(v[:5] in concepts(t) or (v.startswith('identif') and 'compa' in concepts(t)) for v in verbs for t in examples.values()):
+                    continue
             matched=guide
-            if row['state']=='DISCOVERED' and q not in protected and not related(q,prior) and budget.stock_slots(budget.read(),q)>=2:
+            from integrity8243 import group_notice
+            reuse=(row['state']=='DISCOVERED' and q not in protected and not related(q,prior)
+                   and budget.stock_slots(budget.read(),q)>=2)
+            group_notice(term,guide,reuse)
+            if reuse:
                 row['linked_run']=os.getenv('GITHUB_RUN_ID','offline')
-                task['urls']=list(dict.fromkeys(task['urls']+sorted(urls)[:max(0,24-len(task['urls']))]))
+                task['urls']=list(dict.fromkeys(task['urls']+sorted(urls-set(task['urls']))[:max(0,24-len(task['urls']))]))
             break
         summary('group',group=key(term),linked=matched,eligible_for_model=not matched)
         if not matched:

@@ -28,7 +28,7 @@ class Admission(unittest.TestCase):
         self.enterContext(patch.object(photos,'prechecked',{}))
         self.calls=[]
 
-    def simulate(self,key='parentteen',case=''):
+    def simulate(self,key='parentteen',case='',*,replacement=None):
         n,count,potential,prefix={
             'parentteen':(16,15,19,'When talking to a teen, ask about '),
             'birdwatch':(17,8,28,'When identifying birds on a walk, look for '),
@@ -62,6 +62,9 @@ class Admission(unittest.TestCase):
             k,_=sources81.lookup(q,u,pages[u],model)
             sources81.store(k,q,u,texts,page=pages[u],model=model)
         fresh=lines[n:potential]
+        if replacement is not None:
+            fresh=replacement
+            potential=n+len(fresh)
         if case=='hold':
             b.atomic(evidence818.ROOT/'hold'/(b.identity(q)+'.json'),dict(reason='visual hold'))
         if case=='mirror':

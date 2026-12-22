@@ -74,7 +74,12 @@ def rank(items, existing, signals, state, now):
     groups = {}
     for item in candidates:
         q = item['question']
-        if state.get(q,{}).get('retry_after',0)>now or duplicate(q, prior):
+        cooling=state.get(q,{}).get('retry_after',0)>now
+        if cooling or duplicate(q,prior):
+            if os.getenv('RESEARCH_STOCK')=='true':
+                from integrity8243 import note
+                note(q,'rank',guide=item.get('guide'),category=item.get('category'),
+                     decision='rank:cooldown' if cooling else 'rank:prior_intent')
             continue
         category = item.get('category','Lifestyle')
         matches = sum(len(terms(q)&words)>=2 for words in queries)
@@ -97,6 +102,13 @@ def rank(items, existing, signals, state, now):
         from pipeline84 import held
         blocked=held()
         unavailable=[dict(question=q) for q in blocked]
-        ranked=[x for x in ranked if not duplicate(x['question'],unavailable)]
+        allowed=[]
+        for x in ranked:
+            if not duplicate(x['question'],unavailable):
+                allowed.append(x)
+            elif os.getenv('RESEARCH_STOCK')=='true':
+                from integrity8243 import note
+                note(x['question'],'rank',guide=x.get('guide'),category=x.get('category'),decision='rank:hold')
+        ranked=allowed
         ranked.sort(key=lambda x:(not x.get('curated'),x.get('category')!=preferred))
     return ranked

@@ -103,7 +103,7 @@ def third(item, pages, memo, log, index, *, known=None, ready=None):
         scoped=direct(item,passages(p))
         if scoped is None:
             scoped=linked_guidance(item,passages(p))
-        return len(list(distinct((u,t) for t in scoped)))>=2
+        return len(list(distinct((u,t) for t in scoped)))>=(1 if ready and item.get('_closing_orgs') else 2)
     records=research.cache_load()
     leads=[]
     for u,label in index.items():

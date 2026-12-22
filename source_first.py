@@ -49,6 +49,7 @@ def collect(item, old, log):
     def get(u):
         local=[]; page=r.fetch(u,local); return u,page,local
     candidates = r.diverse(urls)[:16]
+    retained=[]
     if item.get('guide','').startswith('auto') or (os.getenv('RESEARCH_STOCK')=='true' and item.get('question')):
         from supply819 import providers
         # A second diversity sort could discard the very pages retained by
@@ -63,7 +64,8 @@ def collect(item, old, log):
             if '_downloaded' in item and (page or any(x.get('downloaded') for x in local)):
                 item['_downloaded'].add(u)
     for u in candidates:
-        if len(r.units(memo[u]))>=3:
+        if len(r.units(memo[u]))>=3 or (
+                u in retained and memo[u] and os.getenv('RESEARCH_STOCK')=='true'):
             pages[u]=memo[u]
     if '_counts' in item:
         item['_counts'].update(requested=len(candidates),

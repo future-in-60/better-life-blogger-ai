@@ -104,6 +104,13 @@ def lookup(question, url, page, model):
         record = {}
     if (record.get('question')==question and record.get('url')==url
             and 0 <= time.time() - record.get('time', 0) < 7*86400):
+        if 'binding' in record or 'seal' in record:
+            import audit895,inventory820
+            binding=record.get('binding')
+            if (not isinstance(binding,dict) or
+                    record.get('seal')!=audit895.digest([question,url,binding]) or
+                    binding!=inventory820.bind(page,record['excerpts'],model)):
+                return key,[]
         return key, record['excerpts']
     return key, []
 

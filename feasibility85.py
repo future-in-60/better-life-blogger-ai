@@ -30,7 +30,11 @@ def screen(item,pages):
         if not allowed(url):
             continue
         lines=list(dict.fromkeys(x for x in units(page) if eligible(x)))
-        if not substantial(lines):
+        retained=[]
+        if os.getenv('RESEARCH_STOCK')=='true' and item.get('question'):
+            from integrity8243 import retained_lines
+            retained=retained_lines(item['question'],url,page)
+        if not substantial(lines) and not retained:
             continue
         matches=[x for x in lines if any(re.search(r'\b'+re.escape(term),x.lower()) for term in stems)]
         if dialogue and len(matches)<2:
@@ -40,16 +44,19 @@ def screen(item,pages):
         specific=direct(item,lines)
         if specific is None and os.getenv('RESEARCH_STOCK')=='true' and item.get('question'):
             specific=linked_guidance(item,lines)
-        retained=[]
         if specific is not None:
             # A newly stricter lead filter must not drop already audited pages.
             # Exact question, live page, model and expiry. restore() remains final.
             from sources81 import lookup
             _,texts=lookup(item['question'],url,page,os.getenv('GEMINI_MODEL','default'))
-            retained=[line for line in lines if line in texts]
+            retained=retained or [line for line in lines if line in texts]
             matches=specific+retained
         fresh={re.sub(r'\W+',' ',x.lower()) for x in matches}-seen
-        if not fresh or (len(fresh)<2 and not retained):
+        # One passage may close a verified institution gap. Do not give
+        # the same preflight credit to a new topic or an unverified lead.
+        closing=item.get('_closing_orgs')
+        supplement=closing and institution(url) not in closing and specific
+        if not fresh or (len(fresh)<2 and not retained and not supplement):
             continue
         seen.update(fresh)
         accepted[url]=page
@@ -179,7 +186,12 @@ def shortlist(items,memo,category):
     reports=[] if not Path("output/preflight.json").exists() else json.loads(Path("output/preflight.json").read_text())
     qualified=[]
     for item in items:
-        if not item.get('photos85') or (category and item['category']!=category):
+        if category and item.get('category')!=category:
+            continue
+        import integrity8243 as audit
+        audit.discover(item)
+        if not item.get('photos85'):
+            audit.preflight(item,{},'no_photo_queries')
             continue
         log=[]
         counts={}
@@ -199,7 +211,10 @@ def shortlist(items,memo,category):
             from targeted884 import CheckpointConflict
             try:
                 pages,report=supplement(item,pages,report,memo,log)
-            except CheckpointConflict:
+            except CheckpointConflict as exc:
+                why='hash_mismatch' if 'digest mismatch' in str(exc) else 'checkpoint_missing'
+                audit.inspect(item,pages,memo,[],{},[],why)
+                audit.preflight(item,report,'checkpoint_conflict')
                 trail('restore',guide=item['guide'],reason='checkpoint_conflict')
                 continue
         elif report['hosts']==2 and report['potential']>=15 and os.getenv('STRICT_CATEGORY')=='true':
@@ -218,6 +233,7 @@ def shortlist(items,memo,category):
         from research893 import event
         event(dict(guide=item['guide'],pages=counts,screened=len(pages),potential=report['potential']))
         if report.get('blocked'):
+            audit.preflight(item,report,report['blocked'])
             report['screen_reason']=report['blocked']
             atomic(Path('output/preflight.json'),reports)
             continue
@@ -238,6 +254,7 @@ def shortlist(items,memo,category):
                     photo_receipt(item,checked)
                 report['usable']=len(checked)
                 if len(checked)<3:
+                    audit.preflight(item,report,'photo_files')
                     report['screen_reason']='photo_files'
                     event(dict(guide=item['guide'],stage='photo_preflight',reason='insufficient_files',usable=len(checked)))
                     atomic(Path('output/preflight.json'),reports)
@@ -251,6 +268,7 @@ def shortlist(items,memo,category):
         reason=('no_access' if not counts.get('extracted') and not pages else 'body_or_relevance' if not pages else 'institution_gap' if report['hosts']<3 else
                 'passage_gap' if max(report['potential'],report.get('restored',0))<15 else 'photo_candidates' if report['pictures']<6
                 else 'photo_diversity' if report['candidate_queries']<2 else 'eligible')
+        audit.preflight(item,report,reason)
         report['screen_reason']=reason
         event(dict(guide=item['guide'],stage='preflight',reason=reason,hosts=report['hosts'],
                    potential=report['potential'],pictures=report['pictures'],usable=report.get('usable',0)))
