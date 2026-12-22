@@ -10,6 +10,7 @@ from collections import Counter
 import requests
 from PIL import Image
 import budget82 as budget
+import supply8241 as supply
 from source_first import institution
 import research
 from resume82 import signature
@@ -44,7 +45,7 @@ def minimum(stage):
         return 0
     if _PREFLIGHT.get():
         if stage=='visual':
-            return 8
+            return supply.PLAN.get() or 8
         if stage=='photo_plan':
             return 9
     return FLOOR.get(stage,0)
@@ -117,6 +118,25 @@ def reserve(item,evidence,generate=None):
     from photo_test import review_batch,reason
     from continuity821 import sketch,near,alternatives as scene_terms,decide
     q=item['question']
+    plan=supply.PLAN.get()
+    floor=plan or 8
+    stats=Counter(dict.fromkeys(('results','unique_sources','metadata','license','author',
+        'irrelevant','download_failed','damaged','similar','duplicate','previously_denied',
+        'cache_mismatch','eligible','submitted','approved','rejected','unexamined_budget',
+        'queries','downloads','batch_limit','time_limit'),0))
+    start=time.monotonic()
+    sources=set()
+    verdicts={}
+    def metadata(page):
+        stats['results']+=1
+        m=photos.metadata(page)
+        if not m:
+            _,why=photos.inspect_metadata(page)
+            stats['author' if why=='missing_author' else 'license' if why and
+                  ('license' in why or why=='rights_restriction') else 'metadata']+=1
+        else:
+            sources.add(m['source'])
+        return m
     RESERVED.clear()
     UNREVIEWED.clear()
     DENIED.clear()
@@ -146,7 +166,7 @@ def reserve(item,evidence,generate=None):
         shapes[digest]=sample
         return True
     def defer():
-        if (len(RESERVED)==2 and len(batch)>=3 and room()>=10
+        if not plan and (len(RESERVED)==2 and len(batch)>=3 and room()>=10
                 and len({query for query,*_ in batch})>=2):
             UNREVIEWED.extend((query,page,digest) for query,page,data,digest in batch[:4])
             batch.clear()
@@ -155,20 +175,24 @@ def reserve(item,evidence,generate=None):
 
     def flush():
         nonlocal checks
-        if not batch or room()<9:
+        if not batch or room()<=floor or (plan and checks>=2):
             return
         checks+=1
         # Keep lower-level visual decisions scoped to the current rights and file set.
         rights=[(h,photos.metadata(page)) for _,page,_,h in batch]
         binding=hashlib.sha256(json.dumps(rights,sort_keys=True).encode()).hexdigest()
         visual_context=context+' | Asset set: '+binding
+        stats['submitted']+=len(batch)
         ok=review_batch([(data,query) for query,page,data,digest in batch],visual_context)
         for i,(query,page,data,digest) in enumerate(batch):
             if i in ok:
                 RESERVED.append((query,page,digest))
+                stats['approved']+=1
             else:
+                stats['rejected']+=1
                 DENIED.add(digest)
                 reasons[digest]=reason(data,query,visual_context)
+                verdicts[digest[:16]]=reasons[digest]
         print('::notice::'+json.dumps(dict(photo_verdicts=[
             dict(image=h[:16],result='approved' if i in ok else reasons[h])
             for i,(_,_,_,h) in enumerate(batch)])))
@@ -194,44 +218,93 @@ def reserve(item,evidence,generate=None):
             known={photos.metadata(p)['source'] for _,p in leads if photos.metadata(p)}
             if preferred-known:
                 leads=refresh_shortfall(dict(photo_sources=sorted(preferred-known),photos85=terms),[])+leads
-        yield from photo_order(leads,qtext,evidence,preferred)
-        if len(RESERVED)>=3 or checks>=2 or room()<9:
+        for query,page in photo_order([(t,p) for t,p in leads if metadata(p)],qtext,evidence,preferred):
+            yield query,page
+        if len(RESERVED)>=3 or checks>=2 or room()<=floor:
             return
-        terms=item.get('photos85',[])
-        if terms:
-            terms=scene_terms(qtext,evidence,terms,reasons.values())+terms
+        prior=item.get('photos85',[])
+        original=list(dict.fromkeys(prior+[t for t,_ in leads]))
+        terms=supply.terms(qtext,evidence,original,reasons.values())
+        terms+=scene_terms(qtext,evidence,original,reasons.values())
         if family_dialogue(qtext):
             terms=['parent teenager','mother daughter talking','father son talking']+terms
-        for q in list(dict.fromkeys(terms))[:6]:
-            extra=0
-            for page in photos.candidates(q):
-                m=photos.metadata(page)
-                if m and m['source'] not in seen and photos.relevant(q,m):
-                    yield q,page
-                    extra+=1
-                    if extra>=3 or checks>=2 or len(RESERVED)>=3:
-                        break
-            if checks>=2 or len(RESERVED)>=3:
-                break
+        used={t.casefold() for t in original}
+        # Never request more than six alternate queries or three leads per query.
+        for term in dict.fromkeys(terms+prior):
+            if term.casefold() in used and terms:
+                continue
+            if stats['queries']>=6 or checks>=2 or len(RESERVED)>=3 or room()<=floor:
+                return
+            if time.monotonic()-start>=120:
+                stats['time_limit']+=1
+                return
+            used.add(term.casefold())
+            stats['queries']+=1
+            hits=[]
+            for page in photos.candidates(term):
+                m=metadata(page)
+                if not m:
+                    continue
+                if m['source'] in seen:
+                    stats['duplicate']+=1
+                elif not photos.relevant(term,m):
+                    stats['irrelevant']+=1
+                else:
+                    hits.append((term,page))
+                if len(hits)>=3:
+                    break
+            yield from photo_order(hits,qtext,evidence,preferred)
     for query,page in candidates():
-        if len(RESERVED)>=3 or checks>=2 or room()<9:
+        if len(RESERVED)>=3 or checks>=2:
+            break
+        if stats['downloads']>=len(item['candidates85'])+len(preferred)+18:
+            stats['download_limit']+=1
+            break
+        if time.monotonic()-start>=120:
+            stats['time_limit']+=1
             break
         m=photos.metadata(page)
-        if not m or not photos.relevant(query,m) or m['source'] in seen:
+        if not m:
             continue
+        if m['source'] in seen:
+            stats['duplicate']+=1
+            continue
+        # Search wording may change. Only the original query can reuse its verdict.
+        original=next((v['query'] for v in old_approved.values() if v['rights']==m),None)
+        if original and photos.relevant(original,m):
+            query=original
+        if not photos.relevant(query,m):
+            stats['irrelevant']+=1
+            continue
+        seen.add(m['source'])
+        stats['downloads']+=1
         try:
             data=photos.download(m)
+        except (requests.RequestException,OSError,ValueError,Image.DecompressionBombError) as exc:
+            stats['download_failed' if isinstance(exc,requests.RequestException) or
+                  str(exc)=='unexpected redirect' else 'damaged']+=1
+            continue
+        try:
             with Image.open(io.BytesIO(data)) as image:
                 if image.format!='WEBP' or image.width<700:
+                    stats['damaged']+=1
                     continue
                 image.load()
-        except (requests.RequestException,OSError,ValueError,Image.DecompressionBombError):
+        except (OSError,ValueError,Image.DecompressionBombError):
+            stats['damaged']+=1
             continue
         digest=hashlib.sha256(data).hexdigest()
         files.add(digest)
-        if digest in seen or digest in DENIED or not unique(data,digest):
+        if digest in DENIED:
+            stats['previously_denied']+=1
             continue
-        seen.update((digest,m['source']))
+        if digest in seen:
+            stats['duplicate']+=1
+            continue
+        seen.add(digest)
+        if not unique(data,digest):
+            stats['similar']+=1
+            continue
         photos.prechecked[m['url']]=data
         prior=old_approved.get(digest)
         if (prior and prior['rights']==m and prior['query']==query and previous.get('checked_at')
@@ -239,8 +312,18 @@ def reserve(item,evidence,generate=None):
             RESERVED.append((query,page,digest))
             reused.append(digest)
             continue
+        if prior or m['source'] in preferred:
+            stats['cache_mismatch']+=1
+        stats['eligible']+=1
+        if room()<=floor:
+            stats['unexamined_budget']+=1
+            continue
         batch.append((query,page,data,digest))
-        if len(reused)==2 and len(RESERVED)==2 and len(batch)==1 and checks==0:
+        if plan:
+            strong=photos.relevant(query,m) and len(query.split())>=2
+            if len(batch)>=supply.batch_size(3-len(RESERVED),strong,room()-floor):
+                flush()
+        elif len(reused)==2 and len(RESERVED)==2 and len(batch)==1 and checks==0:
             # One missing image. Only a new positive visual verdict fills the gap.
             flush()
         elif len(batch)>=6:
@@ -249,7 +332,7 @@ def reserve(item,evidence,generate=None):
             flush()
     if len(RESERVED)<3 and checks<2 and not defer():
         flush()
-    if not UNREVIEWED and generate and len(RESERVED)<3 and room()>=11:
+    if not plan and not UNREVIEWED and generate and len(RESERVED)<3 and room()>=11:
         # One bounded second search tailored to the verified actions. Do not
         # spend this request unless both visual and writing reserves fit.
         from response_guard import InvalidResponse
@@ -280,12 +363,32 @@ def reserve(item,evidence,generate=None):
         similar=sum(v=='similar_image' for v in reasons.values()),previous_rejections=len(previous.get('rejected',[])))
     note(q,'VISUAL',photo_scan=scan,passed=len(RESERVED),deferred=len(UNREVIEWED),batches=checks,rejected=len(DENIED))
     short=len(RESERVED)<3 and not UNREVIEWED
-    budget_short=room()<(10 if UNREVIEWED else 9 if short else 8)
+    budget_short=room()<floor+int(short) if plan else room()<(10 if UNREVIEWED else 9 if short else 8)
+    if plan:
+        stats['unique_sources']=len(sources)
+        stats['unique_files']=len(files)
+        stats['prior_approved']=len(old_approved)
+        stats['prior_rejected']=len(previous.get('rejected',[]))
+        stats['batch_limit']=int(checks>=2 and short)
+        failure=None
+        if budget_short and (not short or stats['unexamined_budget'] or not stats['rejected']):
+            failure='photo_budget_insufficient' if short else 'mandatory_validation_budget_insufficient'
+        elif short:
+            failure=('photo_visual_rejected' if stats['rejected'] else
+                     'photo_license_invalid' if stats['license'] or stats['author'] else
+                     'photo_cache_mismatch' if stats['cache_mismatch'] else 'photo_supply_insufficient')
+        supply.report(item.get('guide'),'ready815.reserve',counts=stats,verdicts=verdicts,
+                      reused=len(reused),needed=max(0,3-len(RESERVED)),available=room(),
+                      remaining_candidates=len(batch),protected=floor,failure=failure,
+                      next_stage='photo_supply' if failure else 'writing')
     if short or budget_short:
         decide(q,'WAIT_BUDGET' if budget_short else 'REFILL_PHOTOS',passed=len(RESERVED),reasons=dict(Counter(reasons.values())))
         note(q,'HOLD',reason='writing reserve' if budget_short else 'photo supply')
         RESERVED.clear()
         UNREVIEWED.clear()
+        if plan:
+            from resilience import ServicePaused
+            raise ServicePaused(failure)
         return False
     decide(q,'WRITE',passed=len(RESERVED),deferred=len(UNREVIEWED))
     note(q,'READY',signature=sig,photos=len(RESERVED),pending_photos=len(UNREVIEWED))

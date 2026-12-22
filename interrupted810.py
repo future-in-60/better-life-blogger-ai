@@ -120,6 +120,9 @@ def _prepare_one(existing,state,detail):
     if not options:
         return None
     item=options[0]
+    if os.getenv('WRITING_RUN'):
+        from runtime812 import POLICY
+        POLICY['recovery_guide']=item.get('guide')
     try:
         pages,_,_,rows,*_=restore(q,item['live85'])
     except CheckpointConflict:
@@ -143,15 +146,28 @@ def _prepare_one(existing,state,detail):
     if os.getenv('WRITING_RUN'):
         from runtime812 import resume_outline
         indexed=[dict(row,id=i) for i,row in enumerate(r.dedupe(rows))]
-        resume_outline(q,indexed,rules)
+        restored=resume_outline(q,indexed,rules)
+    from supply8241 import PLAN,inspect
+    from runtime812 import POLICY
+    floor=None
+    if os.getenv('WRITING_RUN') and POLICY.get('correction_key'):
+        if not lease.exists():
+            from resilience import ServicePaused
+            raise ServicePaused('photo_cache_mismatch: missing ready lease')
+        floor=inspect(item,indexed,rules,restored)
     if lease.exists():
         from ready815 import reserve,room
-        if room()<9:
+        if floor is None and room()<9:
             from continuity821 import decide
             decide(q,'WAIT_BUDGET',stage='writing')
             budget82._article.set(None)
             return None
-        if not reserve(item,rows):
+        token=PLAN.set(floor)
+        try:
+            ready=reserve(item,rows)
+        finally:
+            PLAN.reset(token)
+        if not ready:
             budget82._article.set(None)
             return None
     budget82.atomic(ROOT/'server810'/budget82.identity(q),dict(run=os.getenv('GITHUB_RUN_ID'),sources=state['sources']))
@@ -165,12 +181,44 @@ def _prepare_one(existing,state,detail):
 
 
 def pinned(existing,run):
+    from resilience import ServicePaused
+    from supply8241 import report
+    from runtime812 import POLICY
+    POLICY.pop('correction_key',None)
+    POLICY.pop('recovery_guide',None)
+    try:
+        return _pinned(existing,run)
+    except (ServicePaused, budget82.QuotaStop, OSError, ValueError, KeyError, TypeError, IndexError) as exc:
+        reason=str(exc)
+        codes=('photo_supply_insufficient','photo_visual_rejected','photo_budget_insufficient',
+               'photo_license_invalid','photo_cache_mismatch','legacy_correction_cache_missing',
+               'writing_checkpoint_mismatch','evidence_revalidation_failed','recovery_budget_insufficient',
+               'mandatory_validation_budget_insufficient')
+        code=next((c for c in codes if c in reason),'writing_checkpoint_mismatch')
+        if isinstance(exc,budget82.QuotaStop) or 'Recovery budget' in reason:
+            code='recovery_budget_insufficient'
+        if getattr(exc,'code',None) in (429,503):
+            code='provider_interrupted'
+        tb=exc.__traceback__
+        while tb.tb_next:
+            tb=tb.tb_next
+        report(POLICY.get('recovery_guide'),tb.tb_frame.f_code.co_name,failure=code,
+               correction_cache=False if code=='legacy_correction_cache_missing' else None)
+        if isinstance(exc,(ServicePaused,budget82.QuotaStop)):
+            raise
+        raise ServicePaused('writing_checkpoint_mismatch: malformed recovery data') from None
+
+
+def _pinned(existing,run):
     """Use original writing state, but only the current ledger, registry and approvals."""
     from resilience import ServicePaused
     root=Path('source86')
     detail=root/'last-hold84.json'
     state=json.loads((root/'pending-auto.json').read_text())
     record=json.loads(detail.read_text())
+    current_row=budget82.read().get('manuscripts',{}).get(budget82.identity(state['question']),{})
+    if current_row.get('total',0)>=32 or current_row.get('recovery',0)>=12:
+        raise ServicePaused('recovery_budget_insufficient: hard limit')
     if (record['run']['run_id']!=run or not 0<=time.time()-state['saved']<resume82.TTL
             or state['model']!=os.getenv('GEMINI_MODEL') or state.get('findings') or state.get('review')
             or not eligible(state,record,pinned=True)):
@@ -214,5 +262,5 @@ def pinned(existing,run):
                         dict(previous=json.loads(prior.read_text()),run=os.getenv('GITHUB_RUN_ID')))
     result=_prepare_one(existing,state,detail)
     if not result:
-        raise ServicePaused('HOLD pinned writing revalidation failed')
+        raise ServicePaused('evidence_revalidation_failed: HOLD pinned writing revalidation failed')
     return result
