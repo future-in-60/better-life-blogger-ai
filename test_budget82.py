@@ -26,6 +26,11 @@ class Budget(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
+    def start_same_day(self):
+        # Backoff and pacing must not split same-day assertions across midnight.
+        # Keep the actual clock for tests comparing filesystem timestamps.
+        self.clock=b.datetime.fromtimestamp(self.clock,b.PACIFIC).replace(hour=12).timestamp()
+
     def test_daily_stop_persists(self):
         exc=RuntimeError('RequestsPerDayPerProjectPerModel')
         exc.code=429
@@ -38,6 +43,7 @@ class Budget(unittest.TestCase):
             self.assertEqual(b.check()['stages'],{})
 
     def test_daily_cap_shared(self):
+        self.start_same_day()
         os.environ['GEMINI_DAILY_CAP']='2'
         b.invoke('body',lambda:1)
         b.invoke('visual',lambda:1)
@@ -45,6 +51,7 @@ class Budget(unittest.TestCase):
             b.invoke('review',self.fail)
 
     def test_minute_only(self):
+        self.start_same_day()
         exc=RuntimeError('RequestsPerMinutePerProjectPerModel')
         exc.code=429
         waits=[]
@@ -85,6 +92,7 @@ class Budget(unittest.TestCase):
         self.assertNotIn(task,auto82.rank([],[],{},{},0))
 
     def test_ceiling_survives_candidate_changes(self):
+        self.start_same_day()
         with patch.dict(os.environ, GEMINI_DAILY_CAP='75', GEMINI_RPM_CAP='40', GITHUB_RUN_ID='a'):
             for _ in range(6):
                 b.reserve('source_check')
@@ -201,6 +209,7 @@ class Budget(unittest.TestCase):
         self.assertNotIn('findings',resume82.load())
 
     def test_portable_budget_keeps_limits(self):
+        self.start_same_day()
         b.reserve('body')
         b.LEDGER.write_bytes(b.REPORT.read_bytes())
         t=self.clock
@@ -209,6 +218,7 @@ class Budget(unittest.TestCase):
         self.assertEqual(b.read()['models'],{b.PRIMARY:1,b.BACKUP:1})
 
     def test_backup_calls_limited_and_shared(self):
+        self.start_same_day()
         for _ in range(5):
             b.invoke('body',lambda:1,model_id=b.BACKUP)
         with self.assertRaises(b.QuotaStop):
@@ -248,6 +258,7 @@ class Budget(unittest.TestCase):
             b.check_service(b.read(),b.PRIMARY)
 
     def test_recovery_probe(self):
+        self.start_same_day()
         import main
         from resilience import ServicePaused
         with patch('budget82.client') as client, patch('builtins.print'):

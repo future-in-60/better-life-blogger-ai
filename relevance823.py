@@ -43,3 +43,46 @@ def direct(item,lines):
                 break
             previous=sentence
     return result
+
+
+# For unprofiled questions, retrieval terms may support a subject but cannot
+# establish it. In particular "keep", "open" and "young" are not subjects.
+GENERIC=set("""keep open fresh young people seems seem should their they them with that which
+from using make during before after through when while about without where what
+choose start class beginner beginners adults individuals help plan better daily
+healthy safely first tips best regular time different ways practical needs""".split())
+TEEN=re.compile(r'\b(?:teen(?:s|ager[s]?|age)?|adolescen\w*)\b',re.I)
+EXCHANGE=re.compile(r'\b(?:talk\w*|speak\w*|listen\w*|convers\w*|communicat\w*|discuss\w*|respond\w*|interrupt\w*|open.ended questions?|dialogue|ask\w*)\b',re.I)
+
+
+def concepts(text):
+    return {w[:5] for w in re.findall('[a-z]{4,}',text.lower()) if w not in GENERIC}
+
+
+def linked_guidance(item,lines):
+    """Find local task evidence, not a union of matches across the document."""
+    from precision822 import intent, NAV, DO
+    q=item.get('question','')
+    focus=concepts(q)
+    if not focus:
+        return []
+    support=concepts(' '.join(item.get('terms85',[]))+' '+item.get('intent',''))
+    dialogue=intent(q)[1]
+    teen=TEEN.search(q)
+    result=[]
+    for line in lines:
+        if NAV.search(line):
+            continue
+        for s in re.split(r'(?<=[.!?])\s+',line):
+            if not (classify(s) or DO.search(s) or VERB.search(s)):
+                continue
+            local=concepts(s)
+            if teen and not TEEN.search(s):
+                continue
+            if dialogue and not EXCHANGE.search(s):
+                continue
+            if ((teen and dialogue) or
+                (local & focus and len(local & (focus|support))>=2)):
+                result.append(line)
+                break
+    return result

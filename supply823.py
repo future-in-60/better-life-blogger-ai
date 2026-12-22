@@ -73,6 +73,15 @@ def anchors(item):
             if len(w)>=4 and w not in ('first','beginner','beginners','adults','using','without','prepare','healthy')}
 
 
+def bridge_article(url):
+    # Official deep article permalinks may end in /index.html. Check the
+    # parent path against the same listing rules, then audit the actual body.
+    path=urlsplit(url).path
+    if path.endswith('/index.html') and len(path.strip('/').split('/'))>=3:
+        return article(url.replace('/index.html','/'))
+    return article(url)
+
+
 def third(item, pages, memo, log, index):
     """Share a six-URL budget. Screen live memo first, including other categories."""
     from feasibility85 import screen
@@ -80,11 +89,10 @@ def third(item, pages, memo, log, index):
     from topic814 import words
     known={institution(u) for u in pages}
     used=memo.setdefault('_bridge817',set())
-    from relevance823 import direct, facets
+    from relevance823 import direct, facets, linked_guidance, concepts, TEEN, EXCHANGE
     pair=facets(item)
     terms=anchors(item)
-    focus=anchors(dict(question=item['question']))-{
-        'class','choos','start','learn','inter','style','pract','befor','after','which','shoul','their'}
+    focus=concepts(item['question'])
     def hits(text):
         tokens=words(text)
         return {stem for stem in terms if any(w.startswith(stem) for w in tokens)}
@@ -92,35 +100,41 @@ def third(item, pages, memo, log, index):
         if not p:
             return False
         scoped=direct(item,passages(p))
-        if scoped is not None:
-            return len(list(distinct((u,t) for t in scoped)))>=2
-        lines=[]
-        for t in passages(p):
-            matched=hits(t)
-            if len(matched)>=2 and matched & focus and classify(t):
-                lines.append((u,t))
-        # A page must support more than a generic term shared with the title.
-        return len(list(distinct(lines)))>=2 and len(hits(' '.join(t for _,t in lines)))>=2
+        if scoped is None:
+            scoped=linked_guidance(item,passages(p))
+        return len(list(distinct((u,t) for t in scoped)))>=2
     records=research.cache_load()
     leads=[]
     for u,label in index.items():
-        if u in memo or not article(u) or institution(u) in known:
+        if u in memo or not bridge_article(u) or institution(u) in known:
             continue
         row=records.get(u,{})
         if row.get('status')=='failed' and time.time()-row['time']<row.get('ttl',3600):
             continue
-        n=len(hits(label+' '+urlsplit(u).path.replace('-',' ')))
+        descriptor=label+' '+urlsplit(u).path.replace('-',' ')
+        if TEEN.search(item['question']):
+            # A catalogue label may be the originating question, not the title.
+            # Do not spend the two URL slots on guidance for younger children.
+            path=urlsplit(u).path.replace('-',' ')
+            if re.search(r'\b(?:babies|infants?|toddlers?|preschool\w*)\b',path,re.I) and not TEEN.search(path):
+                continue
+        overlap=focus & concepts(descriptor)
+        if not pair and not overlap:
+            continue
+        n=len(hits(descriptor))+2*len(overlap)
+        if TEEN.search(item['question']) and TEEN.search(descriptor) and EXCHANGE.search(descriptor):
+            n+=5
         if pair:
             # Curated question labels can be generic. Rank the actual path first.
             path=urlsplit(u).path.replace('-',' ')
             if not pair[0].search(path+' '+label):
                 continue
             n+=3*bool(pair[0].search(path))+2*bool(pair[1].search(path))
-        if pair or n>=2:
+        if pair or (n>=3 and len(hits(descriptor))>=2):
             leads.append((n,u))
     def candidates():
         for u,p in list(memo.items()):
-            if isinstance(p,str) and article(u) and institution(u) not in known and qualify(u,p):
+            if isinstance(p,str) and bridge_article(u) and institution(u) not in known and qualify(u,p):
                 yield u,p
         for u in research.diverse([u for _,u in sorted(leads,reverse=True)])[:2]:
             if len(used)>=6:
@@ -132,7 +146,12 @@ def third(item, pages, memo, log, index):
         if qualify(u,p):
             expanded,report=screen(item,{**pages,u:p})
             if report['hosts']>=3:
-                trail('bridge',guide=item['guide'],url_id=identity(u),institution=institution(u),result='screened')
+                lines=direct(item,passages(p))
+                if lines is None:
+                    lines=linked_guidance(item,passages(p))
+                trail('bridge',guide=item['guide'],url_id=identity(u),url=u,
+                      institution=institution(u),result='screened',body_sha=digest(p),
+                      passages=[digest(t) for t in lines])
                 return expanded,report
         trail('bridge',guide=item['guide'],url_id=identity(u),result='no_direct_supply' if p else 'inaccessible')
     return screen(item,pages)

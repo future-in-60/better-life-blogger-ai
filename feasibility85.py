@@ -36,8 +36,10 @@ def screen(item,pages):
         if dialogue and len(matches)<2:
             from evidence818 import passages
             matches.extend(t for t in passages(page) if passage_score(item['question'],t)>=2)
-        from relevance823 import direct
+        from relevance823 import direct, linked_guidance
         specific=direct(item,lines)
+        if specific is None and os.getenv('RESEARCH_STOCK')=='true' and item.get('question'):
+            specific=linked_guidance(item,lines)
         retained=[]
         if specific is not None:
             # A newly stricter lead filter must not drop already audited pages.

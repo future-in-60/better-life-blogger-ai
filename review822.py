@@ -91,7 +91,9 @@ def replacement_index(index,category):
     from pathlib import Path
     root=Path(__file__).parent
     guides=json.loads((root/'guides82.json').read_text())
+    # Retrieval labels only. The page must pass the same live body checks.
     index=dict(index)
+    index.update(json.loads((root/'institutional_leads.json').read_text()))
     for task in json.loads((root/'tasks82.json').read_text()):
         if task['category']==category:
             for url in guides.get(task['guide'],[]):

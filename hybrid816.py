@@ -45,7 +45,12 @@ def priority(c):
     """Give a completed pool precedence over retrieval depth and photo count."""
     ready = c.get('sufficient',False)
     cost = c.get('estimated_requests',2)
-    near = c['verified']>=13 and c['institutions']>=3
+    missing=max(0,3-c['institutions'])
+    new_orgs=sum(n>=2 for org,n in c.get('signal_by_org',{}).items()
+                 if org not in c.get('verified_by_org',{}))
+    bridge=(c['verified']>=15 and missing and new_orgs>=missing
+            and c.get('possible') and admission(c)=='research')
+    near = bool(c['verified']>=13 and not missing or bridge)
     prior = c.get('prior') or {}
     weak = prior.get('audited',0)>=12 and (prior.get('conversion') or 0)<.25
     return (ready, c.get('one_audit_possible',False),
