@@ -182,6 +182,9 @@ def ranked(q,pages,accepted,skip,*,whole=False):
             del groups[org][:take]
             if not groups[org]:
                 del groups[org]
+    if whole and os.getenv('RESEARCH_STOCK')=='true':
+        from intelligence8242 import select
+        result=select(profile,result,accepted,skip,pages)
     if len(accepted)>=15 and len(counts)<3:
         if whole and os.getenv('RESEARCH_STOCK')=='true':
             from conversion8233 import fresh
@@ -367,7 +370,7 @@ def potential(q,pages):
     import math
     minimum=0 if r.sufficient(rows) and len(orgs(rows))>=3 else (1 if one else 2)
     # Used for stock admission, never for evidence approval.
-    rate=prior['per_response']
+    rate=None if closing else prior['per_response']
     estimate=max(minimum,math.ceil(max(0,15-len(rows))/rate)) if rate else minimum
     focus_terms={w[:5] for w in re.findall('[a-z]{5,}',q.lower()) if w not in
                  ('which','where','there','their','should','every','before','after','about','without','through','while','adults')}
@@ -387,6 +390,12 @@ def potential(q,pages):
         supply=untested
     feasible=feasible and (complete or fresh)
     fresh_direct,fresh_orgs=hybrid.new_supply(direct_supply,old,rows)
+    # Import old screened material even when a page revision invalidated seen IDs.
+    if os.getenv('RESEARCH_STOCK')=='true' and prior['completed']>=2 and prior['per_response']==0:
+        from intelligence8242 import key as claim_key
+        old_claims={claim_key(t) for u,t in old.get('seen',[])}
+        direct_supply=[(u,t) for u,t in direct_supply if claim_key(t) not in old_claims]
+        fresh_direct,fresh_orgs=hybrid.new_supply(direct_supply,old,rows)
     last=next((e for e in reversed(previous) if e.get('status')=='response'),{})
     empty_batch=(last.get('stage')=='source_check' and last.get('selected')==0
                  and last.get('items',0)>=24)
@@ -396,7 +405,7 @@ def potential(q,pages):
     stop=('budget' if slots<(1 if pending else 2) else 'spent_or_no_new_supply' if not fresh else
           'institution_gap' if len(orgs(possible))<3 else 'evidence_gap' if len(possible)<15 else
           'word_gap' if sum(len(r['excerpt'].split()) for r in possible)<180 else 'low_yield_or_capacity')
-    return dict(stop=stop if not feasible else None,conversion_leads=conversion_leads,fresh_direct=fresh_direct,fresh_orgs=fresh_orgs,empty_batch=empty_batch,
+    return dict(verified_words=sum(len(x['excerpt'].split()) for x in rows),stop=stop if not feasible else None,conversion_leads=conversion_leads,fresh_direct=fresh_direct,fresh_orgs=fresh_orgs,empty_batch=empty_batch,
                 high_signal=len(direct_supply),signal_by_org=dict(Counter(institution(u) for u,_ in direct_supply)),
                 sufficient=complete,interrupted=interrupted,direct_candidates=sum(direct.values()),
                 supply_hashes=sorted({hybrid.fingerprint(x['excerpt']) for x in supply}),
@@ -495,7 +504,9 @@ def collect(q,pages,generate,log,reserve=False,*,mode=None):
             events[-1]=record
         else:
             events.append(record)
-        if os.getenv('FOCUS_GUIDE') and os.getenv('RESEARCH_STOCK')=='true':
+        if os.getenv('RESEARCH_STOCK')=='true' and os.getenv('GITHUB_RUN_ID'):
+            from intelligence8242 import record as log_screen
+            log_screen(q,pages,group,stage,result)
             from focus822 import archive
             archive(prompt,result,stage,pages)
         record.update(review822.diagnostics(group,result,group.keys() & set(result['excerpts']),stage=='excerpts',q))
@@ -554,7 +565,10 @@ def collect(q,pages,generate,log,reserve=False,*,mode=None):
                     if mode=='trial':
                         import hybrid816
                         direct=pool if len(rows)>=15 and len(orgs(rows))<3 else review822.direct(q,pool)
-                        pool=list(hybrid816.independent_pairs(direct,old,rows))
+                        from intelligence8242 import key as claim_key
+                        past={claim_key(t) for u,t in old.get('seen',[])}
+                        pool=[(u,t) for u,t in hybrid816.independent_pairs(direct,old,rows)
+                              if claim_key(t) not in past]
                     if (os.getenv('RESEARCH_STOCK')=='true' and 15<=len(rows)<24
                             and len(orgs(rows))<3 and sum(len(x['excerpt'].split()) for x in rows)>=180):
                         # Keep room for every restored row under balanced_limit.

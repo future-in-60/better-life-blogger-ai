@@ -30,7 +30,7 @@ def surroundings(pages,entries):
             if 0<=j<len(lines):
                 s=lines[j]
                 if len(s)<=320 and (len(s.split())<=7 or re.search(
-                        r'\b(if|unless|only|except|however|before|after|when|avoid|never|not|during)\b',s,re.I)):
+                        r'\b(if|unless|only|except|however|before|after|when|avoid|never|not|during|without|instead|provided|otherwise|until|must|no|cannot|unless)\b',s,re.I)):
                     adjacent[name]=s
         if adjacent:
             result[key]=adjacent

@@ -104,7 +104,8 @@ def supplement(item,pages,report,memo,log):
 
 def fingerprint(term,examples,pages):
     key=identity(' '.join(sorted(signature(term))))
-    signals={identity(json.dumps([pages[i][1][0],signature(t)])) for i,t in examples}
+    from intelligence8242 import canonical
+    signals={identity(json.dumps([pages[i][1][0],signature(' '.join(canonical(t)))])) for i,t in examples}
     return key,signals
 
 

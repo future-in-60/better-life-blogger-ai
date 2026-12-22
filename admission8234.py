@@ -34,7 +34,7 @@ def begin(item,report):
     run=os.getenv('GITHUB_RUN_ID','local')+'/'+os.getenv('GITHUB_RUN_ATTEMPT','1')
     total,research=state.get('runs',{}).get(run,[0,0])
     used=state.get('manuscripts',{}).get(budget.identity(q),{}).get('total',0)
-    trace[q]=dict(guide=item['guide'],question=q,preflight_hosts=report['hosts'],
+    trace[q]=dict(category=item.get('category'),guide=item['guide'],question=q,preflight_hosts=report['hosts'],
                   potential=report['potential'],pictures=report['pictures'],files=report['usable'],
                   stored=report.get('stored'),restored=report.get('restored'),
                   verified_orgs=report.get('verified_orgs'),loss=report.get('loss',{}),
@@ -59,7 +59,10 @@ def track(fn):
             _trace.reset(token)
             budget.atomic(Path('output/stock-admission.json'),rows)
             # Emit last as well as an artifact: GitHub can truncate notices.
+            from intelligence8242 import portfolio,summary
+            portfolio(rows)
             for row in rows:
+                summary('admission',**row)
                 print('::notice::'+json.dumps(dict(stock_admission=row)))
     return wrapper
 

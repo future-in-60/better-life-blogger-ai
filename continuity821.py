@@ -103,10 +103,15 @@ def stock_rank(item,resumed,inventory):
     closing=(c.get('conversion_leads',0)>=max(1,3-c.get('institutions',0))
              and c.get('verified',0)>=15 and item.get('usable',0)>=3
              and admission(c)=='research')
+    from intelligence8242 import tier,read,ROOT as supply_root
+    from queue87 import CATEGORIES
+    recent=read(supply_root/'categories.json').get(item['category'],{})
+    last=recent.get('run')
     return (bool(c.get('stalled') or c.get('low_yield')),
             not c.get('one_audit_possible'),not closing,
-            c.get('estimated_requests',2) if closing else 0,
+            tier(c),c.get('estimated_requests',2),
             inventory.get(item['category'],0),
             -min(3,len(c.get('signal_by_org',{}))),-min(15,c.get('verified',0)),
-            item['category'] not in ('Relationships','Lifestyle'),
+            int(last) if str(last).isdigit() else 0,
+            CATEGORIES.index(item['category']) if item['category'] in CATEGORIES else len(CATEGORIES),
             item['question'] not in resumed,-yield_score)

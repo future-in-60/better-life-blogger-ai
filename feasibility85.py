@@ -205,7 +205,7 @@ def shortlist(items,memo,category):
         elif report['hosts']==2 and report['potential']>=15 and os.getenv('STRICT_CATEGORY')=='true':
             pages,report=bridge(item,pages,memo,log)
         report.update(counts)
-        report.update(guide=item['guide'],reachable=list(pages),pictures=0)
+        report.update(category=item.get('category'),guide=item['guide'],reachable=list(pages),pictures=0)
         reports.append(report)
         from ready815 import note
         note(item['question'],'DISCOVERED')
@@ -218,6 +218,7 @@ def shortlist(items,memo,category):
         from research893 import event
         event(dict(guide=item['guide'],pages=counts,screened=len(pages),potential=report['potential']))
         if report.get('blocked'):
+            report['screen_reason']=report['blocked']
             atomic(Path('output/preflight.json'),reports)
             continue
         if report['hosts']>=3 and max(report['potential'],report.get('restored',0))>=15:
@@ -237,6 +238,7 @@ def shortlist(items,memo,category):
                     photo_receipt(item,checked)
                 report['usable']=len(checked)
                 if len(checked)<3:
+                    report['screen_reason']='photo_files'
                     event(dict(guide=item['guide'],stage='photo_preflight',reason='insufficient_files',usable=len(checked)))
                     atomic(Path('output/preflight.json'),reports)
                     continue
@@ -249,6 +251,7 @@ def shortlist(items,memo,category):
         reason=('no_access' if not counts.get('extracted') and not pages else 'body_or_relevance' if not pages else 'institution_gap' if report['hosts']<3 else
                 'passage_gap' if max(report['potential'],report.get('restored',0))<15 else 'photo_candidates' if report['pictures']<6
                 else 'photo_diversity' if report['candidate_queries']<2 else 'eligible')
+        report['screen_reason']=reason
         event(dict(guide=item['guide'],stage='preflight',reason=reason,hosts=report['hosts'],
                    potential=report['potential'],pictures=report['pictures'],usable=report.get('usable',0)))
         atomic(Path('output/preflight.json'),reports)

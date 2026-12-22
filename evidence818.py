@@ -101,7 +101,9 @@ def supply(categories,memo,prior,*,inventory_run=False):
             chosen.append(min(families,key=lambda pair:max(
                 (ages.get(u,{}).get('at',0) for u in pair[1]['urls']),default=0)))
     urls=list(dict.fromkeys(u for _,r in chosen for u in r['urls'] if research.allowed(u)))
-    missing=[u for u in urls if u not in memo]
+    from intelligence8242 import due
+    deferred={u for u in urls if inventory_run and u not in memo and not due(ages.get(u,{}),time.time())}
+    missing=[u for u in urls if u not in memo and u not in deferred]
     with ThreadPoolExecutor(max_workers=4) as workers:
         memo.update(zip(missing,workers.map(research.fetch,missing)))
     extra=[]
@@ -119,9 +121,11 @@ def supply(categories,memo,prior,*,inventory_run=False):
     records=research.cache_load()
     checked_at=time.time()
     for u in urls+extra:
+        if u in deferred and u not in memo:
+            continue
         record=records.get(u,{})
         from supply823 import reason
-        ages[u]=dict(outcome=transport(memo[u],record),diagnosis=reason(memo[u],record),
+        ages[u]=dict(failures=0 if memo[u] else ages.get(u,{}).get('failures',0)+1,outcome=transport(memo[u],record),diagnosis=reason(memo[u],record),
                      http=record.get('http'),structure_changed=record.get('structure_changed'),redirects=record.get('redirects',0),at=checked_at,institution=institution(u),accessible=bool(memo[u]),
                      intact_passages=len(list(passages(memo[u]))))
     atomic(ROOT/'access.json',ages)
@@ -135,15 +139,15 @@ def supply(categories,memo,prior,*,inventory_run=False):
             report['duplicate']=related(task['question'],avoid+tasks)
             if not report['duplicate']:
                 tasks.append(task)
-        results[subject]=dict(checked=len(row['urls']),
+        results[subject]=dict(category=row['category'],checked=sum(u not in deferred for u in row['urls']),
             accessible=sum(bool(memo.get(u)) for u in row['urls']),
             relevant=len(set(row['urls']) & set(report['urls'])),
             proposed=bool(task),novel=bool(task and not report['duplicate']))
         atomic(ROOT/'supply'/(identity(subject)+'.json'),report)
     if inventory_run:
-        summary=dict(catalog=digest(index),full=full,checked=len(urls),
-                     accessible=sum(bool(memo[u]) for u in urls),families=results,
-                     outcomes=dict(Counter(ages[u]['outcome'] for u in urls)),
+        summary=dict(catalog=digest(index),full=full,deferred=len(deferred),checked=len(urls)-len(deferred),
+                     accessible=sum(bool(memo.get(u)) for u in urls),families=results,
+                     outcomes=dict(Counter(ages[u]['outcome'] for u in urls if u not in deferred)),
                      latest_known=dict(Counter(ages.get(u,{}).get('diagnosis','not_observed')
                          for u in {u for row in index.values() for u in row['urls']})),
                      replacements=dict(checked=len(extra),accessible=sum(bool(memo[u]) for u in extra),

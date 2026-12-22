@@ -10,7 +10,7 @@ from evidence_gate import eligible
 from source_first import institution
 
 # Keep pronouns, qualifications and exceptions with the surrounding paragraph.
-DEPENDENT = re.compile(r'\b(if|unless|except|only|before|after|however|otherwise|instead|but|until|provided|when|although|despite|this|these|those|it|they|them|also|then|such)\b',re.I)
+DEPENDENT = re.compile(r'\b(if|unless|except|only|before|after|however|otherwise|instead|but|until|provided|when|although|despite|not|never|avoid|without|no|this|these|those|it|they|them|also|then|such)\b',re.I)
 ACTION = re.compile(r'\b(choose|plan|make|consider|check|avoid|set|try|use|limit|ask|reduce|start|schedule|keep|take|find|select|look|record|review|compare|prioritize|remove|turn|allow|discuss|decide|remember|notice|arrange|write|prepare)\b',re.I)
 DETAIL = re.compile(r'\b(unless|except|only if|when|before|after|avoid|warning|instead|rather than|depends|provided|caution|otherwise|should|must|never)\b',re.I)
 
@@ -156,11 +156,18 @@ def portfolio(candidates):
              possible=counts['possible'],restored=counts['verified'],verified_orgs=counts['institutions'],
              pool=counts.get('remaining'),pending=counts['pending'],estimated=counts.get('estimated_requests'),
              stalled=counts.get('stalled'),low_yield=counts.get('low_yield'),fresh=counts.get('fresh_direct'))
+        from intelligence8242 import tier
+        stock=os.getenv('RESEARCH_STOCK')=='true'
+        level=tier(counts) if stock else 'B'
+        mark(item['question'],tier=level,verified_words=counts.get('verified_words'),
+             missing=max(0,15-counts['verified']),org_gap=max(0,3-counts['institutions']),
+             providers=counts.get('verified_by_org'),prior=counts.get('prior'))
         if not counts['possible']:
             continue
         from ready815 import strength,evidence_rank
         depth=strength(item,counts)
-        score=(hybrid816.priority(counts),
+        score=(hybrid816.priority(counts),{'A':2,'B':1,'C':0}[level],
+               -counts.get('estimated_requests',2) if stock else 0,
                not counts.get('stalled',False),not counts.get('low_yield',False),
                counts.get('one_audit_possible',False),
                counts.get('screen_depth',3)>=3 or counts['institutions']>=3,

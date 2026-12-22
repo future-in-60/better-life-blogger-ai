@@ -474,7 +474,7 @@ def prepare(prior,memo=None,generate=None):
     result=[]
     for cat in CATEGORIES:
         rows=[r for k,r in pool.items() if r['task']['category']==cat and r['state'] not in TERMINAL and not earlier_intent(pool,k)]
-        rows.sort(key=intake_order)
+        rows.sort(key=lambda row:(row.get("linked_run")!=run,intake_order(row)))
         result.extend(r['task'] for r in rows[:4])
     return result
 
@@ -698,7 +698,8 @@ def proposals(generate,memo,pool,prior,fresh_pages):
                        'previous_empty_group' if group_keys.get(term) in empty else
                        'scope_or_photo_gap' if term in group_keys else
                        'insufficient_density' if term in actionable else 'insufficient_actions'))
-        groups=mined or dense
+        from intelligence8242 import link
+        groups=link(mined or dense,pages,pool,prior)
     if not groups:
         event(dict(stage='source_group',reason='no_eligible_group',shared=len(common)))
         return []
@@ -741,6 +742,8 @@ Do not infer facts. For each propose category, question, 3-12 relevant integer d
 IDs (three suffice when each represents a different institution), 4-9 focused retrieval words from those pages and six varied photographic searches
 (one or two words, several single object nouns). No URLs. """+json.dumps(payload)
     try:
+        from intelligence8242 import summary
+        summary('proposal_request',group=supply_key,model_call=True)
         reply=generate(prompt,'topic814')
         ideas=reply['ideas']
     except InvalidResponse:
@@ -757,6 +760,7 @@ IDs (three suffice when each represents a different institution), 4-9 focused re
             decision['groups']=[identity(term)[:16] for term,examples in groups.items()
                                 if set(ids).intersection(examples)]
         event(decision)
+        summary('proposal_result',**decision)
         from supply823 import trail
         trail('registration',**{k:v for k,v in decision.items() if k!='stage'})
     if group_keys:
