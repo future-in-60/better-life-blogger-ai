@@ -99,8 +99,14 @@ def stock_rank(item,resumed,inventory):
     stats=history()
     orgs=set(c.get('signal_by_org',{})) or {institution(u) for u in item.get('live85',{})}
     yield_score=sum(sorted((expected(stats,o) for o in orgs),reverse=True)[:3])
+    from hybrid816 import admission
+    closing=(c.get('conversion_leads',0)>=max(1,3-c.get('institutions',0))
+             and c.get('verified',0)>=15 and item.get('usable',0)>=3
+             and admission(c)=='research')
     return (bool(c.get('stalled') or c.get('low_yield')),
-            inventory.get(item['category'],0),not c.get('one_audit_possible'),
+            not c.get('one_audit_possible'),not closing,
+            c.get('estimated_requests',2) if closing else 0,
+            inventory.get(item['category'],0),
             -min(3,len(c.get('signal_by_org',{}))),-min(15,c.get('verified',0)),
             item['category'] not in ('Relationships','Lifestyle'),
             item['question'] not in resumed,-yield_score)

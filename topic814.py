@@ -651,7 +651,10 @@ def proposals(generate,memo,pool,prior,fresh_pages):
     group_keys={}
     if os.getenv('RESEARCH_STOCK')=='true':
         from supply823 import bundles
-        mined,group_keys=bundles(pages,memo,pool,prior,empty)
+        from conversion8233 import rotate, fingerprint
+        history=load(ROOT/'duplicate-groups.json')
+        fingerprints={}
+        mined,group_keys=bundles(pages,memo,pool,prior,empty,history=history,fingerprints=fingerprints)
         from inventory820 import inventory
         dense={}
         from supply823 import article,trace_group
@@ -677,6 +680,9 @@ def proposals(generate,memo,pool,prior,fresh_pages):
                 from inventory820 import classify
                 rows=[(i,text) for i in examples for text in details.get(pages[i][0],[])]
                 if sum(len(t.split()) for _,t in rows)<180 or not any(set(classify(t))-{'action'} for _,t in rows):
+                    continue
+                fingerprints[term]=fingerprint(term,rows,pages)
+                if not rotate(term,fingerprints[term],history):
                     continue
                 photo_checks+=1
                 leads=pictures([term])
@@ -753,6 +759,9 @@ IDs (three suffice when each represents a different institution), 4-9 focused re
         event(decision)
         from supply823 import trail
         trail('registration',**{k:v for k,v in decision.items() if k!='stage'})
+    if group_keys:
+        from conversion8233 import remember
+        remember(groups,pages,ideas,decisions,ROOT/'duplicate-groups.json',fingerprints)
     if not added:
         # Only park groups actually used by rejected proposals. Unused groups
         # may still support a different question on the next rotation.

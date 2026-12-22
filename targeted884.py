@@ -104,8 +104,10 @@ def ranked(q,pages,accepted,skip,*,whole=False):
     focus=None
     thematic=None
     from topic814 import tasks
+    profile=dict(question=q)
     for task in json.loads(Path(__file__).with_name('tasks82.json').read_text())+tasks():
         if task['question']==q:
+            profile=task
             terms.update(task.get('terms85') or [])
             if task['guide'].startswith('auto'):
                 # A retrieval vocabulary is not an ordered phrase.
@@ -181,6 +183,9 @@ def ranked(q,pages,accepted,skip,*,whole=False):
             if not groups[org]:
                 del groups[org]
     if len(accepted)>=15 and len(counts)<3:
+        if whole and os.getenv('RESEARCH_STOCK')=='true':
+            from conversion8233 import fresh
+            return list(fresh(profile,result,accepted,skip))
         return [(u,t) for u,t in result if institution(u) not in counts]
     return inventory820.high_signal(q,result,accepted) if whole else result
 
@@ -368,7 +373,10 @@ def potential(q,pages):
     last=next((e for e in reversed(previous) if e.get('status')=='response'),{})
     empty_batch=(last.get('stage')=='source_check' and last.get('selected')==0
                  and last.get('items',0)>=24)
-    return dict(fresh_direct=fresh_direct,fresh_orgs=fresh_orgs,empty_batch=empty_batch,
+    conversion_leads=0
+    if os.getenv('RESEARCH_STOCK')=='true' and len(rows)>=15 and len(orgs(rows))<3:
+        conversion_leads=len(orgs(reachable)-orgs(rows))
+    return dict(conversion_leads=conversion_leads,fresh_direct=fresh_direct,fresh_orgs=fresh_orgs,empty_batch=empty_batch,
                 high_signal=len(direct_supply),signal_by_org=dict(Counter(institution(u) for u,_ in direct_supply)),
                 sufficient=complete,interrupted=interrupted,direct_candidates=sum(direct.values()),
                 supply_hashes=sorted({hybrid.fingerprint(x['excerpt']) for x in supply}),

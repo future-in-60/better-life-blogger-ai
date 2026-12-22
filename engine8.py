@@ -186,9 +186,16 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 return
             intake=[x for x in queued if x['question'] not in restored_ready]
             intake.extend(i for i in ranked if i['question'] not in known|restored_ready)
-            for priority_index,category in enumerate(categories):
-                if intake:
-                    available.extend(dict(item,rotation=priority_index) for item in shortlist(intake,memo,category))
+            if stock_only:
+                from conversion8233 import intake_order
+                ordered=intake_order(intake,categories)
+                if ordered:
+                    available.extend(dict(item,rotation=categories.index(item['category']))
+                                     for item in shortlist(ordered,memo,None))
+            else:
+                for priority_index,category in enumerate(categories):
+                    if intake:
+                        available.extend(dict(item,rotation=priority_index) for item in shortlist(intake,memo,category))
             if os.getenv('GITHUB_ACTIONS')=='true':
                 from evidence818 import stock
                 inventory.update(stock(available,unavailable,ready_questions=ready_questions))

@@ -100,6 +100,9 @@ def refresh_shortfall(item,candidates):
             for page in photos.commons({'titles':'|'.join(titles[:25])}):
                 meta=photos.metadata(page)
                 if not meta or not meta['title']:
+                    if os.getenv('RESEARCH_STOCK')=='true':
+                        from supply823 import trail
+                        trail('photo_refresh',guide=item.get('guide'),reason=photos.inspect_metadata(page)[1] or 'missing_title')
                     continue
                 for q in item['photos85']:
                     if photos.relevant(q,meta):
@@ -115,7 +118,7 @@ def refresh_shortfall(item,candidates):
     return list(found.values())
 
 
-def usable(candidates,limit=3):
+def usable(candidates,limit=3,*,denied=()):
     import requests
     verified={}
     for query,page in candidates:
@@ -131,6 +134,8 @@ def usable(candidates,limit=3):
         except (requests.RequestException,OSError,ValueError,photos.Image.DecompressionBombError):
             continue
         digest=hashlib.sha256(data).hexdigest()
+        if digest in denied:
+            continue
         if digest not in verified:
             verified[digest]=(query,page)
             photos.prechecked[m['url']]=data
@@ -188,15 +193,17 @@ def shortlist(items,memo,category):
                 result='screened' if u in pages else ('short_body' if not substantial(
                     [line for line in units(p) if eligible(line)]) else 'duplicate_or_off_topic')
                 trail('page_screen',guide=item['guide'],url_id=identity(u),reason=result)
-        if report['hosts']==2 and report['potential']>=15:
-            if os.getenv('RESEARCH_STOCK')=='true':
-                from supply823 import third
-                from topic814 import INDEX,load
-                from review822 import replacement_index
-                index=replacement_index(load(INDEX),item['category'])
-                pages,report=third(item,pages,memo,log,index)
-            elif os.getenv('STRICT_CATEGORY')=='true':
-                pages,report=bridge(item,pages,memo,log)
+        stock=os.getenv('RESEARCH_STOCK')=='true'
+        if stock:
+            from conversion8233 import supplement
+            from targeted884 import CheckpointConflict
+            try:
+                pages,report=supplement(item,pages,report,memo,log)
+            except CheckpointConflict:
+                trail('restore',guide=item['guide'],reason='checkpoint_conflict')
+                continue
+        elif report['hosts']==2 and report['potential']>=15 and os.getenv('STRICT_CATEGORY')=='true':
+            pages,report=bridge(item,pages,memo,log)
         report.update(counts)
         report.update(guide=item['guide'],reachable=list(pages),pictures=0)
         reports.append(report)
@@ -210,12 +217,24 @@ def shortlist(items,memo,category):
         update(item['guide'],'SOURCE_CHECKED',pages=len(pages),hosts=report['hosts'],potential=report['potential'])
         from research893 import event
         event(dict(guide=item['guide'],pages=counts,screened=len(pages),potential=report['potential']))
-        if report['hosts']>=3 and report['potential']>=15:
-            candidates=refresh_shortfall(item,pictures(item['photos85']))
+        if report.get('blocked'):
+            atomic(Path('output/preflight.json'),reports)
+            continue
+        if report['hosts']>=3 and max(report['potential'],report.get('restored',0))>=15:
+            candidates=pictures(item['photos85'])
+            denied=set()
+            if stock:
+                from conversion8233 import photo_pool
+                candidates,denied=photo_pool(item,candidates)
+            else:
+                candidates=refresh_shortfall(item,candidates)
             report['pictures']=len(candidates)
             report['candidate_queries']=len({q for q,_ in candidates})
             if len(candidates)>=6 and report['candidate_queries']>=2:
-                checked=usable(candidates)
+                checked=usable(candidates,denied=denied) if denied else usable(candidates)
+                if stock:
+                    from conversion8233 import photo_receipt
+                    photo_receipt(item,checked)
                 report['usable']=len(checked)
                 if len(checked)<3:
                     event(dict(guide=item['guide'],stage='photo_preflight',reason='insufficient_files',usable=len(checked)))
@@ -225,7 +244,7 @@ def shortlist(items,memo,category):
                 score=(min(item.get('query_matches',0),3),min(len(candidates),10),min(report['hosts'],5),report['potential'])
                 qualified.append((score,dict(item,live85=pages,candidates85=candidates,usable=len(checked),query_diversity=report['candidate_queries'])))
         reason=('no_access' if not counts.get('extracted') and not pages else 'body_or_relevance' if not pages else 'institution_gap' if report['hosts']<3 else
-                'passage_gap' if report['potential']<15 else 'photo_candidates' if report['pictures']<6
+                'passage_gap' if max(report['potential'],report.get('restored',0))<15 else 'photo_candidates' if report['pictures']<6
                 else 'photo_diversity' if report['candidate_queries']<2 else 'eligible')
         event(dict(guide=item['guide'],stage='preflight',reason=reason,hosts=report['hosts'],
                    potential=report['potential'],pictures=report['pictures'],usable=report.get('usable',0)))

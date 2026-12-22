@@ -1,4 +1,5 @@
 """Collect reachable documents before choosing a publication question."""
+import os
 import datetime,json,time,re
 from pathlib import Path
 from urllib.parse import urlsplit,urljoin
@@ -48,7 +49,7 @@ def collect(item, old, log):
     def get(u):
         local=[]; page=r.fetch(u,local); return u,page,local
     candidates = r.diverse(urls)[:16]
-    if item.get('guide','').startswith('auto'):
+    if item.get('guide','').startswith('auto') or (os.getenv('RESEARCH_STOCK')=='true' and item.get('question')):
         from supply819 import providers
         # A second diversity sort could discard the very pages retained by
         # resumable(). Include past providers first, still fetch and re-audit.

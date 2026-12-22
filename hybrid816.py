@@ -50,12 +50,16 @@ def priority(c):
                  if org not in c.get('verified_by_org',{}))
     bridge=(c['verified']>=15 and missing and new_orgs>=missing
             and c.get('possible') and admission(c)=='research')
+    if os.getenv('RESEARCH_STOCK')=='true' and c.get('conversion_leads'):
+        bridge=bool(missing and c.get('possible') and admission(c)=='research'
+                    and c['conversion_leads']>=missing)
     near = bool(c['verified']>=13 and not missing or bridge)
     prior = c.get('prior') or {}
     weak = prior.get('audited',0)>=12 and (prior.get('conversion') or 0)<.25
     return (ready, c.get('one_audit_possible',False),
             cost<=c.get('slots',12), near,
             not (weak or c.get('stalled') or c.get('low_yield')),
+            bool(bridge and c.get('conversion_leads')), -cost if c.get('conversion_leads') else 0,
             min(3,c.get('direct_orgs',0)),min(3,c.get('practical_orgs',0)),
             min(15,c['verified'])+2*min(3,c['institutions']), -cost)
 

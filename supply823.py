@@ -82,12 +82,13 @@ def bridge_article(url):
     return article(url)
 
 
-def third(item, pages, memo, log, index):
+def third(item, pages, memo, log, index, *, known=None, ready=None):
     """Share a six-URL budget. Screen live memo first, including other categories."""
     from feasibility85 import screen
     from evidence818 import passages, distinct
     from topic814 import words
-    known={institution(u) for u in pages}
+    if known is None:
+        known={institution(u) for u in pages}
     used=memo.setdefault('_bridge817',set())
     from relevance823 import direct, facets, linked_guidance, concepts, TEEN, EXCHANGE
     pair=facets(item)
@@ -106,7 +107,7 @@ def third(item, pages, memo, log, index):
     records=research.cache_load()
     leads=[]
     for u,label in index.items():
-        if u in memo or not bridge_article(u) or institution(u) in known:
+        if u in pages or u in memo or not bridge_article(u) or institution(u) in known:
             continue
         row=records.get(u,{})
         if row.get('status')=='failed' and time.time()-row['time']<row.get('ttl',3600):
@@ -134,9 +135,15 @@ def third(item, pages, memo, log, index):
             leads.append((n,u))
     def candidates():
         for u,p in list(memo.items()):
-            if isinstance(p,str) and bridge_article(u) and institution(u) not in known and qualify(u,p):
+            if u not in pages and isinstance(p,str) and bridge_article(u) and institution(u) not in known and qualify(u,p):
                 yield u,p
-        for u in research.diverse([u for _,u in sorted(leads,reverse=True)])[:2]:
+        # Try separate owners before a second article from the same publisher.
+        ranked=sorted(leads,reverse=True)
+        distinct_owners={}
+        for _,url in ranked:
+            distinct_owners.setdefault(institution(url),url)
+        order=list(dict.fromkeys(list(distinct_owners.values())+[u for _,u in ranked]))
+        for u in order[:2]:
             if len(used)>=6:
                 break
             used.add(u)
@@ -145,7 +152,11 @@ def third(item, pages, memo, log, index):
     for u,p in candidates():
         if qualify(u,p):
             expanded,report=screen(item,{**pages,u:p})
-            if report['hosts']>=3:
+            if ready and u in expanded and not ready(expanded):
+                trail('bridge',guide=item['guide'],url_id=identity(u),result='duplicate_or_seen_or_filtered')
+                pages=expanded
+                continue
+            if u in expanded and report['hosts']>=3:
                 lines=direct(item,passages(p))
                 if lines is None:
                     lines=linked_guidance(item,passages(p))
@@ -157,7 +168,7 @@ def third(item, pages, memo, log, index):
     return screen(item,pages)
 
 
-def bundles(pages,memo,pool,prior,misses):
+def bundles(pages,memo,pool,prior,misses,*,history=None,fingerprints=None):
     """Mine pairs of terms co-occurring INSIDE instructions, before choosing a question."""
     from evidence818 import passages,distinct
     from topic814 import words
@@ -245,6 +256,12 @@ def bundles(pages,memo,pool,prior,misses):
         if key in keys.values():
             continue
         label=' '.join(rank[-1])
+        if fingerprints is not None:
+            from conversion8233 import fingerprint, rotate
+            fingerprints[label]=fingerprint(label,rows,pages)
+            if not rotate(label,fingerprints[label],history):
+                reject['duplicate_intent']+=1
+                continue
         examples={}
         # Take one action per institution first, then conditions and limits.
         for i,t in sorted(rows,key=lambda row:(signature(row[1]) in used,'action' not in classify(row[1]),len(row[1]))):
