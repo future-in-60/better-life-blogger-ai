@@ -80,14 +80,25 @@ def third(item, pages, memo, log, index):
     from topic814 import words
     known={institution(u) for u in pages}
     used=memo.setdefault('_bridge817',set())
+    from relevance823 import direct, facets
+    pair=facets(item)
     terms=anchors(item)
+    focus=anchors(dict(question=item['question']))-{
+        'class','choos','start','learn','inter','style','pract','befor','after','which','shoul','their'}
     def hits(text):
         tokens=words(text)
         return {stem for stem in terms if any(w.startswith(stem) for w in tokens)}
     def qualify(u,p):
         if not p:
             return False
-        lines=[(u,t) for t in passages(p) if hits(t) and classify(t)]
+        scoped=direct(item,passages(p))
+        if scoped is not None:
+            return len(list(distinct((u,t) for t in scoped)))>=2
+        lines=[]
+        for t in passages(p):
+            matched=hits(t)
+            if len(matched)>=2 and matched & focus and classify(t):
+                lines.append((u,t))
         # A page must support more than a generic term shared with the title.
         return len(list(distinct(lines)))>=2 and len(hits(' '.join(t for _,t in lines)))>=2
     records=research.cache_load()
@@ -99,7 +110,13 @@ def third(item, pages, memo, log, index):
         if row.get('status')=='failed' and time.time()-row['time']<row.get('ttl',3600):
             continue
         n=len(hits(label+' '+urlsplit(u).path.replace('-',' ')))
-        if n>=2:
+        if pair:
+            # Curated question labels can be generic. Rank the actual path first.
+            path=urlsplit(u).path.replace('-',' ')
+            if not pair[0].search(path+' '+label):
+                continue
+            n+=3*bool(pair[0].search(path))+2*bool(pair[1].search(path))
+        if pair or n>=2:
             leads.append((n,u))
     def candidates():
         for u,p in list(memo.items()):

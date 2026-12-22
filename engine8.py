@@ -52,6 +52,41 @@ def select(question,pages,generate,log,combine=False):
         if r.sufficient(rows): break
     return r.dedupe(rows)
 
+def stock_discovery(partial, inventory, slots):
+    """Reserve a credible completion before spending one shared proposal call."""
+    import math
+    if slots<5:  # topic814 requires one proposal and two screen/audit pairs
+        return False,'protected_budget'
+    costs=[]
+    for c in partial:
+        if not c.get('possible') or c.get('stalled') or c.get('low_yield'):
+            continue
+        if c.get('one_audit_possible'):
+            costs.append(1)
+            continue
+        verified=c.get('verified',0)
+        prior=c.get('prior') or {}
+        rate=prior.get('per_response')
+        if not rate or not verified or c.get('empty_batch'):
+            continue
+        missing=max(0,3-c['institutions'])
+        independent=sum(n>=2 for org,n in c.get('signal_by_org',{}).items()
+                        if org not in c.get('verified_by_org',{}))
+        if independent<missing:
+            continue
+        gap=max(1,15-verified,missing)
+        cost=max(2,math.ceil(gap/rate),c.get('estimated_requests',2))
+        if cost<=min(c.get('slots',slots),slots):
+            costs.append(cost)
+    if costs and min(costs)>=slots:
+        return False,'reserve_completion'
+    if sum(inventory.values()) and costs:
+        return False,'stock_and_viable_refill'
+    if len(costs)>=2 and sum(sorted(costs)[:2])==slots:
+        return False,'reserve_two_refills'
+    return True,'explore_if_novel'
+
+
 def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True,*,stock_only=False):
     items=r.catalog(); data=old.state(); attempts=[]; now=time.time(); deadline=time.monotonic()+1200
     items=db.balanced(items,existing,data)
@@ -203,10 +238,14 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                     continue
                 partial.append(c)
                 strong+=int(c['possible'] and not c['low_yield'] and not c['stalled'] and c['screen_depth']>=3 and c['practical_orgs']>=3)
-            # Do not spend the shared request while two deep candidates remain.
-            if strong>=2 or (stock_only and any(
-                    v['possible'] and not v['stalled'] and v['verified']>=8 and v['institutions']>=3
-                    for v in partial)):
+            if stock_only:
+                from research893 import event
+                slots=remaining('',protect=True)[1]
+                explore,reason=stock_discovery(partial,inventory,slots)
+                event(dict(stage='discovery_allocation',reason=reason,slots=slots,
+                           ready=sum(inventory.values()),admitted=len(partial)))
+                generate_more=generate if explore else None
+            elif strong>=2:
                 generate_more=None
             else:
                 generate_more=generate

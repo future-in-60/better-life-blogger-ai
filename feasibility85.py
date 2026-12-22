@@ -36,8 +36,18 @@ def screen(item,pages):
         if dialogue and len(matches)<2:
             from evidence818 import passages
             matches.extend(t for t in passages(page) if passage_score(item['question'],t)>=2)
+        from relevance823 import direct
+        specific=direct(item,lines)
+        retained=[]
+        if specific is not None:
+            # A newly stricter lead filter must not drop already audited pages.
+            # Exact question, live page, model and expiry. restore() remains final.
+            from sources81 import lookup
+            _,texts=lookup(item['question'],url,page,os.getenv('GEMINI_MODEL','default'))
+            retained=[line for line in lines if line in texts]
+            matches=specific+retained
         fresh={re.sub(r'\W+',' ',x.lower()) for x in matches}-seen
-        if len(fresh)<2:
+        if not fresh or (len(fresh)<2 and not retained):
             continue
         seen.update(fresh)
         accepted[url]=page
