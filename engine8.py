@@ -64,6 +64,11 @@ def stock_discovery(partial, inventory, slots):
         if c.get('one_audit_possible'):
             costs.append(1)
             continue
+        if c.get('conversion_leads') and c.get('verified',0)>=15 and c.get('institutions',3)<3:
+            cost=max(2,c.get('estimated_requests',2))
+            if cost<=min(c.get('slots',slots),slots):
+                costs.append(cost)
+            continue
         verified=c.get('verified',0)
         prior=c.get('prior') or {}
         rate=prior.get('per_response')
@@ -87,6 +92,10 @@ def stock_discovery(partial, inventory, slots):
     return True,'explore_if_novel'
 
 
+import admission8234 as trace
+
+
+@trace.track
 def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True,*,stock_only=False):
     items=r.catalog(); data=old.state(); attempts=[]; now=time.time(); deadline=time.monotonic()+1200
     items=db.balanced(items,existing,data)
@@ -148,9 +157,9 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             # spend into a new draft. Never revive an old writing attempt.
             if queued and not stock_only and os.getenv('GITHUB_ACTIONS')=='true':
                 from evidence818 import stock
-                from ready815 import exhausted
+                from ready815 import photo_blocked
                 live=[x for category in categories for x in shortlist(queued,memo,category)
-                      if not exhausted(x['question'])]
+                      if not photo_blocked(x)]
                 inventory.update(stock(live,unavailable,ready_questions=restored_ready))
                 ready_questions.update(restored_ready)
                 if restored_ready:
@@ -273,7 +282,20 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 if candidate['question'] in restored_ready or (stock_only and candidate['category'] not in thin):
                     continue
                 unique.setdefault(candidate['question'],candidate)
-            viable=portfolio([a for a in unique.values() if not exhausted(a['question'])])
+            eligible=[]
+            for a in unique.values():
+                q=a['question']
+                parked=exhausted(q)
+                if stock_only:
+                    from ready815 import photo_blocked
+                    blocked_now=photo_blocked(a)
+                    if parked or blocked_now:
+                        trace.mark(q,'ready815.exhausted:photo_history' if parked else 'photo_gap:hold',
+                                   past_photo_block=parked,photo_recovered=not blocked_now)
+                    parked=blocked_now
+                if not parked:
+                    eligible.append(a)
+            viable=portfolio(eligible)
             if stock_only:
                 from continuity821 import stock_rank
                 viable=sorted(viable,key=lambda a:stock_rank(a,resumed,inventory))
@@ -289,8 +311,10 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             forecast=item.get('research893',{})
             if stock_only:
                 if inventory[item['category']]>=3 or item['question'] in ready_questions:
+                    trace.mark(item['question'],'choose:stock_full_or_ready')
                     continue
                 if forecast.get('sufficient'):
+                    trace.mark(item['question'],'choose:already_sufficient')
                     live_items.append(item)
                     continue
             if stock_only and not os.getenv('FOCUS_GUIDE'):
@@ -298,6 +322,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 from research893 import event
                 slots=remaining(item['question'],protect=True)[1]
                 mode=admission(forecast,slots)
+                trace.mark(item['question'],'hybrid816.admission:'+mode,slots=slots,mode=mode)
                 event(dict(guide=item.get('guide'),stage='research_admission',decision=mode,
                            slots=slots,estimate=forecast.get('estimated_requests'),
                            verified=forecast.get('verified'),fresh_direct=forecast.get('fresh_direct'),
@@ -307,14 +332,20 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 item['_stock_mode']=mode
             required=0 if forecast.get('sufficient') else (1 if forecast.get('pending') else 2)
             if remaining(item['question'],protect=True)[1]<required:
+                trace.mark(item['question'],'choose:remaining_budget')
                 continue
-        if time.monotonic()>deadline: attempts.append({'reason':'research time budget'}); break
+        if time.monotonic()>deadline:
+            trace.mark(item['question'],'choose:time_budget')
+            attempts.append({'reason':'research time budget'})
+            break
         q=item['question']; log=[]; prior=data.get(q,{})
         if not brief and ((prior.get('retry_after',0)>now and not item.get('_refill821')) or any(similar(q,p.get('title','')) for p in existing)):
+            trace.mark(q,'choose:duplicate_or_cooldown')
             attempts.append({'question':q,'reason':'duplicate or cooldown'}); continue
         if strict:
             import hybrid816
             if duplicate(q,unavailable):
+                trace.mark(q,'choose:duplicate')
                 hybrid816.record(q,'DUPLICATE',duplicate=True)
                 continue
             unavailable.append(dict(question=q))
@@ -371,6 +402,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                     from resilience import ServicePaused
                     try:
                         options={'mode':item['_stock_mode']} if item.get('_stock_mode') in ('audit','trial') else {}
+                        trace.mark(q,'targeted884.collect:interrupted',selected=True,planned=True)
                         evidence=collect(q,pages,generate,log,strict,**options)
                     except InvalidResponse:
                         log.append(dict(reason='invalid batch response'))
@@ -389,6 +421,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 evidence=trusted(evidence,pages)
                 avoid=unavailable[:-1]+[dict(question=other) for other in ready_questions if other!=q]
                 ready=enqueue_ready(item,evidence,avoid)
+            trace.finish(q,evidence,ready,log)
             verified=ready
             if os.getenv('GITHUB_ACTIONS')=='true' and q not in restored_ready:
                 from evidence818 import outcome

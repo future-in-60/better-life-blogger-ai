@@ -120,6 +120,7 @@ def portfolio(candidates):
     from topic814 import load
     routes=load(ROOT/'routes.json')
     session={}
+    from admission8234 import mark
     scored=[]
     screened=[]
     for item in candidates:
@@ -127,6 +128,7 @@ def portfolio(candidates):
             counts=potential(item['question'],item['live85'])
             screened.append((item,counts))
         except CheckpointConflict:
+            mark(item['question'],'portfolio:checkpoint_conflict')
             event(dict(guide=item.get('guide'),held='checkpoint_conflict'))
     # One search opportunity goes to the closest viable evidence gap.
     def priority(pair):
@@ -136,6 +138,7 @@ def portfolio(candidates):
         try:
             counts=replenish(item,counts,session)
         except CheckpointConflict:
+            mark(item['question'],'replenish:checkpoint_conflict')
             event(dict(guide=item.get('guide'),targeted=identity(item['question'])[:10],
                        held='checkpoint_conflict'))
             continue
@@ -149,6 +152,10 @@ def portfolio(candidates):
         update(item.get('guide'),'RESEARCHABLE' if counts['possible'] else
                ('TEMPORARY' if blocked_by_budget or counts['pending'] else 'EXHAUSTED'),
                usable=item.get('usable',0),estimate=counts.get('estimated_requests'),verified=counts['verified'])
+        mark(item['question'],'choose:selection_limit' if counts['possible'] else 'potential:'+counts.get('stop','insufficient_supply'),
+             possible=counts['possible'],restored=counts['verified'],verified_orgs=counts['institutions'],
+             pool=counts.get('remaining'),pending=counts['pending'],estimated=counts.get('estimated_requests'),
+             stalled=counts.get('stalled'),low_yield=counts.get('low_yield'),fresh=counts.get('fresh_direct'))
         if not counts['possible']:
             continue
         from ready815 import strength,evidence_rank

@@ -42,6 +42,8 @@ def supplement(item,pages,report,memo,log):
     guide=item['guide']
     rows=[]
     locations=providers(q)
+    from admission8234 import restoration,trace_pairs
+    old={}
     if locations:
         _,_,cached,records,_,old,seen,pending=restore(q,pages)
         rows=trusted(records,pages)
@@ -51,6 +53,7 @@ def supplement(item,pages,report,memo,log):
             trail('restore',guide=guide,reason='provider_missing_or_filtered',pages=unavailable)
         trail('restore',guide=guide,verified=len(rows),missing=max(0,loss),
               reason='restore_loss' if loss>0 else 'checked')
+    report.update(restoration(q,pages,memo,rows,old))
     known={institution(r['url']) for r in rows}
     gap=len(rows)>=15 and len(known)<3 and sum(len(r['excerpt'].split()) for r in rows)>=180
     if gap:
@@ -79,7 +82,13 @@ def supplement(item,pages,report,memo,log):
                 trail('conversion_source',guide=guide,url_id=identity(u),reason=reason)
             index=replacement_index(load(INDEX),item['category'])
             pages,report=third(item,pages,memo,log,index,known=known,ready=enough)
-        possible=enough(pages)
+        from evidence818 import passages
+        pool=ranked(q,pages,rows,skip,whole=True)
+        trace_pairs(q,'supplement',pool)
+        possible=len(known|{institution(u) for u,t in list(pending.values())+pool})>=3
+        report.update(restoration(q,pages,memo,rows,old),independent=len(pool),
+                      raw_leads=sum(1 for u,p in pages.items() if institution(u) not in known for _ in passages(p)),
+                      supplement='audit_required' if possible else 'no_new_independent_guidance')
         trail('conversion',guide=guide,verified=len(rows),institutions=len(known),
               reason='audit_required' if possible else 'no_new_independent_guidance')
         if not possible:
@@ -87,7 +96,9 @@ def supplement(item,pages,report,memo,log):
         # Count actual restored units separately from the retrieval estimate.
         return pages,dict(report,restored=len(rows))
     if report['hosts']==2 and report['potential']>=15:
-        return third(item,pages,memo,log,replacement_index(load(INDEX),item['category']))
+        expanded,updated=third(item,pages,memo,log,replacement_index(load(INDEX),item['category']))
+        updated.update(restoration(q,expanded,memo,rows,old))
+        return expanded,updated
     return pages,report
 
 

@@ -90,14 +90,25 @@ def strength(item,counts):
             seen.add(norm)
     return min(3,sum(n>=3 for n in orgs.values())),min(30,sum(min(8,n) for n in orgs.values()))
 
-def exhausted(q):
+def photo_blocked(item):
+    """Apply supply history only while live preflight is still short."""
+    from continuity821 import photo_gap
+    q=item['question']
+    if photo_gap(q):
+        return True
+    recovered=(item.get('usable',0)>=3 and len(item.get('candidates85',[]))>=6
+               and item.get('query_diversity',0)>=2)
+    return exhausted(q,recovered=recovered)
+
+
+def exhausted(q, *, recovered=False):
     path=ROOT/budget.identity(q)/'state.json'
     if not path.exists():
         return False
     events=json.loads(path.read_text())['events']
     if any(e['stage815']=='VISUAL' and not e['passed'] and e['batches']>=2 for e in events):
         return True
-    return len({e['run'] for e in events
+    return not recovered and len({e['run'] for e in events
                 if e.get('reason')=='photo supply'})>=2
 
 @protect_writing

@@ -242,6 +242,9 @@ def shortlist(items,memo,category):
                     continue
                 candidates=checked+[c for c in candidates if c not in checked]
                 score=(min(item.get('query_matches',0),3),min(len(candidates),10),min(report['hosts'],5),report['potential'])
+                if stock:
+                    from admission8234 import begin
+                    begin(item,report)
                 qualified.append((score,dict(item,live85=pages,candidates85=candidates,usable=len(checked),query_diversity=report['candidate_queries'])))
         reason=('no_access' if not counts.get('extracted') and not pages else 'body_or_relevance' if not pages else 'institution_gap' if report['hosts']<3 else
                 'passage_gap' if max(report['potential'],report.get('restored',0))<15 else 'photo_candidates' if report['pictures']<6

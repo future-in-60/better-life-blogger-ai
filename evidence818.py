@@ -319,9 +319,8 @@ def stock(available,prior,target=3,*,ready_questions=None):
     for item in available:
         cat=item['category']
         q=item['question']
-        from continuity821 import photo_gap
-        from ready815 import exhausted
-        if counts[cat]>=target or photo_gap(q) or exhausted(q) or related(q,prior+active):
+        from ready815 import photo_blocked
+        if counts[cat]>=target or photo_blocked(item) or related(q,prior+active):
             continue
         try:
             rows=restore(q,item['live85'])[3]

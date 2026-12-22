@@ -185,7 +185,11 @@ def ranked(q,pages,accepted,skip,*,whole=False):
     if len(accepted)>=15 and len(counts)<3:
         if whole and os.getenv('RESEARCH_STOCK')=='true':
             from conversion8233 import fresh
-            return list(fresh(profile,result,accepted,skip))
+            import hybrid816
+            spent_path=hybrid816.ROOT/budget.identity(q)/'spent.json'
+            spent=set(json.loads(spent_path.read_text())) if spent_path.exists() else set()
+            return [(u,t) for u,t in fresh(profile,result,accepted,skip)
+                    if hybrid816.fingerprint(t) not in spent]
         return [(u,t) for u,t in result if institution(u) not in counts]
     return inventory820.high_signal(q,result,accepted) if whole else result
 
@@ -345,7 +349,15 @@ def potential(q,pages):
     interrupted=(old.get('events') or [{}])[-1].get('status')=='interrupted'
     weak=(screened>=32 or metrics.stalled(previous)) and not pending and not interrupted and not any(
         e.get('new') for e in previous)
-    direct_supply=list(review822.direct(q,pool))
+    # Conversion pairs already passed local guidance, mirror, history and
+    # independent-provider checks in ranked(). Do not discard them by using
+    # a second generic keyword heuristic for the forecast or trial.
+    closing=(os.getenv('RESEARCH_STOCK')=='true' and len(rows)>=15 and len(orgs(rows))<3
+             and sum(len(x['excerpt'].split()) for x in rows)>=180)
+    direct_supply=pool if closing else list(review822.direct(q,pool))
+    if closing:
+        from admission8234 import trace_pairs
+        trace_pairs(q,'potential',pool)
     # A previously barren run needs a real new, relevant supply, not a changed URL.
     if weak and not r.sufficient(rows) and len(direct_supply)<max(1,15-len(rows)):
         feasible=False
@@ -368,6 +380,11 @@ def potential(q,pages):
     # After an empty funnel, only fresh direct passages may reopen the topic.
     leads=[dict(url=u,excerpt=t) for u,t in direct_supply] if weak else supply
     fresh=hybrid.fresh_supply(q,leads,len(rows),pending,interrupted)
+    if closing:
+        # One unseen instruction can close the last institution gap. The
+        # normal feasibility, budget, trial, and two audit gates still apply.
+        fresh=bool(pool or pending)
+        supply=untested
     feasible=feasible and (complete or fresh)
     fresh_direct,fresh_orgs=hybrid.new_supply(direct_supply,old,rows)
     last=next((e for e in reversed(previous) if e.get('status')=='response'),{})
@@ -376,7 +393,10 @@ def potential(q,pages):
     conversion_leads=0
     if os.getenv('RESEARCH_STOCK')=='true' and len(rows)>=15 and len(orgs(rows))<3:
         conversion_leads=len(orgs(reachable)-orgs(rows))
-    return dict(conversion_leads=conversion_leads,fresh_direct=fresh_direct,fresh_orgs=fresh_orgs,empty_batch=empty_batch,
+    stop=('budget' if slots<(1 if pending else 2) else 'spent_or_no_new_supply' if not fresh else
+          'institution_gap' if len(orgs(possible))<3 else 'evidence_gap' if len(possible)<15 else
+          'word_gap' if sum(len(r['excerpt'].split()) for r in possible)<180 else 'low_yield_or_capacity')
+    return dict(stop=stop if not feasible else None,conversion_leads=conversion_leads,fresh_direct=fresh_direct,fresh_orgs=fresh_orgs,empty_batch=empty_batch,
                 high_signal=len(direct_supply),signal_by_org=dict(Counter(institution(u) for u,_ in direct_supply)),
                 sufficient=complete,interrupted=interrupted,direct_candidates=sum(direct.values()),
                 supply_hashes=sorted({hybrid.fingerprint(x['excerpt']) for x in supply}),
@@ -466,6 +486,8 @@ def collect(q,pages,generate,log,reserve=False,*,mode=None):
             result=generate(prompt,stage)
         finally:
             after=remaining(q)[0]
+            from admission8234 import batch
+            batch(q,stage,group,after-before)
             for n in range(before+1,after+1):
                 events.append(dict(request=n,stage=stage,items=len(group),submitted_by_org=distribution,new=0,status='interrupted'))
         record=dict(attempts=after-before,stage=stage,items=len(group),submitted_by_org=distribution,new=0,status='response',request=after if after>before else None)
@@ -484,6 +506,8 @@ def collect(q,pages,generate,log,reserve=False,*,mode=None):
             if mode=='trial' and requests>=2:
                 break
             if r.sufficient(rows) and len(orgs(rows))>=3:
+                if reserve and os.getenv('RESEARCH_STOCK')=='true' and reused>=15:
+                    break
                 # A single supplemental pass over already downloaded material.
                 # Prefer pending IDs, never resubmit previously screened excerpts.
                 from runtime812 import retry_pressure
@@ -529,7 +553,12 @@ def collect(q,pages,generate,log,reserve=False,*,mode=None):
                     pool=list(evidence818.distinct(pool))
                     if mode=='trial':
                         import hybrid816
-                        pool=list(hybrid816.independent_pairs(review822.direct(q,pool),old,rows))
+                        direct=pool if len(rows)>=15 and len(orgs(rows))<3 else review822.direct(q,pool)
+                        pool=list(hybrid816.independent_pairs(direct,old,rows))
+                    if (os.getenv('RESEARCH_STOCK')=='true' and 15<=len(rows)<24
+                            and len(orgs(rows))<3 and sum(len(x['excerpt'].split()) for x in rows)>=180):
+                        # Keep room for every restored row under balanced_limit.
+                        pool=pool[:24-len(rows)]
                     potential_count=max(potential_count,len(pool))
                     slots=evidence818.opportunities(rows,reused,pending,events,slots,pool)
                     if slots<2:
