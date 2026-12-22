@@ -168,6 +168,9 @@ def generate_uncached(prompt, stage):
             try:
                 if stage=='prose89':
                     from writing811 import assemble
+                    from repair824 import MARK,decode
+                    if prompt.startswith('Section draft 8111. '+MARK):
+                        return decode(prompt,rt.unframe(raw))
                     raw=assemble(prompt,rt.unframe(raw))
                 return normalize(raw, 'section811' if stage=='prose89' and prompt.startswith('Section draft 8111.') else ('excerpts' if stage=='repair_support' else stage))
             except InvalidResponse as validation_error:
@@ -181,6 +184,8 @@ def generate_uncached(prompt, stage):
                 save(f"ai-{stage}-{i+1}.json", {"validation_error":str(validation_error),"length":len(raw or ""),"fields":shape,"finish_reasons":[str(c.finish_reason) for c in (result.candidates or [])]})
                 raise
         except InvalidResponse as e:
+            if hasattr(e,'code824'):
+                raise
             print(f"JSON validation: {stage}, attempt {i+1}: {e}", flush=True)
             if i==3 or stage in ('topic814','repair_parts','repair_choices','repair_blocks','repair_prose'): raise
             correction="Return exactly one JSON object matching the requested fields and types. No markdown. "
@@ -449,7 +454,7 @@ def main():
                 from supplement86 import supplement
                 from repair887 import preflight
                 preflight(brief,dict(supplement=1,claim_audit=1,block_review=1,photo_batch=1),
-                          fresh=not os.getenv('CHECKPOINT_RUN'))
+                          fresh=not (os.getenv('CHECKPOINT_RUN') or os.getenv('WRITING_RUN')))
                 budget82.revision('new-0')
                 expanded=supplement(generate,result,verified)
                 expanded['body']=editorial83.deduplicate(clean(expanded['body'],allowed))

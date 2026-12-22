@@ -11,6 +11,9 @@ from audit88 import receipt
 
 
 def payload(root,category):
+    selected=json.loads((root/'selection.json').read_text())
+    if selected.get('automatic') is not True or selected.get('category')!=category:
+        raise ValueError('AUTO selection mismatch')
     meta=json.loads((root/'delivery.json').read_text())
     article=BeautifulSoup((root/'article.html').read_text(),'html.parser').article
     if article.h1.get_text()!=meta['title'] or meta['category']!=category:
@@ -28,8 +31,12 @@ def payload(root,category):
 
 def save(root,approval):
     verified=receipt(root,approval)
-    category=os.environ['NEW_CATEGORY']
-    if verified['kind']!='new' or verified['category']!=category or os.getenv('GITHUB_RUN_ATTEMPT')!='1':
+    from queue87 import CATEGORIES
+    requested=os.environ['NEW_CATEGORY']
+    category=verified.get('category')
+    if category not in CATEGORIES or requested not in ('Default',category):
+        raise ValueError('Invalid or mismatched category')
+    if verified['kind']!='new' or os.getenv('GITHUB_RUN_ATTEMPT')!='1':
         raise ValueError('Expected first attempt, new approved category')
     from main import BASE,google_token
     post=payload(root,category)

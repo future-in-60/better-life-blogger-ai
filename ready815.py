@@ -158,13 +158,17 @@ def reserve(item,evidence,generate=None):
         if not batch or room()<9:
             return
         checks+=1
-        ok=review_batch([(data,query) for query,page,data,digest in batch],context)
+        # Keep lower-level visual decisions scoped to the current rights and file set.
+        rights=[(h,photos.metadata(page)) for _,page,_,h in batch]
+        binding=hashlib.sha256(json.dumps(rights,sort_keys=True).encode()).hexdigest()
+        visual_context=context+' | Asset set: '+binding
+        ok=review_batch([(data,query) for query,page,data,digest in batch],visual_context)
         for i,(query,page,data,digest) in enumerate(batch):
             if i in ok:
                 RESERVED.append((query,page,digest))
             else:
                 DENIED.add(digest)
-                reasons[digest]=reason(data,query,context)
+                reasons[digest]=reason(data,query,visual_context)
         print('::notice::'+json.dumps(dict(photo_verdicts=[
             dict(image=h[:16],result='approved' if i in ok else reasons[h])
             for i,(_,_,_,h) in enumerate(batch)])))
@@ -196,6 +200,8 @@ def reserve(item,evidence,generate=None):
         terms=item.get('photos85',[])
         if terms:
             terms=scene_terms(qtext,evidence,terms,reasons.values())+terms
+        if family_dialogue(qtext):
+            terms=['parent teenager','mother daughter talking','father son talking']+terms
         for q in list(dict.fromkeys(terms))[:6]:
             extra=0
             for page in photos.candidates(q):
@@ -234,7 +240,10 @@ def reserve(item,evidence,generate=None):
             reused.append(digest)
             continue
         batch.append((query,page,data,digest))
-        if len(batch)>=6:
+        if len(reused)==2 and len(RESERVED)==2 and len(batch)==1 and checks==0:
+            # One missing image. Only a new positive visual verdict fills the gap.
+            flush()
+        elif len(batch)>=6:
             if defer():
                 break
             flush()
@@ -383,6 +392,20 @@ def evidence_rank(counts):
             min(15,counts.get('explainable',0)))
 
 
+def family_dialogue(text):
+    return (re.search(r'\b(?:parents?|mothers?|fathers?|caregivers?)\b',text,re.I)
+            and re.search(r'\b(?:teens?|teenagers?|adolescents?)\b',text,re.I)
+            and re.search(r'convers|talk|listen|communicat',text,re.I))
+
+
+def subject_priority(text):
+    words=text.casefold()
+    adult=bool(re.search(r'\b(?:parent|mother|father|mom|dad|caregiver)s?\b',words))
+    youth=bool(re.search(r'\b(?:teen(?:ager|age)?|adolescent|son|daughter)s?\b',words))
+    dialogue=bool(re.search(r'convers|talk|listen|discuss|chat',words))
+    return (adult and youth, (adult or youth) and dialogue, adult or youth)
+
+
 def photo_order(items,question,evidence,approved=()):
     """Rank within subjects then interleave. Never substitute metadata for vision."""
     import photos
@@ -393,12 +416,14 @@ def photo_order(items,question,evidence,approved=()):
     support=Counter(w for e in evidence for w in terms(e['excerpt']))
     recurring={w for w,n in support.items() if n>=2}
     groups={}
+    family=family_dialogue(question)
     for query,page in items:
         meta=photos.metadata(page)
         if not meta:
             continue
         tokens=terms(meta.get('title','')+' '+meta.get('description',''))
-        score=(meta['source'] in approved,len(tokens & focus),min(4,len(tokens & recurring)))
+        affinity=subject_priority(meta.get('title','')+' '+meta.get('description','')) if family else ()
+        score=(meta['source'] in approved,affinity,len(tokens & focus),min(4,len(tokens & recurring)))
         groups.setdefault(query,[]).append((score,query,page))
     for group in groups.values():
         group.sort(key=lambda x:x[0],reverse=True)

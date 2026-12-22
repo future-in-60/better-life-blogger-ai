@@ -204,6 +204,9 @@ def add_photos(body,title,mode,planner=None,verifier=None,retained=(),excluded=(
         if re.search(pattern,title,re.I):
             subjects=terms
             break
+    from ready815 import family_dialogue
+    if family_dialogue(title):
+        subjects=['parent teenager','mother daughter talking','father son talking','family conversation']
     plans = [(q, i%len(targets)) for i,q in enumerate(subjects)] + plans
     plans += [(q,0) for q in search_queries(title)]
     if re.search(r'sleep|bedtime',title,re.I): plans = [(q,0) for q in ['alarm clock','bedroom','bedside lamp','bedroom curtains','sleeping']]+plans

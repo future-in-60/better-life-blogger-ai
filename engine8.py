@@ -130,7 +130,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
         prior_intents=unavailable.copy()
         ranked=[x for x in items if not duplicate(x['question'],unavailable)]
         categories=order(approvals(),os.getenv('NEW_CATEGORY'))
-        if os.getenv('STRICT_CATEGORY')=='true':
+        if os.getenv('STRICT_CATEGORY')=='true' and os.getenv('NEW_CATEGORY')!='Default':
             categories=[c for c in categories if c==os.getenv('NEW_CATEGORY')]
             if not categories:
                 raise ValueError('Explicit category required')

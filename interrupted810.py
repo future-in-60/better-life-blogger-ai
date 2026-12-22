@@ -1,4 +1,4 @@
-"""Recover only a transport-interrupted, pre-draft AUTO writing stage."""
+"""Recover transport or explicitly pinned correction-interrupted, pre-draft AUTO writing stage."""
 import hashlib
 import time
 import json
@@ -32,9 +32,13 @@ def eligible(state,detail,*,pinned=False):
     pause=detail.get('pause') or {}
     if not q or state.get('stage')!='writing' or state.get('draft') is not None:
         return False
+    correction=(pinned and pause.get('kind')=='hold' and pause.get('operation')=='prose89'
+                and (pause.get('reason')=='Unsupported corrected quantity'
+                     or str(pause.get('reason')).startswith('Correction HOLD ')))
+    server=(pause.get('kind')=='server' and pause.get('reason') in
+            ('HTTP 503 paused without retry','HTTP 503 circuit open'))
     if (detail.get('question')!=q or detail.get('stage')!='writing' or
-            pause.get('kind')!='server' or pause.get('next_stage')!='writing'
-            or pause.get('reason') not in ('HTTP 503 paused without retry','HTTP 503 circuit open')
+            not (correction or server) or pause.get('next_stage')!='writing'
             or any(detail.get(k) for k in ('review','blockers','error'))):
         return False
     origin=detail.get('run',{}).get('run_id')
@@ -49,6 +53,10 @@ def eligible(state,detail,*,pinned=False):
     ledger=budget82.read()
     budget82.check_service(ledger,budget82.PRIMARY)
     history=ledger.get('manuscripts',{}).get(identity(q),{})
+    if correction:
+        rounds=history.get('rounds',[])
+        if len(rounds)!=1 or not rounds[0].startswith('quantity-'):
+            return False
     return (0<history.get('total',0)<32 and history.get('recovery',12)<12 and
             (not (ROOT/'server810'/identity(q)).exists() or
              pinned and retry_legacy(state,ROOT/'server810'/identity(q),history)))
@@ -168,9 +176,36 @@ def pinned(existing,run):
             or not eligible(state,record,pinned=True)):
         raise ServicePaused('HOLD invalid writing origin or budget')
     key=budget82.identity(state['question'])
+    if record['pause']['kind']=='hold':
+        from blocks864 import require
+        from checkpoint885 import fingerprint
+        from repair887 import preflight
+        section=budget82.read()['manuscripts'][key]['rounds'][0].removeprefix('quantity-')
+        require(len(section)==64 and all(c in '0123456789abcdef' for c in section),'Invalid correction key')
+        folder=Path('new89')/key
+        matches=list((root/folder).glob('*/rejected-quantity-'+section+'.json'))
+        require(len(matches)==1,'Missing or ambiguous rejected section')
+        rejected=matches[0]
+        current=Path('checkpoint')/rejected.relative_to(root)
+        require(current.is_file() and current.read_bytes()==rejected.read_bytes(),'Changed rejected section')
+        data=json.loads(rejected.read_text())
+        require(data['digest']==fingerprint([section,data['part']]),'Invalid rejected digest')
+        strategy=current.parent/'chunks812.json'
+        require(strategy.is_file() and (rejected.parent/'chunks812.json').is_file()
+                and strategy.read_bytes()==(rejected.parent/'chunks812.json').read_bytes(),
+                'Missing or changed section plan')
+        chunks=json.loads(strategy.read_text())
+        pending=sum(not list(current.parent.glob(f'section-{i}-*.json')) for i in range(len(chunks)))
+        require(1<=pending<=3,'Invalid pending section count')
+        preflight(state['question'],dict(repair=1,sections=pending-1,audits=2,photos=3))
     snapshot=Path('targeted884')/key/(run+'-1.json')
+    if not (root/snapshot).is_file() or not (Path('checkpoint')/snapshot).is_file():
+        raise ServicePaused('HOLD missing original research snapshot')
     if (root/snapshot).read_bytes()!=(Path('checkpoint')/snapshot).read_bytes():
         raise ServicePaused('HOLD changed original research snapshot')
+    if record['pause']['kind']=='hold':
+        from runtime812 import POLICY
+        POLICY['correction_key']=section
     print('::notice::'+json.dumps(dict(transport_origin=run,question=state['question'],
           manuscript=budget82.read()['manuscripts'][key])))
     prior=Path('checkpoint/server810')/key
