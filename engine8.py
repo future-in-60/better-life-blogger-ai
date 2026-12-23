@@ -57,8 +57,14 @@ def stock_discovery(partial, inventory, slots):
     import math
     if slots<5:  # topic814 requires one proposal and two screen/audit pairs
         return False,'protected_budget'
+    from hybrid816 import closing_trial
     costs=[]
     for c in partial:
+        if closing_trial(c) and c.get('usable',0)>=3:
+            cost=max(2,c.get('estimated_requests',2))
+            if cost<=slots:
+                costs.append(cost)
+            continue
         if not c.get('possible') or c.get('stalled') or c.get('low_yield'):
             continue
         if c.get('one_audit_possible'):
@@ -257,7 +263,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                     break
                 if stock_only and admission(c) not in ADMITTED:
                     continue
-                partial.append(c)
+                partial.append(dict(c,usable=candidate.get("usable",0)))
                 strong+=int(c['possible'] and not c['low_yield'] and not c['stalled'] and c['screen_depth']>=3 and c['practical_orgs']>=3)
             if stock_only:
                 from research893 import event

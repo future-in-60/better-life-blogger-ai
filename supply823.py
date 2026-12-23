@@ -149,7 +149,10 @@ def third(item, pages, memo, log, index, *, known=None, ready=None):
             if u not in pages and isinstance(p,str) and bridge_article(u) and institution(u) not in known and qualify(u,p):
                 yield u,p
         # Try separate owners before a second article from the same publisher.
-        ranked=sorted(leads,reverse=True)
+        # On equal relevance, give untried and least recently fetched
+        # documents a turn. Keep cooldowns, distinct owners and both caps.
+        ranked=sorted(leads,key=lambda lead: (lead[0], -records.get(lead[1],{}).get('time',0),
+                                             lead[1]),reverse=True)
         distinct_owners={}
         for _,url in ranked:
             distinct_owners.setdefault(institution(url),url)

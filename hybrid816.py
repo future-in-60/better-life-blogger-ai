@@ -50,6 +50,16 @@ def park(q, forecast):
     record(q,'EXHAUSTED')
 
 
+def closing_trial(c):
+    """Reserve only an admissible, affordable trial with fresh independent supply."""
+    missing = 3 - c.get('institutions', 0)
+    return (0 < missing <= c.get('conversion_leads', 0)
+            and c.get('verified', 0) >= 15 and c.get('verified_words', 0) >= 180
+            and c.get('fresh_orgs', 0) >= missing and c.get('fresh_direct', 0) >= missing
+            and c.get('estimated_requests', 2) <= c.get('slots', 0)
+            and admission(c) == 'trial')
+
+
 def priority(c):
     """Give a completed pool precedence over retrieval depth and photo count."""
     ready = c.get('sufficient',False)
