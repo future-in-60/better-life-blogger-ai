@@ -31,7 +31,8 @@ def screen(item,pages):
             continue
         lines=list(dict.fromkeys(x for x in units(page) if eligible(x)))
         retained=[]
-        if os.getenv('RESEARCH_STOCK')=='true' and item.get('question'):
+        lease='_refill821' in item
+        if (lease or os.getenv('RESEARCH_STOCK')=='true') and item.get('question'):
             from integrity8243 import retained_lines
             retained=retained_lines(item['question'],url,page)
         if not substantial(lines) and not retained:
@@ -51,6 +52,8 @@ def screen(item,pages):
             _,texts=lookup(item['question'],url,page,os.getenv('GEMINI_MODEL','default'))
             retained=retained or [line for line in lines if line in texts]
             matches=specific+retained
+        if lease and retained and specific is None:
+            matches.extend(retained)
         fresh={re.sub(r'\W+',' ',x.lower()) for x in matches}-seen
         # One passage may close a verified institution gap. Do not give
         # the same preflight credit to a new topic or an unverified lead.

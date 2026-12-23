@@ -88,7 +88,10 @@ def select(item,pairs,rows,skip,pages):
     from targeted884 import ROOT as targeted
     q=item['question']
     history=read(ROOT/budget.identity(q)/'screen.json')
-    known={key(t) for _,t in skip}|{key(r['excerpt']) for r in rows}
+    import pipeline8244 as flow
+    verified={key(r['excerpt']) for r in rows}
+    rejected={k for k,d in history.items() if d['decision']!='selected'}
+    known={key(t) for _,t in skip}|verified
     known.update(k for k,d in history.items() if d['decision']!='selected')
     if len(rows)>=15:
         known.update(key(line) for r in rows for line in pages.get(r['url'],'').splitlines())
@@ -120,6 +123,11 @@ def select(item,pairs,rows,skip,pages):
         elif any(t!=s.strip() and t in s and re.search(r'\b(?:not|never|unless|except|only if|avoid)\b',s,re.I)
                  for s in pages[u].splitlines()):
             reason='scope_fragment'
+        outcome=reason or 'pass'
+        if reason=='already_screened':
+            outcome=('verified_duplicate' if k in verified else 'rejected_duplicate' if k in rejected
+                     else 'seen_or_reordered_duplicate')
+        flow.observe(q,'select',[(u,t)],pages,outcome)
         if reason:
             excluded[reason]+=1
             if excluded[reason]<=3:
@@ -207,6 +215,7 @@ def link(groups,pages,pool,prior):
     from queue87 import blocked
     protected=blocked()
     result={}
+    reused=0
     for term,examples in groups.items():
         urls={pages[i][0] for i in examples}
         matched=None
@@ -235,10 +244,13 @@ def link(groups,pages,pool,prior):
                    and budget.stock_slots(budget.read(),q)>=2)
             group_notice(term,guide,reuse)
             if reuse:
+                reused+=1
                 row['linked_run']=os.getenv('GITHUB_RUN_ID','offline')
                 task['urls']=list(dict.fromkeys(task['urls']+sorted(urls-set(task['urls']))[:max(0,24-len(task['urls']))]))
             break
         summary('group',group=key(term),linked=matched,eligible_for_model=not matched)
         if not matched:
             result[term]=examples
+    from pipeline8244 import group
+    group(evaluated=len(groups),linked=len(groups)-len(result),reused=reused,eligible=len(result))
     return result

@@ -10,6 +10,9 @@ root = Path(sys.argv[1])
 def read(name, default=None):
     path = root / (name + '.json')
     return json.loads(path.read_text()) if path.is_file() else default
+if (root/'pipeline8244.json').exists():
+    from pipeline8244 import notices as pipeline_notices
+    pipeline_notices(read('pipeline8244'))
 if (root/'integrity8243.json').exists():
     from integrity8243 import notices
     notices(read('integrity8243'))

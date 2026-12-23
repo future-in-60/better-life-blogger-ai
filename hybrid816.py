@@ -24,14 +24,23 @@ def fingerprint(text):
     return hashlib.sha256(' '.join(text.casefold().split()).encode()).hexdigest()
 
 
+def supply_keys(text):
+    from intelligence8242 import key
+    return fingerprint(text),'claim:'+key(text)
+
+
+def spent_text(text,spent):
+    return any(h in spent for h in supply_keys(text))
+
+
 def fresh_supply(q, useful, verified, pending, interrupted):
     """An unmodified page or mirrored text cannot unlock a spent search."""
     path = ROOT / budget82.identity(q) / 'spent.json'
-    current = {fingerprint(row['excerpt']) for row in useful}
     if not path.exists() or pending or interrupted:
         return True
     spent = set(json.loads(path.read_text()))
-    return len(current-spent) >= max(2,15-verified)
+    fresh={supply_keys(r['excerpt'])[1] for r in useful if not spent_text(r['excerpt'],spent)}
+    return len(fresh) >= max(2,15-verified)
 
 
 def park(q, forecast):
@@ -88,7 +97,10 @@ def inventory(item, c):
 def independent_pairs(pairs, old, rows):
     """Only previously unseen providers with distinct, unscreened text."""
     from precision822 import novel
-    known = {institution(u) for u in old.get('keys', {})}
+    # keys binds fetched pages, not submitted passages. A fetched-only
+    # provider can still supply the first independent trial.
+    known = {institution(u) for u,_ in old.get('seen', [])}
+    known.update(institution(r['url']) for r in old.get('verified', []))
     known.update(institution(row['url']) for row in rows)
     seen = [{'excerpt': text} for _, text in old.get('seen', [])]
     previous = list(rows) + seen + list(old.get('verified', []))

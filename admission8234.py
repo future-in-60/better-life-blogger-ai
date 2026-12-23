@@ -54,6 +54,8 @@ def track(fn):
         if not kw.get('stock_only'):
             return fn(*args,**kw)
         import integrity8243 as audit
+        import pipeline8244
+        groups=pipeline8244.groups.set({})
         state=audit.audit.set({})
         token=_trace.set({})
         try:
@@ -64,6 +66,7 @@ def track(fn):
             try:
                 audit.finish(rows)
             finally:
+                pipeline8244.groups.reset(groups)
                 audit.audit.reset(state)
             budget.atomic(Path('output/stock-admission.json'),rows)
             # Emit last as well as an artifact: GitHub can truncate notices.

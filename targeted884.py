@@ -1,4 +1,5 @@
 """Question-scoped research. Only a second, independent audit promotes excerpts."""
+import pipeline8244 as flow
 import review822
 import inventory820
 import audit895
@@ -188,6 +189,7 @@ def ranked(q,pages,accepted,skip,*,whole=False):
                 del groups[org]
     if whole and os.getenv('RESEARCH_STOCK')=='true':
         from intelligence8242 import select
+        flow.rank(q,pages,result,accepted,skip)
         result=select(profile,result,accepted,skip,pages)
     if len(accepted)>=15 and len(counts)<3:
         if whole and os.getenv('RESEARCH_STOCK')=='true':
@@ -195,8 +197,14 @@ def ranked(q,pages,accepted,skip,*,whole=False):
             import hybrid816
             spent_path=hybrid816.ROOT/budget.identity(q)/'spent.json'
             spent=set(json.loads(spent_path.read_text())) if spent_path.exists() else set()
-            return [(u,t) for u,t in fresh(profile,result,accepted,skip)
-                    if hybrid816.fingerprint(t) not in spent]
+            leads=list(fresh(profile,result,accepted,skip))
+            remaining=[(u,t) for u,t in leads if not hybrid816.spent_text(t,spent)]
+            known_orgs={institution(x['url']) for x in accepted}
+            independent=[pair for pair in result if institution(pair[0]) not in known_orgs]
+            flow.cut(q,'institution',result,independent,pages,'existing_provider')
+            flow.cut(q,'provider',independent,leads,pages,'syndication_or_near_duplicate')
+            flow.cut(q,'novel',leads,remaining,pages,'spent_duplicate')
+            return remaining
         return [(u,t) for u,t in result if institution(u) not in counts]
     return inventory820.high_signal(q,result,accepted) if whole else result
 
@@ -326,10 +334,22 @@ def diversity_pool(pool,rows):
     return pool
 
 
+def trial_leads(q,pool,rows):
+    """Same forecast and submission criteria on already screened stock."""
+    stock=os.getenv('RESEARCH_STOCK')=='true'
+    if stock and len(rows)>=15 and len(orgs(rows))<3 and sum(len(x['excerpt'].split()) for x in rows)>=180:
+        return pool
+    direct=set(review822.direct(q,pool))
+    from relevance823 import contextual
+    return [(u,t) for u,t in pool if (u,t) in direct or (stock and contextual(dict(question=q),t))]
+
+
 def potential(q,pages):
     pages,keys,cached,rows,_,old,seen,pending=restore(q,pages)
     rows=evidence818.trusted(rows,pages)
-    pool=list(evidence818.distinct(ranked(q,pages,rows,seen|{(x['url'],x['excerpt']) for x in cached},whole=True)))
+    ranked_pairs=ranked(q,pages,rows,seen|{(x['url'],x['excerpt']) for x in cached},whole=True)
+    pool=list(evidence818.distinct(ranked_pairs))
+    flow.cut(q,'potential',ranked_pairs,pool,pages,'near_duplicate')
     slots=remaining(q,protect=os.getenv('GITHUB_ACTIONS')=='true')[1]
     waiting=[dict(url=u,excerpt=t) for u,t in pending.values()]
     untested=[dict(url=u,excerpt=t) for u,t in pool]
@@ -361,7 +381,9 @@ def potential(q,pages):
     # a second generic keyword heuristic for the forecast or trial.
     closing=(os.getenv('RESEARCH_STOCK')=='true' and len(rows)>=15 and len(orgs(rows))<3
              and sum(len(x['excerpt'].split()) for x in rows)>=180)
-    direct_supply=pool if closing else list(review822.direct(q,pool))
+    stock=os.getenv('RESEARCH_STOCK')=='true'
+    direct_supply=trial_leads(q,pool,rows)
+    flow.cut(q,'direct',pool,direct_supply,pages,'legacy_score')
     if closing:
         from admission8234 import trace_pairs
         trace_pairs(q,'potential',pool)
@@ -386,7 +408,17 @@ def potential(q,pages):
             [x for x in untested if metrics.practical(x["excerpt"])])
     # After an empty funnel, only fresh direct passages may reopen the topic.
     leads=[dict(url=u,excerpt=t) for u,t in direct_supply] if weak else supply
+    if stock and not closing:
+        # Preserve corroborated contextual instructions through the practical gate.
+        direct_set=set(direct_supply)
+        dialogue=intent(q)[1]
+        leads=[dict(url=u,excerpt=t) for u,t in pool if (u,t) in direct_set or
+               (not weak and not dialogue and metrics.practical(t))]
+        supply=leads
     fresh=hybrid.fresh_supply(q,leads,len(rows),pending,interrupted)
+    if stock:
+        flow.cut(q,'novelty_gate',direct_supply,hybrid.independent_pairs(direct_supply,old,rows),
+                 pages,'prior_provider_or_duplicate')
     if closing:
         # One unseen instruction can close the last institution gap. The
         # normal feasibility, budget, trial, and two audit gates still apply.
@@ -412,7 +444,7 @@ def potential(q,pages):
     return dict(verified_words=sum(len(x['excerpt'].split()) for x in rows),stop=stop if not feasible else None,conversion_leads=conversion_leads,fresh_direct=fresh_direct,fresh_orgs=fresh_orgs,empty_batch=empty_batch,
                 high_signal=len(direct_supply),signal_by_org=dict(Counter(institution(u) for u,_ in direct_supply)),
                 sufficient=complete,interrupted=interrupted,direct_candidates=sum(direct.values()),
-                supply_hashes=sorted({hybrid.fingerprint(x['excerpt']) for x in supply}),
+                supply_hashes=sorted({h for x in supply for h in hybrid.supply_keys(x['excerpt'])}),
                 direct_orgs=sum(n>=2 for n in direct.values()),accessible_orgs=len({institution(u) for u in pages}),live_pages=len(pages),
                 distinct_potential=len(possible),estimated_requests=estimate,
                 estimate_basis='prior_yield' if rate else 'minimum',screen_depth=sum(n>=2 for n in screen.values()),prior=prior,practical_orgs=len(orgs(useful)),
@@ -495,6 +527,7 @@ def collect(q,pages,generate,log,reserve=False,*,mode=None):
                 print(json.dumps(dict(stage=stage,items=len(group),prompt_bytes=len(prompt.encode()))),file=f)
         distribution=metrics.distribution([dict(url=u) for u,_ in group.values()])
         before=remaining(q)[0]
+        flow.observe(q,stage,group.values(),pages,'interrupted')
         try:
             result=generate(prompt,stage)
         finally:
@@ -568,11 +601,13 @@ def collect(q,pages,generate,log,reserve=False,*,mode=None):
                     pool=list(evidence818.distinct(pool))
                     if mode=='trial':
                         import hybrid816
-                        direct=pool if len(rows)>=15 and len(orgs(rows))<3 else review822.direct(q,pool)
+                        direct=trial_leads(q,pool,rows)
                         from intelligence8242 import key as claim_key
                         past={claim_key(t) for u,t in old.get('seen',[])}
+                        before_trial=pool
                         pool=[(u,t) for u,t in hybrid816.independent_pairs(direct,old,rows)
                               if claim_key(t) not in past]
+                        flow.cut(q,"trial",before_trial,pool,pages,"prior_provider_or_duplicate")
                     if (os.getenv('RESEARCH_STOCK')=='true' and 15<=len(rows)<24
                             and len(orgs(rows))<3 and sum(len(x['excerpt'].split()) for x in rows)>=180):
                         # Keep room for every restored row under balanced_limit.
@@ -597,6 +632,7 @@ def collect(q,pages,generate,log,reserve=False,*,mode=None):
                 seen.update(group.values())
                 if result['status']=='READY FOR REVIEW' and not result.get('blockers'):
                     pending = {k:v for k,v in group.items() if k in result['excerpts']}
+                flow.verdict(q,'source_check',group,pending,result,pages)
                 if os.getenv('GITHUB_ACTIONS')=='true':
                     import supply819
                     supply819.record(group,'source_check',events[-1]['attempts'],pending,
@@ -625,6 +661,8 @@ def collect(q,pages,generate,log,reserve=False,*,mode=None):
             ids=group.keys() & set(result['excerpts'])
             ids.difference_update(x.get('id') for x in result.get('rejections',[])
                                   if isinstance(x,dict) and isinstance(x.get('id'),str))
+            audited=[group[i] for i in ids]
+            flow.verdict(q,'excerpts',group,ids,result,pages)
             before=len(rows)
             prior_pairs={(x["url"],x["excerpt"]) for x in rows}
             print('::notice::'+json.dumps(dict(shortlist=len(group),accepted=len(ids & group.keys()))))
@@ -639,6 +677,7 @@ def collect(q,pages,generate,log,reserve=False,*,mode=None):
             if os.getenv('GITHUB_ACTIONS')=='true':
                 import supply819
                 fresh={(x['url'],x['excerpt']) for x in rows}-prior_pairs
+                flow.cut(q,'registered',audited,set(audited)&fresh,pages,'duplicate_or_integrity')
                 kept={k for k,pair in group.items() if pair in fresh}
                 dup={x.get('id') for x in result.get('rejections',[]) if isinstance(x,dict)
                      and x.get('reason')=='duplicate' and isinstance(x.get('id'),str)}

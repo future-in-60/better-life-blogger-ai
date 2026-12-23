@@ -27,6 +27,17 @@ def article(url):
                 not re.search(r'/(?:search|results|tags?|categories|index)(?:/|$|\.)',u.path,re.I))
 
 
+def access_state(page,record):
+    # Keep redirect information separate from the outcome of the final fetch.
+    code=record.get('http')
+    outcome=reason(page,record)
+    if not page and (code in (500,502,503,504) or re.match(r'HTTP 5\d\d ',record.get('reason',''))):
+        outcome='temporary_service'
+    elif outcome in ('javascript_hint','size limit','unsupported_type'):
+        outcome='extraction'
+    return dict(outcome=outcome,http=code,redirected=bool(record.get('redirects')))
+
+
 def reason(page,record):
     from evidence818 import transport
     if page:
@@ -59,7 +70,7 @@ def trace_pages(pages):
         if not isinstance(p,str) or not research.allowed(u):
             continue
         r=records.get(u,{})
-        outcome=reason(p,r)
+        outcome=access_state(p,r)['outcome']
         totals[outcome]+=1
         trail('fetch',url_id=identity(u),institution=institution(u),outcome=outcome,
               redirects=r.get('redirects',0),last_http=r.get('http'),downloaded=r.get('downloaded'),

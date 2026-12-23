@@ -54,6 +54,9 @@ def inspect(item,pages,memo,rows,old,cached,conflict=None):
                   for t in r.get('excerpts',[])}
     actual={(r['url'],r['excerpt']) for r in rows}
     matched={(r['url'],r['excerpt']) for r in cached}
+    from supply823 import access_state
+    import research
+    cache=research.cache_load() if expected-actual else {}
     def classify(u,t):
         if conflict:
             return conflict
@@ -73,10 +76,8 @@ def inspect(item,pages,memo,rows,old,cached,conflict=None):
         page=pages.get(u) or memo.get(u)
         if not page:
             if u in memo:
-                from supply823 import reason
-                import research
-                outcome=reason('',research.cache_load().get(u,{}))
-                if outcome in ('restricted','ConnectTimeout','ReadTimeout','ConnectionError','http_error'):
+                outcome=access_state('',cache.get(u,{}))['outcome']
+                if outcome in ('restricted','ConnectTimeout','ReadTimeout','ConnectionError','http_error','temporary_service'):
                     return 'source_unreachable'
                 if outcome!='missing':
                     return 'unknown_restore_loss'
@@ -93,7 +94,8 @@ def inspect(item,pages,memo,rows,old,cached,conflict=None):
         if u not in pages:
             return 'filter_conflict'
         return 'unknown_restore_loss'
-    losses=[dict(source=budget.identity(u),excerpt=budget.identity(t),reason=classify(u,t))
+    losses=[dict(source=budget.identity(u),excerpt=budget.identity(t),reason=classify(u,t),
+                 access=access_state(pages.get(u) or memo.get(u),cache.get(u,{})))
             for u,t in sorted(expected-actual)]
     note(q,'restore',conflict=conflict,checkpoint=path.name if path.exists() else None,
          stored=len(expected),restored=len(actual),verified_orgs=len({institution(u) for u,t in actual}),
@@ -118,6 +120,8 @@ def finish(decisions):
             ('checkpoint','valid_checkpoint'),('independent','new_independent_guidance'),
             ('institution','new_independent_guidance'),('hold','hold_policy'),
             ('spent','material_change')] if k in reason),None if row['ready'] else 'reassess_supply')
+    from pipeline8244 import save
+    save(list(current.values()))
     budget.atomic(Path('output/integrity8243.json'),list(current.values()))
 
 

@@ -700,6 +700,8 @@ def proposals(generate,memo,pool,prior,fresh_pages):
                        'insufficient_density' if term in actionable else 'insufficient_actions'))
         from intelligence8242 import link
         groups=link(mined or dense,pages,pool,prior)
+    import pipeline8244 as flow
+    flow.group(shared=len(common),actionable=len(actionable),eligible=len(groups))
     if not groups:
         event(dict(stage='source_group',reason='no_eligible_group',shared=len(common)))
         return []
@@ -709,7 +711,14 @@ def proposals(generate,memo,pool,prior,fresh_pages):
     # Keep the evidence pool stable across document renumbering and rotation.
     supply_key=identity(json.dumps(sorted((term,pages[i][0],text)
                         for term,examples in groups.items() for i,text in examples.items())))
-    if supply_key in empty:
+    # A no-idea reply applies only to the same task, institutions and
+    # canonical instructions. Page renumbering and mirror URLs are immaterial.
+    from intelligence8242 import key as claim_key
+    semantic_key='empty:'+identity(json.dumps(sorted(
+        (term,institution(pages[i][0]),claim_key(t))
+        for term,examples in groups.items() for i,t in examples.items())))
+    if supply_key in empty or semantic_key in empty:
+        flow.group(unchanged=1)
         event(dict(stage='proposal_batch',group=supply_key[:16],reason='unchanged_supply'))
         return []
     batch='discovery814 '+identity(json.dumps(payload))
@@ -744,6 +753,7 @@ IDs (three suffice when each represents a different institution), 4-9 focused re
     try:
         from intelligence8242 import summary
         summary('proposal_request',group=supply_key,model_call=True)
+        flow.group(requests=1,documents=len(included),submitted=len(groups))
         reply=generate(prompt,'topic814')
         ideas=reply['ideas']
     except InvalidResponse:
@@ -752,6 +762,8 @@ IDs (three suffice when each represents a different institution), 4-9 focused re
     excluded=exclude_overlaps(reply.get('overlaps',[]),candidates,pool)
     decisions=[]
     added=accept(ideas,pages,pool,previous,thin,decisions,included)
+    flow.group(proposed=len(ideas),registered=len(added),empty=not ideas,
+               rejected=dict(Counter(d['reason'] for d in decisions if d['reason']!='discovered')))
     if not decisions:
         event(dict(stage='proposal_batch',group=supply_key[:16],reason='no_ideas'))
     for decision,idea in zip(decisions,ideas):
@@ -780,6 +792,8 @@ IDs (three suffice when each represents a different institution), 4-9 focused re
                         and len({pages[i][1][0] for i in ids if i in examples})>=3):
                     empty[group_keys[term]]=run
                     break
+        if not ideas:
+            empty[semantic_key]=run
         empty[supply_key]=run
         atomic(misses,dict(list(empty.items())[-256:]))
     atomic(ROOT/'supply.json',dict(run=run,pages=len(pages),shared=len(common),proposed=len(ideas),admitted=len(added),excluded=excluded,decisions=decisions))

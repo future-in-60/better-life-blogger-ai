@@ -297,6 +297,8 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 parked=exhausted(q)
                 if stock_only:
                     from ready815 import photo_blocked
+                    from pipeline8244 import photo
+                    photo(a)
                     blocked_now=photo_blocked(a)
                     if parked or blocked_now:
                         trace.mark(q,'ready815.exhausted:photo_history' if parked else 'photo_gap:hold',
