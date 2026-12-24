@@ -104,6 +104,19 @@ if len(compact())>3900:
     summary.pop('recovery_input',None)
 print('::notice::'+compact())
 
+# Emit only fixed error codes and numeric slot IDs, never wire data or excerpts.
+for journal in sorted(root.glob('patch824-*.json')):
+    row=read(journal.stem,{}).get('data',{})
+    if row.get('schema')=='p-only-8247':
+        import re
+        codes={k:v for k,v in row.get('errors',{}).items()
+               if re.fullmatch(r'p[0-9]+',k) and v in {
+                   'malformed_json','invalid_root_type','duplicate_patch_key','missing_patch_key',
+                   'unexpected_patch_key','invalid_patch_type','empty_patch','forbidden_markup',
+                   'assembly_failed','truncated_response','scope_mismatch','unsupported_quantity',
+                   'unsupported_duration','unsupported_unit','unsupported_population','unsupported_range'}}
+        print('::notice::'+json.dumps(dict(patch8247=codes,round=row['round'],remaining=row['remaining'])))
+
 # Keep recovery and accounting visible even if GitHub truncates the full summary.
 if (root/'recovery-input.json').exists():
     budget=summary['budget']

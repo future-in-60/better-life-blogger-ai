@@ -61,6 +61,10 @@ def generate(prompt, stage):
     rt.SWITCHED.set(False)
     value = cached(stage,prompt,os.getenv("GEMINI_MODEL","gemini-3.5-flash-lite"),lambda: generate_uncached(prompt,stage))
 
+    if stage=='prose89':
+        from repair824 import PATCH_PREFIX,validate_patch
+        if prompt.startswith(PATCH_PREFIX):
+            validate_patch(prompt,value)
     if stage in ('excerpts','source_check') and prompt.startswith(audit895.VERDICT_PREFIX):
         audit895.validate(prompt,value)
     elif stage=='excerpts' and prompt.startswith('Research 893.'):
@@ -128,7 +132,8 @@ def generate_uncached(prompt, stage):
                     schema=outline_schema(prompt)
                 if stage=='prose89':
                     from writing811 import prose_schema
-                    schema=prose_schema(prompt)
+                    from repair824 import PATCH_PREFIX,patch_schema
+                    schema=patch_schema(prompt) if prompt.startswith(PATCH_PREFIX) else prose_schema(prompt)
                 if stage=='repair_prose':
                     from repair886 import prose_schema
                     schema=prose_schema(prompt)
@@ -168,12 +173,16 @@ def generate_uncached(prompt, stage):
             try:
                 if stage=='prose89':
                     from writing811 import assemble
-                    from repair824 import MARK,decode
+                    from repair824 import MARK,decode,PATCH_PREFIX,decode_patch
+                    if prompt.startswith(PATCH_PREFIX):
+                        return decode_patch(prompt,raw,getattr(result,'candidates',None))
                     if prompt.startswith('Section draft 8111. '+MARK):
                         return decode(prompt,rt.unframe(raw))
                     raw=assemble(prompt,rt.unframe(raw))
                 return normalize(raw, 'section811' if stage=='prose89' and prompt.startswith('Section draft 8111.') else ('excerpts' if stage=='repair_support' else stage))
             except InvalidResponse as validation_error:
+                if hasattr(validation_error,'code824'):
+                    raise  # The bounded correction journal handles this response.
                 if stage.startswith('repair_'):
                     raise ServicePaused('Invalid structured repair response') from None
                 # Record structure, not raw potentially sensitive model output.
