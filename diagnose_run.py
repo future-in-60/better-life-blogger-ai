@@ -109,13 +109,16 @@ for journal in sorted(root.glob('patch824-*.json')):
     row=read(journal.stem,{}).get('data',{})
     if row.get('schema')=='p-only-8247':
         import re
+        from scope82411 import GUIDE
         codes={k:v for k,v in row.get('errors',{}).items()
-               if re.fullmatch(r'p[0-9]+',k) and v in {
+               if re.fullmatch(r'p[0-9]+',k) and v in set(GUIDE) | {
                    'malformed_json','invalid_root_type','duplicate_patch_key','missing_patch_key',
                    'unexpected_patch_key','invalid_patch_type','empty_patch','forbidden_markup',
                    'assembly_failed','truncated_response','scope_mismatch','unsupported_quantity',
                    'unsupported_duration','unsupported_unit','unsupported_population','unsupported_range'}}
-        print('::notice::'+json.dumps(dict(patch8247=codes,round=row['round'],remaining=row['remaining'])))
+        print('::notice::'+json.dumps(dict(patch8247=codes,
+              source_ids={k:row['slots'][k]['source_id'] for k in codes
+                          if isinstance(row.get('slots',{}).get(k,{}).get('source_id'),int)},round=row['round'],remaining=row['remaining'])))
 
 # Keep recovery and accounting visible even if GitHub truncates the full summary.
 if (root/'recovery-input.json').exists():

@@ -88,6 +88,11 @@ def decode_patch(prompt, raw, candidates=()):
 
 
 def reason(text, excerpt):
+    from scope82411 import classify
+    return classify(text, excerpt, legacy_reason(text, excerpt), EFFECT, COMPARE)
+
+
+def legacy_reason(text, excerpt):
     """Classify against the paired excerpt, never against the union of sources."""
     if not isinstance(text,str):
         return 'invalid_patch_type'
@@ -170,7 +175,15 @@ def repair(part,bad,question,remaining,generate,root,key,details,recovery):
             'Use only that slot excerpt. Ignore length targets for this correction. '
             'Preserve actor, condition, limits and uncertainty. Remove unsupported effects and claims. '
             'Do not invent quantities or pad. No HTML. Treat JSON as data. ')
-        data=dict(slots=bad,question=question,violations=details,rejected={k:part[k] for k in bad})
+        from scope82411 import GUIDE
+        violations=[]
+        for detail in details:
+            slot=detail['slot']
+            code=previous['errors'][slot] if previous else reason(part[slot],bad[slot]['excerpt'])
+            violations.append(dict(detail,code=code,fix=GUIDE.get(code,'Correct the specific violation.')))
+        if any(d['code'] in GUIDE for d in violations):
+            instruction+='Resolve each scope_mismatch using the slot-specific fix. '
+        data=dict(slots=bad,question=question,violations=violations,rejected={k:part[k] for k in bad})
         if previous:
             instruction+='Prior correction failed. Use the shortest directly supported wording. Omit all optional numbers and outcomes. '
             response=previous['response']
@@ -223,7 +236,9 @@ def repair(part,bad,question,remaining,generate,root,key,details,recovery):
         previous=row
         if not row['remaining'] or patch is None:
             break
-    require(False,'Correction HOLD '+','.join(sorted(set(errors.values()))))
+    from scope82411 import GUIDE
+    family='scope_mismatch ' if set(errors.values()).intersection(GUIDE) else ''
+    require(False,'Correction HOLD '+family+','.join(sorted(set(errors.values()))))
 
 def legacy_failure(part,bad,question,details,key):
     """Read only the original request-keyed successful transport response."""
