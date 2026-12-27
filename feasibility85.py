@@ -68,21 +68,45 @@ def screen(item,pages):
     return accepted,dict(hosts=len(strength),potential=score,coverage=dict(strength))
 
 
-def pictures(queries):
+def pictures(queries, *, actions=(), group=None):
     found={}
     alternatives=[w for q in queries for w in q.split() if len(w)>=5 and w.lower() not in
                   ('people','person','family','small','young','hands','using','activity','practice','equipment')]
-    for q in list(dict.fromkeys(list(queries)+alternatives))[:10]:
+    base=list(dict.fromkeys(list(queries)+alternatives))
+    for q in list(dict.fromkeys(base+list(actions)))[:10]:
+        fallback=q not in base
+        if fallback and len(found)>=3:
+            break
         before=len(found)
+        excluded=Counter()
+        results=0
         try:
             for p in photos.candidates(q):
-                m=photos.metadata(p)
-                if m and photos.relevant(q,m) and m["title"]:
-                    found.setdefault(m['source'],(q,p))
+                results+=1
+                if group:
+                    m,reason=photos.inspect_metadata(p)
+                else:
+                    m,reason=photos.metadata(p),None
+                if not m:
+                    excluded[reason or 'metadata']+=1
+                elif not m['title'] or not photos.relevant(q,m):
+                    excluded['relevance']+=1
+                elif fallback and not photos.relevant(queries[0],m):
+                    excluded['subject']+=1
+                elif m['source'] in found:
+                    excluded['duplicate']+=1
+                else:
+                    found[m['source']]=(q,p)
                 if len(found)-before>=5:
                     break
         except (ValueError,TypeError,KeyError):
-            continue
+            excluded['invalid_result']+=1
+        if group:
+            from supply823 import trail
+            from budget82 import identity
+            trail('photo_probe',group=group,query_id=identity(q)[:16],
+                  reason='action' if fallback else 'subject',results=results,
+                  accepted=len(found)-before,excluded=dict(excluded))
         if len(found)>=15:
             break
     # Interleave subjects so one broad query cannot occupy all verified slots.

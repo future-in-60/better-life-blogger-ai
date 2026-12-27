@@ -155,7 +155,9 @@ def portfolio(candidates):
         mark(item['question'],'choose:selection_limit' if counts['possible'] else 'potential:'+counts.get('stop','insufficient_supply'),
              possible=counts['possible'],restored=counts['verified'],verified_orgs=counts['institutions'],
              pool=counts.get('remaining'),pending=counts['pending'],estimated=counts.get('estimated_requests'),
-             stalled=counts.get('stalled'),low_yield=counts.get('low_yield'),fresh=counts.get('fresh_direct'))
+             stalled=counts.get('stalled'),low_yield=counts.get('low_yield'),fresh=counts.get('fresh_direct'),
+             fresh_orgs=counts.get('fresh_orgs'),trial_complete=counts.get('trial_complete'),
+             slots=counts.get('slots'),signal_count=counts.get('high_signal'))
         from intelligence8242 import tier
         stock=os.getenv('RESEARCH_STOCK')=='true'
         level=tier(counts) if stock else 'B'

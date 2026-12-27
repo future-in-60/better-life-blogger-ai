@@ -40,7 +40,10 @@ def fresh_supply(q, useful, verified, pending, interrupted):
         return True
     spent = set(json.loads(path.read_text()))
     fresh={supply_keys(r['excerpt'])[1] for r in useful if not spent_text(r['excerpt'],spent)}
-    return len(fresh) >= max(2,15-verified)
+    minimum=max(2,15-verified)
+    from integrity8243 import note
+    note(q,'fresh_supply',unspent=len(fresh),required_fresh=minimum)
+    return len(fresh) >= minimum
 
 
 def park(q, forecast):

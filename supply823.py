@@ -187,6 +187,35 @@ def empty_group(profile):
     return 'no_idea:'+identity(json.dumps([task,sorted(signals)]))
 
 
+def action_queries(label,rows):
+    """Short verb/object phrases from the same instruction as the subject."""
+    from research893 import ACTION
+    from relevance823 import VERB
+    from precision822 import DO
+    focus=set(label.lower().split())
+    phrases=Counter()
+    for _,text in rows:
+        for sentence in re.split(r'[.!?;]',text.lower()):
+            if not focus.intersection(re.findall('[a-z]+',sentence)):
+                continue
+            for clause in sentence.split(','):
+                words=re.findall('[a-z]+',clause)
+                for i,verb in enumerate(words):
+                    if not any(pattern.fullmatch(verb) for pattern in (ACTION,VERB,DO)):
+                        continue
+                    objects=[]
+                    for w in words[i+1:i+6]:
+                        if w in ('if','unless','when','before','after','while','without','except','not'):
+                            break
+                        if len(w)>=4 and w not in ('your','their','that','with','from','this','they'):
+                            objects.append(w)
+                    if objects:
+                        phrase=' '.join([verb]+objects[:2])
+                        if len(phrase)<=48 and phrase!=label:
+                            phrases[phrase]+=1
+    return [q for q,_ in phrases.most_common(3)]
+
+
 def bundles(pages,memo,pool,prior,misses,*,history=None,fingerprints=None):
     """Mine pairs of terms co-occurring INSIDE instructions, before choosing a question."""
     from evidence818 import passages,distinct
@@ -297,7 +326,7 @@ def bundles(pages,memo,pool,prior,misses,*,history=None,fingerprints=None):
             reject['context']+=1
             continue
         probes+=1
-        photos=pictures([label])
+        photos=pictures([label],actions=action_queries(label,rows),group=identity(label)[:16])
         if len(photos)<3:
             reject['photo_metadata']+=1
             continue
@@ -324,5 +353,8 @@ def summary():
     for line in path.read_text().splitlines():
         row=json.loads(line)
         reason=row.get('reason') or row.get('result') or row.get('outcome') or 'observed'
+        if row['stage']=='photo_probe':
+            counts['photo_'+reason].update(results=row['results'],accepted=row['accepted'])
+            counts['photo_'+reason].update(row['excluded'])
         counts[row['stage']][reason]+=row['count'] if row['stage']=='groups' else 1
     print('::notice::'+json.dumps(dict(supply823=counts)))

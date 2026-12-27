@@ -188,7 +188,11 @@ def save(rows):
             outcomes[why]+=1
         detail[row.get('question_id',row.get('guide'))]=flow
         summary={k:row.get(k) for k in ('guide','question_id','category','stored','restored','causes',
-            'decision','mode','ready','photo','slots','providers_live','providers_verified','estimated')}
+            'decision','mode','ready','photo','slots','providers_live','providers_verified','estimated',
+            'verified_orgs','fresh','fresh_orgs','signal_count','selected','files','pictures','prior',
+            'trial_complete','pending','pool','charged','manuscript_left','stalled','low_yield',
+            'unspent','required_fresh','possible','planned','preflight_hosts','potential')}
+        summary['eligible']=row.get('preflight_hosts') is not None
         summary['documents']=docs
         summary['unique_direct']=len({r['claim'] for r in flow.values() if r['stages'].get('select')=='pass'})
         summary['independent_orgs']=len({r['org'] for r in flow.values()
@@ -205,24 +209,62 @@ def save(rows):
                     dict(total=len(rows),groups=counts,candidates=candidates,passages=detail))
 
 
+def priority(row):
+    return (bool(row.get('eligible')), bool(row.get('selected')), bool(row.get('ready')),
+            row.get('restored') or 0, row.get('unique_direct') or 0)
+
+
+def public_decision(row):
+    # Never include the question, raw URLs, provider responses or free-form messages.
+    def code(value):
+        return value if isinstance(value,str) and re.fullmatch('[a-zA-Z0-9_.:-]{1,80}',value) else 'unknown'
+    prior=row.get('prior') or {}
+    result={k:row.get(k) for k in ('eligible','restored','verified_orgs','unique_direct',
+        'signal_count','pool','fresh','fresh_orgs','trial_complete','pending','estimated','slots',
+        'unspent','required_fresh','possible','planned','preflight_hosts','potential',
+        'manuscript_left','stalled','low_yield','pictures','files','selected','delivered','charged','registered','ready')}
+    result.update(id=code(row.get('guide')),decision=code(row.get('decision')),
+                  prior={k:prior.get(k) for k in ('completed','audited','verified')})
+    return result
+
+
 def notices(data):
-    rows=data['candidates']
-    print('::notice::'+json.dumps(dict(group8243=data['groups'],candidates=data['total'],
-        assessed=len(rows),ready=sum(bool(r['ready']) for r in rows))))
-    # Pack multiple candidates per annotation. Only fixed codes and counters.
+    from intelligence8242 import summary
+    rows=sorted(data['candidates'],key=priority,reverse=True)
+    shown=rows[:24]
+    def documents(row):
+        docs=[(h[:16],doc) for h,doc in row.get('documents',{}).items()
+              if re.fullmatch(r'[a-z0-9-]+\.edu',doc['org'])]
+        return sorted(docs,key=lambda pair:tuple(pair[1].get(k) or 0 for k in
+                      ('submitted','direct','selected','retained','extracted','attempted')),reverse=True)
+    def emit(payload):
+        print('::notice::'+json.dumps(payload,separators=(',',':')))
+    eligible=[public_decision(r) for r in rows if r.get('eligible')]
+    visible=sum(min(6,len(documents(r))) for r in shown)
+    stats=dict(group8243=data['groups'],candidates=data['total'],assessed=len(rows),
+               ready=sum(bool(r['ready']) for r in rows),eligible_candidates=len(eligible),
+               omitted_candidates=data['total']-len(shown),
+               omitted_documents=sum(len(documents(r)) for r in rows)-visible)
+    emit(stats)
+    summary('coverage82410',**stats)
+    for decision in eligible:
+        summary('eligible82410',**decision)
+    for i in range(0,len(eligible),3):
+        emit(dict(eligible82410=eligible[i:i+3]))
     compact=[]
-    for r in rows:
+    for r in shown:
         stages=r['stages']
-        universities={h[:16]:doc for h,doc in r.get('documents',{}).items()
-                      if re.fullmatch(r'[a-z0-9-]+\.edu',doc['org'])}
-        if universities:
-            print('::notice::'+json.dumps(dict(university8249=list(universities.items())[:6]),
-                                           separators=(',',':')))
-        compact.append(dict(id=re.sub('[^a-zA-Z0-9_-]','_',str(r['guide']))[:40],
+        decision=public_decision(r)
+        compact.append(dict(id=decision['id'],decision=decision['decision'],
             saved=r['stored'],restored=r['restored'],loss=r['causes'],unique=r['unique'],
             direct=r['unique_direct'],orgs=r['independent_orgs'],
             independent=stages.get('provider',{}).get('pass'),
             sent=r['delivered'],added=r['registered'],unknown=r['unknown'],
             outcomes=r['outcomes'],photo=r['photo'],ready=r['ready']))
-    for i in range(0,min(24,len(compact)),4):
-        print('::notice::'+json.dumps(dict(flow8244=compact[i:i+4]),separators=(',',':')))
+    for i in range(0,len(compact),4):
+        emit(dict(flow8244=compact[i:i+4]))
+    for r in shown:
+        docs=documents(r)
+        if docs:
+            emit(dict(id=public_decision(r)['id'],university8249=docs[:6],
+                      omitted_documents=max(0,len(docs)-6)))
