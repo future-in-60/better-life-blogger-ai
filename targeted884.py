@@ -334,6 +334,30 @@ def diversity_pool(pool,rows):
     return pool
 
 
+def local_instruction(q,text):
+    """Only corroborate imperative guidance in one screened sentence."""
+    from intelligence8242 import answer
+    from precision822 import different_audience, intent, NAV
+    from relevance823 import VERB, concepts
+    if NAV.search(text) or intent(q)[1]:
+        return False
+    focus=intent(q)[0] & concepts(q)
+    for line in re.split(r'(?<=[.!?])\s+',text):
+        if not VERB.match(line) or len(focus & concepts(line))<2 or different_audience(q,line):
+            continue
+        signal=answer(dict(question=q),line)
+        if signal and signal['action']==VERB.match(line).group().lower():
+            return True
+    return False
+
+
+def trial_pairs(direct,old,rows):
+    import hybrid816
+    from intelligence8242 import key
+    past={key(t) for _,t in old.get('seen',[])}
+    return [(u,t) for u,t in hybrid816.independent_pairs(direct,old,rows) if key(t) not in past]
+
+
 def trial_leads(q,pool,rows):
     """Same forecast and submission criteria on already screened stock."""
     stock=os.getenv('RESEARCH_STOCK')=='true'
@@ -341,16 +365,40 @@ def trial_leads(q,pool,rows):
         return pool
     direct=set(review822.direct(q,pool))
     from relevance823 import contextual
-    return [(u,t) for u,t in pool if (u,t) in direct or (stock and contextual(dict(question=q),t))]
+    return [(u,t) for u,t in pool if (u,t) in direct or (stock and (contextual(dict(question=q),t) or local_instruction(q,t)))]
+
+
+def first_screen(q,pages,pool,rows,reserve):
+    need = max(0,15-len(rows))
+    instruction = audit895.VERDICT_PREFIX+review822.POLICY+'Shortlist for independent audit. '
+    entries = {str(i):pair for i,pair in enumerate(pool[:min(48,max(32,need*4))],1)}
+    return next(batches(q,entries,instruction,
+        prior=review822.comparison_set(entries,rows) if reserve else (),contexts=original_paragraphs(pages,entries),
+        nearby=review822.surroundings(pages,entries) if reserve else None))
+
+
+def capacity(pool,rows):
+    # Reserve space for restored rows under balanced_limit.
+    if (os.getenv('RESEARCH_STOCK')=='true' and 15<=len(rows)<24
+            and len(orgs(rows))<3 and sum(len(x['excerpt'].split()) for x in rows)>=180):
+        return pool[:24-len(rows)]
+    return pool
 
 
 def potential(q,pages):
     pages,keys,cached,rows,_,old,seen,pending=restore(q,pages)
     rows=evidence818.trusted(rows,pages)
-    ranked_pairs=ranked(q,pages,rows,seen|{(x['url'],x['excerpt']) for x in cached},whole=True)
+    ranked_pairs=ranked(q,pages,rows,seen|{(x['url'],x['excerpt']) for x in cached+rows},whole=True)
+    if os.getenv('RESEARCH_STOCK')=='true':
+        ranked_pairs=diversity_pool(ranked_pairs,rows)
     pool=list(evidence818.distinct(ranked_pairs))
     flow.cut(q,'potential',ranked_pairs,pool,pages,'near_duplicate')
     slots=remaining(q,protect=os.getenv('GITHUB_ACTIONS')=='true')[1]
+    unbounded=pool
+    limited=capacity(pool,rows)
+    if len(limited)!=len(pool):
+        flow.cut(q,'capacity',pool,limited,pages,'restored_row_limit')
+        pool=limited
     waiting=[dict(url=u,excerpt=t) for u,t in pending.values()]
     untested=[dict(url=u,excerpt=t) for u,t in pool]
     audits=(len(waiting)+AUDIT_LIMIT-1)//AUDIT_LIMIT
@@ -416,22 +464,30 @@ def potential(q,pages):
                (not weak and not dialogue and metrics.practical(t))]
         supply=leads
     fresh=hybrid.fresh_supply(q,leads,len(rows),pending,interrupted)
+    trial_input=direct_supply if unbounded is pool else trial_leads(q,unbounded,rows)
+    trials=trial_pairs(trial_input,old,rows)
     if stock:
-        flow.cut(q,'novelty_gate',direct_supply,hybrid.independent_pairs(direct_supply,old,rows),
-                 pages,'prior_provider_or_duplicate')
+        flow.cut(q,'novelty_gate',trial_input,trials,pages,'prior_provider_or_duplicate')
+        if trials:
+            # A trial buys exactly one first-pass batch. Include the same
+            # byte, context and document boundaries as collect().
+            from resilience import ServicePaused
+            try:
+                batch,_=first_screen(q,pages,capacity(trials,rows),rows,True)
+            except ServicePaused:
+                batch={}
+            flow.cut(q,'trial_window',trials,batch.values(),pages,'row_or_screen_limit')
+            trials=list(batch.values())
     if closing:
         # One unseen instruction can close the last institution gap. The
         # normal feasibility, budget, trial, and two audit gates still apply.
         fresh=bool(pool or pending)
         supply=untested
     feasible=feasible and (complete or fresh)
-    fresh_direct,fresh_orgs=hybrid.new_supply(direct_supply,old,rows)
-    # Import old screened material even when a page revision invalidated seen IDs.
-    if os.getenv('RESEARCH_STOCK')=='true' and prior['completed']>=2 and prior['per_response']==0:
-        from intelligence8242 import key as claim_key
-        old_claims={claim_key(t) for u,t in old.get('seen',[])}
-        direct_supply=[(u,t) for u,t in direct_supply if claim_key(t) not in old_claims]
-        fresh_direct,fresh_orgs=hybrid.new_supply(direct_supply,old,rows)
+    fresh_direct,fresh_orgs=len(trials),len({institution(u) for u,_ in trials})
+    trial_rows=r.dedupe(rows+[dict(url=u,excerpt=t) for u,t in trials])
+    trial_complete=(len(trial_rows)>=15 and len(orgs(trial_rows))>=3
+                    and sum(len(x['excerpt'].split()) for x in trial_rows)>=180)
     last=next((e for e in reversed(previous) if e.get('status')=='response'),{})
     empty_batch=(last.get('stage')=='source_check' and last.get('selected')==0
                  and last.get('items',0)>=24)
@@ -441,7 +497,7 @@ def potential(q,pages):
     stop=('budget' if slots<(1 if pending else 2) else 'spent_or_no_new_supply' if not fresh else
           'institution_gap' if len(orgs(possible))<3 else 'evidence_gap' if len(possible)<15 else
           'word_gap' if sum(len(r['excerpt'].split()) for r in possible)<180 else 'low_yield_or_capacity')
-    return dict(verified_words=sum(len(x['excerpt'].split()) for x in rows),stop=stop if not feasible else None,conversion_leads=conversion_leads,fresh_direct=fresh_direct,fresh_orgs=fresh_orgs,empty_batch=empty_batch,
+    return dict(trial_complete=trial_complete if stock else True,verified_words=sum(len(x['excerpt'].split()) for x in rows),stop=stop if not feasible else None,conversion_leads=conversion_leads,fresh_direct=fresh_direct,fresh_orgs=fresh_orgs,empty_batch=empty_batch,
                 high_signal=len(direct_supply),signal_by_org=dict(Counter(institution(u) for u,_ in direct_supply)),
                 sufficient=complete,interrupted=interrupted,direct_candidates=sum(direct.values()),
                 supply_hashes=sorted({h for x in supply for h in hybrid.supply_keys(x['excerpt'])}),
@@ -502,6 +558,7 @@ def collect(q,pages,generate,log,reserve=False,*,mode=None):
         u=x['url']
         if (u,x['excerpt']) not in initial_pairs:
             loss['page_missing' if u not in pages else 'page_changed' if keys[u]!=old['keys'].get(u) else 'filtered']+=1
+    screened_text=set()
     potential_count=0
     restored=len(pending)
     start,left = remaining(q,protect=reserve)
@@ -600,18 +657,10 @@ def collect(q,pages,generate,log,reserve=False,*,mode=None):
                 if reserve:
                     pool=list(evidence818.distinct(pool))
                     if mode=='trial':
-                        import hybrid816
-                        direct=trial_leads(q,pool,rows)
-                        from intelligence8242 import key as claim_key
-                        past={claim_key(t) for u,t in old.get('seen',[])}
                         before_trial=pool
-                        pool=[(u,t) for u,t in hybrid816.independent_pairs(direct,old,rows)
-                              if claim_key(t) not in past]
+                        pool=trial_pairs(trial_leads(q,pool,rows),old,rows)
                         flow.cut(q,"trial",before_trial,pool,pages,"prior_provider_or_duplicate")
-                    if (os.getenv('RESEARCH_STOCK')=='true' and 15<=len(rows)<24
-                            and len(orgs(rows))<3 and sum(len(x['excerpt'].split()) for x in rows)>=180):
-                        # Keep room for every restored row under balanced_limit.
-                        pool=pool[:24-len(rows)]
+                    pool=capacity(pool,rows)
                     potential_count=max(potential_count,len(pool))
                     slots=evidence818.opportunities(rows,reused,pending,events,slots,pool)
                     if slots<2:
@@ -622,14 +671,10 @@ def collect(q,pages,generate,log,reserve=False,*,mode=None):
                 if (not pool or len(possible)<15 or len(orgs(possible))<3
                         or sum(len(x['excerpt'].split()) for x in possible)<180):
                     break
-                need = max(0,15-len(rows))
-                instruction = audit895.VERDICT_PREFIX+review822.POLICY+'Shortlist for independent audit. '
-                entries = {str(i):pair for i,pair in enumerate(pool[:min(48,max(32,need*4))],1)}
-                group,prompt = next(batches(q,entries,instruction,
-                    prior=review822.comparison_set(entries,rows) if reserve else (),contexts=original_paragraphs(pages,entries),
-                    nearby=review822.surroundings(pages,entries) if reserve else None))
+                group,prompt = first_screen(q,pages,pool,rows,reserve)
                 result = ask(group,prompt,'source_check')
                 seen.update(group.values())
+                screened_text.update(t for _,t in group.values())
                 if result['status']=='READY FOR REVIEW' and not result.get('blockers'):
                     pending = {k:v for k,v in group.items() if k in result['excerpts']}
                 flow.verdict(q,'source_check',group,pending,result,pages)
@@ -703,6 +748,9 @@ def collect(q,pages,generate,log,reserve=False,*,mode=None):
             metrics.event(dict(targeted=stats['targeted'],**{k:v for k,v in record.items() if k not in ('decisions','review_ids')}))
         if os.getenv('GITHUB_ACTIONS')=='true':
             inventory820.log(q,events,rows,initial_pairs,potential_count,loss)
-        log.append(stats)
         print('::notice::'+json.dumps(stats))
+        if reserve:
+            from hybrid816 import supply_keys
+            stats['_screened']=sorted({h for t in screened_text for h in supply_keys(t)})
+        log.append(stats)
     return rows

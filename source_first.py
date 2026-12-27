@@ -60,8 +60,10 @@ def collect(item, old, log):
         if len(retained)>16:
             memo.setdefault('_provider_limit',{})[item['question']]=set(retained[16:])
     missing = [u for u in candidates if u not in memo]
+    traces={}
     with ThreadPoolExecutor(max_workers=4) as pool:
         for u,page,local in pool.map(get,missing):
+            traces[u]=local
             log.extend(local)
             memo[u] = page
             if '_downloaded' in item and (page or any(x.get('downloaded') for x in local)):
@@ -70,6 +72,9 @@ def collect(item, old, log):
         if len(r.units(memo[u]))>=3 or (
                 u in retained and memo[u] and ('_refill821' in item or os.getenv('RESEARCH_STOCK')=='true')):
             pages[u]=memo[u]
+    if os.getenv('RESEARCH_STOCK')=='true':
+        from pipeline8244 import documents
+        documents(item,candidates,memo,traces,pages)
     if '_counts' in item:
         item['_counts'].update(requested=len(candidates),
             downloaded=sum(u in item['_downloaded'] for u in candidates),

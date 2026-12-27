@@ -46,7 +46,10 @@ def fresh_supply(q, useful, verified, pending, interrupted):
 def park(q, forecast):
     path = ROOT / budget82.identity(q) / 'spent.json'
     old = set(json.loads(path.read_text())) if path.exists() else set()
-    budget82.atomic(path, sorted(old | set(forecast.get('supply_hashes',[]))))
+    # Legacy callers supply only the historical hash list. An explicit
+    # empty screen (e.g. audit-only) must never fall back to a forecast.
+    screened=forecast.get('submitted_hashes',forecast.get('supply_hashes',[]))
+    budget82.atomic(path, sorted(old | set(screened)))
     record(q,'EXHAUSTED')
 
 
@@ -142,7 +145,7 @@ def admission(c, remaining=None):
     if spent or c.get('estimated_requests', 2) > slots:
         if (c.get('fresh_direct', 0) >= max(1, 15-c['verified'])
                 and c.get('fresh_orgs', 0) >= max(1, 3-c['institutions'])):
-            return 'trial'
+            return 'trial' if c.get('trial_complete',True) else 'trial_window_insufficient'
         return 'spent' if spent else 'over_budget'
     return 'research'
 

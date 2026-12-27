@@ -493,7 +493,8 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             if deferred and not verified:
                 hybrid816.record(q,'AUDIT_PENDING')
             elif not verified and any(d.get('calls',0)>0 for d in log if isinstance(d,dict)):
-                hybrid816.park(q,forecast)
+                screened=[h for entry in log if isinstance(entry,dict) for h in entry.get('_screened',[])]
+                hybrid816.park(q,dict(forecast,submitted_hashes=screened))
             state='TEMPORARY' if verified or deferred else 'EXHAUSTED'
             if ready:
                 state='RESEARCH_READY' if stock_only else 'WRITABLE'

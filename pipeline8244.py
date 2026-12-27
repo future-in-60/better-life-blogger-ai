@@ -118,13 +118,53 @@ def verdict(q,stage,group,accepted,result,pages):
         observe(q,stage,[pair],pages,outcome)
 
 
+def documents(item,candidates,memo,traces,pages):
+    """Record only this collection's observations, never infer a live fetch from a cache."""
+    from integrity8243 import audit
+    from supply823 import access_state
+    current=audit.get()
+    q=item.get('question')
+    if not current or q not in current:
+        return
+    docs=current[q].setdefault('_access',{})
+    for u in dict.fromkeys(item['urls']+candidates):
+        trace=traces.get(u,[])
+        record={k:v for entry in trace for k,v in entry.items()}
+        body=memo.get(u,'') if u in candidates else ''
+        cache=('limit' if u not in candidates else 'memo' if u not in traces else
+               'negative' if record.get('cached') else 'miss')
+        state=access_state(body,record)
+        outcome=state['outcome']
+        if not re.fullmatch('[A-Za-z_]{1,36}',outcome):
+            outcome='other'
+        docs[budget82.identity(u)]=dict(org=institution(u),cache=cache,
+            attempted=cache=='miss' and bool(trace or body),http=state['http'],
+            outcome=outcome,extracted=bool(body),retained=u in pages)
+
+
+def document_counts(docs,flow):
+    counts={h:Counter(selected=0,direct=0,legacy=0,duplicates=0,submitted=0) for h in docs}
+    for passage in flow.values():
+        if passage['source'] not in counts:
+            continue
+        c=counts[passage['source']]
+        stages=passage['stages']
+        c['selected']+=stages.get('select')=='pass'
+        c['direct']+=stages.get('direct')=='pass'
+        c['legacy']+=stages.get('direct')=='legacy_score'
+        c['duplicates']+=any('duplicate' in reason for reason in stages.values())
+        c['submitted']+='source_check' in stages
+    return {h:dict(doc,**counts[h]) for h,doc in docs.items()}
+
+
 def save(rows):
     detail={}
     candidates=[]
     for row in rows:
         flow=row.pop('_flow',{})
         row.pop('_docs',None)
-        if len(row['steps'])==1 and not flow:
+        docs=document_counts(row.pop('_access',{}),flow)
+        if len(row['steps'])==1 and not flow and not docs:
             continue
         outcomes=Counter()
         stages={}
@@ -137,7 +177,7 @@ def save(rows):
                 totals['pass' if why=='pass' else 'excluded']+=1
                 if 'duplicate' in why:
                     totals['duplicates']+=1
-            step=next((s for s in ('registered','excerpts','source_check','trial','novelty_gate','direct',
+            step=next((s for s in ('registered','excerpts','source_check','trial','trial_window','novelty_gate','direct','capacity',
                                     'potential','novel','provider','institution','select','rank') if s in trail),None)
             why=trail.get(step,'unknown')
             if why=='pass' and step=='registered':
@@ -149,6 +189,7 @@ def save(rows):
         detail[row.get('question_id',row.get('guide'))]=flow
         summary={k:row.get(k) for k in ('guide','question_id','category','stored','restored','causes',
             'decision','mode','ready','photo','slots','providers_live','providers_verified','estimated')}
+        summary['documents']=docs
         summary['unique_direct']=len({r['claim'] for r in flow.values() if r['stages'].get('select')=='pass'})
         summary['independent_orgs']=len({r['org'] for r in flow.values()
             if r['stages'].get('novelty_gate')=='pass' or r['stages'].get('novel')=='pass'})
@@ -172,6 +213,11 @@ def notices(data):
     compact=[]
     for r in rows:
         stages=r['stages']
+        universities={h[:16]:doc for h,doc in r.get('documents',{}).items()
+                      if re.fullmatch(r'[a-z0-9-]+\.edu',doc['org'])}
+        if universities:
+            print('::notice::'+json.dumps(dict(university8249=list(universities.items())[:6]),
+                                           separators=(',',':')))
         compact.append(dict(id=re.sub('[^a-zA-Z0-9_-]','_',str(r['guide']))[:40],
             saved=r['stored'],restored=r['restored'],loss=r['causes'],unique=r['unique'],
             direct=r['unique_direct'],orgs=r['independent_orgs'],
