@@ -562,13 +562,21 @@ def briefs(memo):
                 continue
         depth=sum(practical(t) for t in lines)
         if len(lines)<7 or depth<2:
+            if os.getenv('RESEARCH_STOCK')=='true':
+                trail('brief',url_id=identity(url),reason='few_passages' if len(lines)<7 else 'few_actions')
             continue
         freq=Counter(w for line in lines for w in set(words(line)) if w not in
                      {'have','there','they','them','will','than','been','which','some','these','also','other','more','very','those','would','could','just','being','often','such','each','only','well','into','many','during','most','take','because','over','while','find','after','much','like','them','might','then','want','both','good','keep','first','best','help'})
         terms=[w for w,n in freq.most_common(10) if n>=2]
         if len(terms)>=4 or (os.getenv('RESEARCH_STOCK')=='true' and len(terms)>=2 and depth>=3):
             pages.append((url,[institution(url),urlsplit(url).path.rstrip('/').split('/')[-1][:64],terms,depth]))
-    return sorted(pages,key=lambda pair:-pair[1][-1])[:220]
+        elif os.getenv('RESEARCH_STOCK')=='true':
+            trail('brief',url_id=identity(url),reason='weak_shared_terms')
+    ranked=sorted(pages,key=lambda pair:-pair[1][-1])
+    if os.getenv('RESEARCH_STOCK')=='true':
+        for i,(url,_) in enumerate(ranked):
+            trail('brief',url_id=identity(url),reason='eligible' if i<220 else 'page_limit')
+    return ranked[:220]
 
 def uncovered(term, examples, pages, pool):
     """Keep new decisions on a familiar page, not the same task on the same URL."""
@@ -649,11 +657,11 @@ def proposals(generate,memo,pool,prior,fresh_pages):
     misses=ROOT/'empty816.json'
     empty=load(misses)
     group_keys={}
+    fingerprints={}
     if os.getenv('RESEARCH_STOCK')=='true':
-        from supply823 import bundles
+        from supply823 import bundles,empty_group
         from conversion8233 import rotate, fingerprint
         history=load(ROOT/'duplicate-groups.json')
-        fingerprints={}
         mined,group_keys=bundles(pages,memo,pool,prior,empty,history=history,fingerprints=fingerprints)
         from inventory820 import inventory
         dense={}
@@ -682,7 +690,7 @@ def proposals(generate,memo,pool,prior,fresh_pages):
                 if sum(len(t.split()) for _,t in rows)<180 or not any(set(classify(t))-{'action'} for _,t in rows):
                     continue
                 fingerprints[term]=fingerprint(term,rows,pages)
-                if not rotate(term,fingerprints[term],history):
+                if empty_group(fingerprints[term]) in empty or not rotate(term,fingerprints[term],history):
                     continue
                 photo_checks+=1
                 leads=pictures([term])
@@ -794,6 +802,9 @@ IDs (three suffice when each represents a different institution), 4-9 focused re
                     break
         if not ideas:
             empty[semantic_key]=run
+            for term in groups:
+                if term in fingerprints:
+                    empty[empty_group(fingerprints[term])]=run
         empty[supply_key]=run
         atomic(misses,dict(list(empty.items())[-256:]))
     atomic(ROOT/'supply.json',dict(run=run,pages=len(pages),shared=len(common),proposed=len(ideas),admitted=len(added),excluded=excluded,decisions=decisions))

@@ -46,7 +46,9 @@ def cluster(subject,row,pages):
     anchors={w[:5] for w in re.findall('[a-z]{4,}',subject)} | {row['terms'][0][:5]}
     support=defaultdict(set)
     from inventory820 import profiles
-    groups,tags=profiles(subject,pages,row['terms'])
+    from supply823 import article
+    documents={u:p for u,p in pages.items() if isinstance(p,str) and article(u)}
+    groups,tags=profiles(subject,documents,row['terms'])
     for url,lines in groups.items():
         for line in lines:
             tokens={w[:5] for w in re.findall('[a-z]{4,}',line.lower())}
@@ -362,20 +364,27 @@ def alternatives(row,report,memo,ages):
     from urllib.parse import urlsplit
     from supply819 import history,quality
     stats=history()
+    from supply823 import article
     known=set(report['potential_by_org'])
+    need_owner=sum(n>=2 for n in report['potential_by_org'].values())<3
     stems={w[:5] for w in row['terms']}
     ranked=[]
     from review822 import replacement_index
     for url,label in replacement_index(load(INDEX),row.get('category')).items():
-        if (url in memo or not research.allowed(url) or institution(url) in known
+        if (url in memo or not article(url) or (need_owner and institution(url) in known)
                 or time.time()-ages.get(url,{}).get('at',0)<86400):
             continue
         words={w[:5] for w in re.findall('[a-z]{4,}',(label+' '+urlsplit(url).path).lower())}
         if len(words & stems)>=2:
             ranked.append((len(words & stems),url))
-    for _,url in sorted(ranked,key=lambda pair:(pair[0],quality(stats,institution(pair[1]))),reverse=True):
-        if institution(url) not in known:
-            known.add(institution(url))
+    def priority(pair):
+        overlap,url=pair
+        owner=institution(url)
+        return (owner not in known,overlap,quality(stats,owner),-ages.get(url,{}).get('at',0))
+    offered=set()
+    for _,url in sorted(ranked,key=priority,reverse=True):
+        if institution(url) not in offered:
+            offered.add(institution(url))
             yield url
 
 

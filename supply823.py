@@ -23,8 +23,11 @@ def article(url):
     if not research.allowed(url):
         return False
     u=urlsplit(url)
-    return bool(u.path.strip('/') and not u.query and not u.fragment and
-                not re.search(r'/(?:search|results|tags?|categories|index)(?:/|$|\.)',u.path,re.I))
+    path=u.path
+    if path.endswith('/index.html') and len([part for part in path.split('/') if part])>=3:
+        path=path[:-len('index.html')]
+    return bool(path.strip('/') and not u.query and not u.fragment and
+                not re.search(r'/(?:search|results|tags?|categories|index)(?:/|$|\.)',path,re.I))
 
 
 def access_state(page,record):
@@ -85,11 +88,7 @@ def anchors(item):
 
 
 def bridge_article(url):
-    # Official deep article permalinks may end in /index.html. Check the
-    # parent path against the same listing rules, then audit the actual body.
-    path=urlsplit(url).path
-    if path.endswith('/index.html') and len(path.strip('/').split('/'))>=3:
-        return article(url.replace('/index.html','/'))
+    # Keep the same article gate for topic mining and institutional refill.
     return article(url)
 
 
@@ -182,6 +181,12 @@ def third(item, pages, memo, log, index, *, known=None, ready=None):
     return screen(item,pages)
 
 
+def empty_group(profile):
+    # Bind a no-idea result to one task and its actual instruction set.
+    task,signals=profile
+    return 'no_idea:'+identity(json.dumps([task,sorted(signals)]))
+
+
 def bundles(pages,memo,pool,prior,misses,*,history=None,fingerprints=None):
     """Mine pairs of terms co-occurring INSIDE instructions, before choosing a question."""
     from evidence818 import passages,distinct
@@ -270,9 +275,13 @@ def bundles(pages,memo,pool,prior,misses,*,history=None,fingerprints=None):
         if key in keys.values():
             continue
         label=' '.join(rank[-1])
+        from conversion8233 import fingerprint, rotate
+        profile=fingerprint(label,rows,pages)
+        if empty_group(profile) in misses:
+            reject['unchanged_no_idea']+=1
+            continue
         if fingerprints is not None:
-            from conversion8233 import fingerprint, rotate
-            fingerprints[label]=fingerprint(label,rows,pages)
+            fingerprints[label]=profile
             if not rotate(label,fingerprints[label],history):
                 reject['duplicate_intent']+=1
                 continue
