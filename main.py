@@ -254,6 +254,12 @@ def main():
     delivery=os.getenv('DELIVERY','preview').lower()
     if delivery not in ('preview','draft'): raise ValueError('Invalid delivery')
     stock_only=os.getenv('RESEARCH_STOCK')=='true'
+    ready_only=os.getenv('READY_ONLY')=='true'
+    if ready_only and (mode!='AUTO' or delivery!='preview' or stock_only or
+            os.getenv('GITHUB_ACTIONS')!='true' or os.getenv('RESUME_REVIEW')=='true' or
+            os.getenv('PHOTO_RECOVERY','none')!='none' or any(os.getenv(k) for k in
+            ('CHECKPOINT_RUN','WRITING_RUN','FOCUS_GUIDE','ARTICLE_BRIEF'))):
+        raise ServicePaused('Ready only requires a fresh AUTO preview')
     if stock_only and (os.getenv('STRICT_CATEGORY')=='true' or os.getenv('ARTICLE_BRIEF','').strip()
                        or mode!='AUTO' or delivery!='preview' or os.getenv('CHECKPOINT_RUN')
                        or os.getenv('PHOTO_RECOVERY','none')!='none' or os.getenv('RESUME_REVIEW')=='true'
@@ -336,10 +342,10 @@ def main():
             from interrupted810 import pinned
             interrupted=pinned(existing+history(),os.environ['WRITING_RUN'])
         else:
-            interrupted=None if os.getenv('STRICT_CATEGORY')=='true' else prepare(existing+history())
+            interrupted=None if ready_only or os.getenv('STRICT_CATEGORY')=='true' else prepare(existing+history())
         if rt.POLICY.get('expect_resume') and not interrupted:
             raise ServicePaused('HOLD unmatched interrupted writing checkpoint')
-        start=begin()
+        start=None if ready_only else begin()
         if interrupted:
             start.update(pending=interrupted[0],stage='writing',transport_resume=True)
             save('start.json',start)
@@ -370,6 +376,13 @@ def main():
             else:
                 brief, verified, attempts=choose_topic(generate, existing_for_selection, signals, brief, verified)
             save('research-diagnostics.json',attempts)
+            if ready_only and not brief and not attempts and not candidate:
+                save('delivery.json',dict(status='NO_READY',blogger_write_attempted=False))
+                print('::notice::NO_READY')
+                if os.getenv('GITHUB_OUTPUT'):
+                    with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+                        print('no_ready=true',file=output)
+                return
             selected = attempts[-1] if brief else {}
             selection = {k:selected.get(k) for k in ('question','category','guide','intent','query_matches')}
             selection.update(automatic=automatic,history_size=len(history()),query_count=len(signals.get('queries',[])))

@@ -219,7 +219,7 @@ def digest(payload):
     return hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest()
 
 
-def enqueue(item,rows,prior):
+def enqueue(item,rows,prior,*,persist=True):
     """Queue only registry-backed evidence and real photo file preflight.
     Image suitability still requires ready815.reserve and final visual review.
     """
@@ -267,7 +267,8 @@ def enqueue(item,rows,prior):
         return False
     if (ROOT/'claimed'/path.name).exists():
         return False
-    atomic(path,dict(payload=payload,sha256=digest(payload)))
+    if persist:
+        atomic(path,dict(payload=payload,sha256=digest(payload)))
     return True
 
 

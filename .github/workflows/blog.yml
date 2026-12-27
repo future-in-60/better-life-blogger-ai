@@ -28,6 +28,10 @@ on:
         type: choice
         options: [Default, Relationships, Personal Growth, Lifestyle, Hobbies]
         default: Default
+      ready_only:
+        description: AUTO preview using only revalidated Research Ready inventory
+        type: boolean
+        default: false
       research_stock:
         description: AUTO preview only, build research inventory without drafting or approval
         type: boolean
@@ -52,6 +56,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   article:
+    outputs:
+      no_ready: ${{ steps.produce.outputs.no_ready }}
     runs-on: ubuntu-latest
     timeout-minutes: 55
     env:
@@ -66,6 +72,8 @@ jobs:
       SEARCH_CONSOLE_SITE: ${{ vars.SEARCH_CONSOLE_SITE }}
       GA4_PROPERTY_ID: ${{ vars.GA4_PROPERTY_ID }}
     steps:
+      - if: inputs.ready_only && (inputs.editor_mode != 'AUTO' || inputs.delivery != 'preview' || inputs.research_stock || inputs.checkpoint_id != '' || inputs.restore_photos != 'none' || inputs.resume_review || inputs.brief != '' || inputs.focus_guide != '')
+        run: exit 1
       - if: inputs.research_stock && (inputs.editor_mode != 'AUTO' || inputs.delivery != 'preview' || inputs.private_draft || inputs.checkpoint_id != '' || inputs.restore_photos != 'none' || inputs.resume_review || inputs.brief != '')
         run: exit 1
       - uses: actions/checkout@v5
@@ -132,7 +140,9 @@ jobs:
           name: article-preview
           path: previous
       - if: inputs.editor_mode != 'DIAGNOSE' || inputs.delivery != 'preview'
+        id: produce
         env:
+          READY_ONLY: ${{ inputs.ready_only }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
@@ -152,8 +162,10 @@ jobs:
           IMAGE_REPO_TOKEN: ${{ inputs.delivery == 'draft' && secrets.IMAGE_REPO_TOKEN || '' }}
         run: python main.py
       - if: always()
+        env:
+          READY_ONLY: ${{ inputs.ready_only }}
         run: python diagnose_run.py output
-      - if: inputs.research_stock != true && inputs.delivery == 'preview' && (inputs.editor_mode == 'WRITE' || inputs.editor_mode == 'AUTO')
+      - if: steps.produce.outputs.no_ready != 'true' && inputs.research_stock != true && inputs.delivery == 'preview' && (inputs.editor_mode == 'WRITE' || inputs.editor_mode == 'AUTO')
         run: python verify_preview.py output
       - if: failure() && inputs.editor_mode == 'AUTO' && inputs.research_stock != true
         run: python pipeline84.py hold
@@ -174,7 +186,7 @@ jobs:
     outputs:
       digest: ${{ steps.verify.outputs.digest }}
     needs: article
-    if: inputs.editor_mode == 'AUTO' && inputs.delivery == 'preview' && inputs.research_stock != true
+    if: needs.article.outputs.no_ready != 'true' && inputs.editor_mode == 'AUTO' && inputs.delivery == 'preview' && inputs.research_stock != true
     permissions:
       contents: read
       actions: read

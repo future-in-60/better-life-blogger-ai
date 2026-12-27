@@ -34,6 +34,27 @@ def discover(item):
          slots=remaining(q,protect=True)[1],question_id=budget.identity(q))
 
 
+def unavailable(url,q,memo,cache):
+    if url not in memo:
+        return ('exploration_limit' if url in memo.get('_provider_limit',{}).get(q,set())
+                else 'provider_not_visited')
+    from supply823 import access_state
+    record=cache.get(url,{})
+    if record.get('status')=='ok':
+        return 'cache_mismatch'
+    state=access_state('',record)
+    kind=state['outcome']
+    if kind in ('ReadTimeout','ConnectTimeout','Timeout'):
+        return 'timeout'
+    if kind in ('ConnectionError','ProxyError','SSLError'):
+        return 'connection_failure'
+    if kind=='missing':
+        return 'moved_or_deleted'
+    if kind in ('restricted','temporary_service','http_error','redirect','extraction'):
+        return kind
+    return 'unknown_restore_loss'
+
+
 def inspect(item,pages,memo,rows,old,cached,conflict=None):
     if audit.get() is None:
         return
@@ -57,6 +78,17 @@ def inspect(item,pages,memo,rows,old,cached,conflict=None):
     from supply823 import access_state
     import research
     cache=research.cache_load() if expected-actual else {}
+    now=time.time()
+    latest={}
+    for record in registry.values():
+        if record.get('question')==q and isinstance(record.get('time'),(int,float)):
+            if not 0<=now-record['time']<604800:
+                continue
+            for t in record.get('excerpts',[]):
+                pair=(record.get('url'),t)
+                if pair in actual:
+                    latest[pair]=max(latest.get(pair,0),record['time'])
+    item['expiring_24h']=sum(stamp+604800-now<=86400 for stamp in latest.values())
     def classify(u,t):
         if conflict:
             return conflict
@@ -75,13 +107,7 @@ def inspect(item,pages,memo,rows,old,cached,conflict=None):
             return 'hash_mismatch'
         page=pages.get(u) or memo.get(u)
         if not page:
-            if u in memo:
-                outcome=access_state('',cache.get(u,{}))['outcome']
-                if outcome in ('restricted','ConnectTimeout','ReadTimeout','ConnectionError','http_error','temporary_service'):
-                    return 'source_unreachable'
-                if outcome!='missing':
-                    return 'unknown_restore_loss'
-            return 'source_missing'
+            return unavailable(u,q,memo,cache)
         if t not in page:
             return 'source_changed'
         if (u,t) in matched:
@@ -97,7 +123,7 @@ def inspect(item,pages,memo,rows,old,cached,conflict=None):
     losses=[dict(source=budget.identity(u),excerpt=budget.identity(t),reason=classify(u,t),
                  access=access_state(pages.get(u) or memo.get(u),cache.get(u,{})))
             for u,t in sorted(expected-actual)]
-    note(q,'restore',conflict=conflict,checkpoint=path.name if path.exists() else None,
+    note(q,'restore',expiring_24h=item['expiring_24h'],conflict=conflict,checkpoint=path.name if path.exists() else None,
          stored=len(expected),restored=len(actual),verified_orgs=len({institution(u) for u,t in actual}),
          losses=losses,causes=dict(Counter(x['reason'] for x in losses)))
 
@@ -141,7 +167,9 @@ def notices(rows):
     for r in sorted(rows,key=priority)[:24]:
         print('::notice::'+json.dumps(dict(audit8243=safe(r.get('guide')),
             restored=r.get('restored'),lost=len(r.get('losses',[])),causes=r.get('causes',{}),
-            orgs=r.get('verified_orgs'),new_orgs=r.get('new_orgs'),direct=r.get('direct_count'),
+            expiring_24h=r.get('expiring_24h'),slots=r.get('slots'),estimate=r.get('estimate'),
+            needed_orgs=max(0,3-r['verified_orgs']) if r.get('verified_orgs') is not None else None,
+            files=r.get('files',r.get('usable')),orgs=r.get('verified_orgs'),new_orgs=r.get('new_orgs'),direct=r.get('direct_count'),
             excluded=sum(r.get('screen_excluded',{}).values()),tier=r.get('tier'),
             reason=safe(r['decision']),requests=r.get('charged',0),ready=r['ready'])))
 

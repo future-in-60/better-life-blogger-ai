@@ -83,7 +83,14 @@ def fetch(url, diagnostics=None):
     log=diagnostics if diagnostics is not None else []
     if not allowed(url): return ''
     cache=cache_load(); old=cache.get(url,{})
-    if old.get('status')=='failed' and time.time()-old.get('time',0)<old.get('ttl',3600):
+    ttl=old.get('ttl',3600)
+    # A transient failure must not quarantine a previously live document
+    # for the full seven-day evidence lifetime. Never retry restrictions early.
+    if old.get('last_success') and (old.get('reason') in
+            ('ConnectTimeout','ReadTimeout','Timeout','ConnectionError','ProxyError')
+            or old.get('http') in (500,502,503,504)):
+        ttl=min(ttl,3600)
+    if old.get('status')=='failed' and time.time()-old.get('time',0)<ttl:
         log.append({'url':url,'reason':old.get('reason','cached failure'),'cached':True}); return ''
     start=len(log); page=_fetch(url,log)
     reason=log[-1].get('reason','') if len(log)>start else ''

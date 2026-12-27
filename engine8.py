@@ -103,13 +103,17 @@ import admission8234 as trace
 
 @trace.track
 def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True,*,stock_only=False):
-    items=r.catalog(); data=old.state(); attempts=[]; now=time.time(); deadline=time.monotonic()+1200
+    ready_only=os.getenv('READY_ONLY')=='true'
+    if ready_only and (brief or stock_only or os.getenv('EDITOR_MODE')!='AUTO' or os.getenv('GITHUB_ACTIONS')!='true'):
+        raise ValueError('Invalid Ready-only selection')
+    items=[] if ready_only else r.catalog()
+    data=old.state(); attempts=[]; now=time.time(); deadline=time.monotonic()+1200
     items=db.balanced(items,existing,data)
     if brief: items=[dict(x,question=brief) for x in items if similar(brief,x['question'])][:1] or [{'question':brief,'urls':[],'category':'Lifestyle'}]
-    else:
+    elif not ready_only:
         from auto82 import rank
         from targeted884 import priorities
-        priority=priorities() if os.getenv('EDITOR_MODE')=='AUTO' and os.getenv('STRICT_CATEGORY')!='true' else set()
+        priority=priorities() if not ready_only and os.getenv('EDITOR_MODE')=='AUTO' and os.getenv('STRICT_CATEGORY')!='true' else set()
         for q in priority & data.keys():
             data[q]['retry_after']=0
         items=rank(items,existing,signals,data,now)
@@ -123,11 +127,13 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
     restored_ready=set()
     inventory={}
     if strict:
+        if ready_only:
+            priority=set()
         from auto82 import duplicate
         from queue87 import blocked, order, approvals
         from feasibility85 import shortlist
         refills=[]
-        if not stock_only and os.getenv('GITHUB_ACTIONS')=='true':
+        if not ready_only and not stock_only and os.getenv('GITHUB_ACTIONS')=='true':
             from evidence818 import queue as leases
             from queue87 import CATEGORIES
             refills=list(leases(CATEGORIES,existing,refills=True))
@@ -151,6 +157,27 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             available=[]
             from evidence818 import queue,supply
             queued=list(queue(categories,unavailable))
+            if ready_only:
+                # Only sealed leases. Never replenish, discover, or call a research model.
+                from ready815 import photo_blocked
+                from targeted884 import restore
+                from evidence818 import trusted, enqueue as validate
+                if not queued:
+                    return
+                for category in categories:
+                    for item in shortlist(queued,memo,category):
+                        q=item['question']
+                        if photo_blocked(item):
+                            continue
+                        try:
+                            rows=trusted(restore(q,item['live85'])[3],item['live85'])
+                            if not validate(item,rows,unavailable,persist=False):
+                                continue
+                        except CheckpointConflict:
+                            continue
+                        restored_ready.add(q)
+                        yield dict(item,_sealed_rows=rows,research893=dict(sufficient=True,estimated_requests=0))
+                return
             focus=os.getenv('FOCUS_GUIDE')
             if focus:
                 if stock_only:
@@ -358,15 +385,18 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
         q=item['question']; log=[]; prior=data.get(q,{})
         if not brief and ((prior.get('retry_after',0)>now and not item.get('_refill821')) or any(similar(q,p.get('title','')) for p in existing)):
             trace.mark(q,'choose:duplicate_or_cooldown')
-            attempts.append({'question':q,'reason':'duplicate or cooldown'}); continue
+            if not ready_only:
+                attempts.append({'question':q,'reason':'duplicate or cooldown'})
+            continue
         if strict:
             import hybrid816
             if duplicate(q,unavailable):
                 trace.mark(q,'choose:duplicate')
-                hybrid816.record(q,'DUPLICATE',duplicate=True)
+                if not ready_only:
+                    hybrid816.record(q,'DUPLICATE',duplicate=True)
                 continue
             unavailable.append(dict(question=q))
-            if os.getenv('STRICT_CATEGORY')=='true':
+            if ready_only or os.getenv('STRICT_CATEGORY')=='true':
                 # A fresh category trial must not spend a prior manuscript's budget.
                 entry=budget82.read().get('manuscripts',{}).get(budget82.identity(q),{})
                 if entry.get('rounds') or entry.get('recovery') or (entry.get('total') and q not in restored_ready):
@@ -384,6 +414,9 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                     decide(q,'WAIT_BUDGET',remaining=32-used)
                     continue
             research_start=remaining(q)[0]
+            if ready_only and not attempts:
+                from pipeline84 import begin
+                begin()
             budget82.bind(q)
             from topic814 import update
             update(item.get('guide'),'RESEARCHING',run=os.getenv('GITHUB_RUN_ID','local'))
@@ -396,8 +429,10 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 if u not in pages:
                     p=r.fetch(u,log)
                     if p: pages[u]=p
-        evidence=[]
-        if len({old.institution(u) for u in pages})>=3:
+        evidence=item['_sealed_rows'] if ready_only else []
+        if ready_only:
+            log.append(dict(reused=len(evidence),calls=0,verified=len(evidence)))
+        elif len({old.institution(u) for u in pages})>=3:
             if not brief and not stock_only:
                 from resume82 import load, record
                 if load().get('question')!=q:

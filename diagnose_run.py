@@ -126,6 +126,12 @@ if (root/'recovery-input.json').exists():
         pause=summary['pause'],words=summary['words'],cited=summary['cited'],
         verified=summary['evidence'],photos=summary['photos'])))
 
+if summary['status']=='NO_READY':
+    if (os.getenv('READY_ONLY')!='true' or os.getenv('EDITOR_MODE')!='AUTO' or
+            os.getenv('DELIVERY')!='preview' or read('delivery',{}).get('blogger_write_attempted') is not False
+            or (root/'write.json').exists() or (root/'article.html').exists()):
+        sys.exit('Invalid NO_READY result')
+    sys.exit(0)
 if stock:
     sys.exit(0)
 

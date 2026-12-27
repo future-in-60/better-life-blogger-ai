@@ -113,6 +113,8 @@ def stock_rank(item,resumed,inventory):
             tier(c),c.get('estimated_requests',2),
             inventory.get(item['category'],0),
             -min(3,len(c.get('signal_by_org',{}))),-min(15,c.get('verified',0)),
+            # Break otherwise equivalent supply/cost ties before a live lease expires.
+            -item.get('expiring_24h',0) if closing else 0,
             int(last) if str(last).isdigit() else 0,
             CATEGORIES.index(item['category']) if item['category'] in CATEGORIES else len(CATEGORIES),
             item['question'] not in resumed,-yield_score)

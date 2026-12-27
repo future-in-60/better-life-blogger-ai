@@ -55,7 +55,10 @@ def collect(item, old, log):
         # A second diversity sort could discard the very pages retained by
         # resumable(). Include past providers first, still fetch and re-audit.
         retained=providers(item['question'])
-        candidates=list(dict.fromkeys(retained+candidates))[:16]
+        pool=list(dict.fromkeys(retained+candidates))
+        candidates=pool[:16]
+        if len(retained)>16:
+            memo.setdefault('_provider_limit',{})[item['question']]=set(retained[16:])
     missing = [u for u in candidates if u not in memo]
     with ThreadPoolExecutor(max_workers=4) as pool:
         for u,page,local in pool.map(get,missing):
