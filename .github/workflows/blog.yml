@@ -4,8 +4,14 @@ on:
     inputs:
       editor_mode:
         type: choice
-        options: [PLAN, WRITE, REVIEW, AUTO, DIAGNOSE, PHOTO_TEST, RESEARCH_TEST]
+        options: [PLAN, WRITE, REVIEW, AUTO, CHECKPOINT_DIAGNOSTIC, DIAGNOSE, PHOTO_TEST, RESEARCH_TEST]
         default: PLAN
+      diagnostic_target:
+        description: Read-only candidate ID or question SHA-256
+        type: string
+      diagnostic_keys:
+        description: One to three exact cache keys in chronological order, separated by spaces
+        type: string
       delivery:
         type: choice
         options: [preview, draft]
@@ -56,6 +62,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   article:
+    if: inputs.editor_mode != 'CHECKPOINT_DIAGNOSTIC'
     outputs:
       no_ready: ${{ steps.produce.outputs.no_ready }}
     runs-on: ubuntu-latest
@@ -260,3 +267,86 @@ jobs:
         with:
           path: checkpoint/delivery821
           key: blogger-delivery-821-${{ github.run_id }}-${{ github.run_attempt }}
+
+  checkpoint_diagnostic:
+    if: inputs.editor_mode == 'CHECKPOINT_DIAGNOSTIC'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      TARGET: ${{ inputs.diagnostic_target }}
+      KEYS: ${{ inputs.diagnostic_keys }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - id: validate
+        shell: python
+        run: |
+          import os, re
+          keys = os.environ['KEYS'].split()
+          if not re.fullmatch('[a-zA-Z0-9_-]{1,64}', os.environ['TARGET']):
+              raise SystemExit('Invalid target')
+          if not 1 <= len(keys) <= 3 or len(set(keys)) != len(keys):
+              raise SystemExit('Expected one to three distinct cache keys')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              for i,key in enumerate(keys):
+                  if not re.fullmatch('blogger-auto-v84-[0-9]+-[1-9][0-9]*(-approved)?',key):
+                      raise SystemExit('Invalid cache key')
+                  print(f'key{i}={key}',file=f)
+      - run: pip install -r requirements.txt
+      - run: test ! -e checkpoint
+
+      - id: restore0
+        if: steps.validate.outputs.key0 != ''
+        continue-on-error: true
+        uses: actions/cache/restore@v5
+        with:
+          path: checkpoint
+          key: ${{ steps.validate.outputs.key0 }}
+      - if: steps.validate.outputs.key0 != ''
+        run: |
+          mkdir "$RUNNER_TEMP/generation0"
+          if test -d checkpoint; then mv checkpoint "$RUNNER_TEMP/generation0/"; fi
+
+      - id: restore1
+        if: steps.validate.outputs.key1 != ''
+        continue-on-error: true
+        uses: actions/cache/restore@v5
+        with:
+          path: checkpoint
+          key: ${{ steps.validate.outputs.key1 }}
+      - if: steps.validate.outputs.key1 != ''
+        run: |
+          mkdir "$RUNNER_TEMP/generation1"
+          if test -d checkpoint; then mv checkpoint "$RUNNER_TEMP/generation1/"; fi
+
+      - id: restore2
+        if: steps.validate.outputs.key2 != ''
+        continue-on-error: true
+        uses: actions/cache/restore@v5
+        with:
+          path: checkpoint
+          key: ${{ steps.validate.outputs.key2 }}
+      - if: steps.validate.outputs.key2 != ''
+        run: |
+          mkdir "$RUNNER_TEMP/generation2"
+          if test -d checkpoint; then mv checkpoint "$RUNNER_TEMP/generation2/"; fi
+      - run: python -B checkpoint_diagnostic.py
+        env:
+          KEY0: ${{ steps.validate.outputs.key0 }}
+          MATCH0: ${{ steps.restore0.outputs.cache-matched-key }}
+          HIT0: ${{ steps.restore0.outputs.cache-hit }}
+          KEY1: ${{ steps.validate.outputs.key1 }}
+          MATCH1: ${{ steps.restore1.outputs.cache-matched-key }}
+          HIT1: ${{ steps.restore1.outputs.cache-hit }}
+          KEY2: ${{ steps.validate.outputs.key2 }}
+          MATCH2: ${{ steps.restore2.outputs.cache-matched-key }}
+          HIT2: ${{ steps.restore2.outputs.cache-hit }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ready-forensics
+          path: ${{ runner.temp }}/ready-report/forensics.json
