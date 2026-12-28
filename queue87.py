@@ -34,13 +34,20 @@ def enqueue(state, run, reason):
            dict(question=state['question'], run=run, stage=state['stage'], reason=reason))
 
 
-def blocked(research=()):
+def blocked(research=(), *, research_history=None):
     items = {r['question'] for r in approvals()}
     for pattern in ('queue87/*/*.json','held/*/pending-auto.json','pending-auto.json',
                     'recovery86/*/progress.json'):
         for path in ROOT.glob(pattern):
             row = json.loads(path.read_text())
             question = row.get('question') or row.get('draft',{}).get('question')
+            # Only an exact, prior pre-draft research miss can be superseded
+            # by a sealed lease. Any separate protection still takes precedence.
+            if (research_history is not None and pattern.startswith('queue87/')
+                    and question and row.get('stage')=='research' and not row.get('draft')
+                    and row.get('reason')=='insufficient evidence' and path.parent.name==identity(question)):
+                research_history.add(question)
+                continue
             if (question in research and row.get("stage")=="research" and not row.get("draft")
                     and not pattern.startswith("recovery")):
                 continue

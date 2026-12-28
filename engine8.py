@@ -99,6 +99,7 @@ def stock_discovery(partial, inventory, slots):
 
 
 import admission8234 as trace
+from lifecycle82412 import decision
 
 
 @trace.track
@@ -138,7 +139,12 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
             from queue87 import CATEGORIES
             refills=list(leases(CATEGORIES,existing,refills=True))
             priority=set(priority)|{x['question'] for x in refills}
-        unavailable=existing+[dict(question=q) for q in blocked(priority)]
+        from evidence818 import ready_prior, ResearchMiss
+        history_misses=set()
+        protected=blocked(priority,research_history=history_misses) if ready_only else blocked(priority)
+        unavailable=existing+[dict(question=q) for q in protected]
+        if ready_only:
+            unavailable.extend(ResearchMiss(question=q) for q in history_misses.difference(protected))
         prior_intents=unavailable.copy()
         ranked=[x for x in items if not duplicate(x['question'],unavailable)]
         if stock_only:
@@ -168,12 +174,17 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                     for item in shortlist(queued,memo,category):
                         q=item['question']
                         if photo_blocked(item):
+                            decision(q,"photo_history")
                             continue
                         try:
-                            rows=trusted(restore(q,item['live85'])[3],item['live85'])
-                            if not validate(item,rows,unavailable,persist=False):
+                            _,_,cached,verified,_,old_state,_,_=restore(q,item['live85'])
+                            rows=trusted(verified,item['live85'])
+                            from lifecycle82412 import restoration
+                            restoration(item,memo,rows,old_state,cached)
+                            if not validate(item,rows,ready_prior(q,unavailable),persist=False):
                                 continue
                         except CheckpointConflict:
+                            decision(q,"checkpoint_conflict")
                             continue
                         restored_ready.add(q)
                         yield dict(item,_sealed_rows=rows,research893=dict(sufficient=True,estimated_requests=0))
@@ -351,6 +362,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
         if strict:
             from targeted884 import remaining
             if len(attempts)>=2:
+                decision(item["question"],"attempt_limit")
                 break
             forecast=item.get('research893',{})
             if stock_only:
@@ -376,21 +388,25 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 item['_stock_mode']=mode
             required=0 if forecast.get('sufficient') else (1 if forecast.get('pending') else 2)
             if remaining(item['question'],protect=True)[1]<required:
+                decision(item['question'],'remaining_budget')
                 trace.mark(item['question'],'choose:remaining_budget')
                 continue
         if time.monotonic()>deadline:
+            decision(item['question'],'time_budget')
             trace.mark(item['question'],'choose:time_budget')
             attempts.append({'reason':'research time budget'})
             break
         q=item['question']; log=[]; prior=data.get(q,{})
         if not brief and ((prior.get('retry_after',0)>now and not item.get('_refill821')) or any(similar(q,p.get('title','')) for p in existing)):
+            decision(q,'cooldown' if prior.get('retry_after',0)>now and not item.get('_refill821') else 'similar_title')
             trace.mark(q,'choose:duplicate_or_cooldown')
             if not ready_only:
                 attempts.append({'question':q,'reason':'duplicate or cooldown'})
             continue
         if strict:
             import hybrid816
-            if duplicate(q,unavailable):
+            if duplicate(q,ready_prior(q,unavailable) if ready_only else unavailable):
+                decision(q,'duplicate')
                 trace.mark(q,'choose:duplicate')
                 if not ready_only:
                     hybrid816.record(q,'DUPLICATE',duplicate=True)
@@ -400,6 +416,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 # A fresh category trial must not spend a prior manuscript's budget.
                 entry=budget82.read().get('manuscripts',{}).get(budget82.identity(q),{})
                 if entry.get('rounds') or entry.get('recovery') or (entry.get('total') and q not in restored_ready):
+                    decision(q,'prior_revision' if entry.get('rounds') else 'prior_recovery' if entry.get('recovery') else 'prior_spend')
                     continue
             from continuity821 import decide
             if not stock_only and forecast.get('sufficient'):
@@ -408,9 +425,11 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 run=os.getenv('GITHUB_RUN_ID','local')+'/'+os.getenv('GITHUB_RUN_ATTEMPT','1')
                 if min(22-state.get('runs',{}).get(run,[0])[0],
                        min(400,int(os.getenv('GEMINI_DAILY_CAP') or 400))-sum(state['stages'].values()))<9:
+                    decision(q,'run_or_daily_budget')
                     decide(q,'WAIT_BUDGET',stage='preflight')
                     raise budget82.QuotaStop('Insufficient remaining preflight and writing reserve')
                 if 32-used<budget82.WRITE_FLOOR:
+                    decision(q,'manuscript_budget')
                     decide(q,'WAIT_BUDGET',remaining=32-used)
                     continue
             research_start=remaining(q)[0]
@@ -472,7 +491,9 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
                 from evidence818 import enqueue as enqueue_ready,trusted
                 evidence=trusted(evidence,pages)
                 avoid=unavailable[:-1]+[dict(question=other) for other in ready_questions if other!=q]
-                ready=enqueue_ready(item,evidence,avoid)
+                ready=enqueue_ready(item,evidence,ready_prior(q,avoid) if ready_only else avoid)
+            if ready_only and not ready:
+                decision(q,'final_evidence_gate')
             trace.finish(q,evidence,ready,log)
             verified=ready
             if os.getenv('GITHUB_ACTIONS')=='true' and q not in restored_ready:
@@ -520,6 +541,7 @@ def choose(generate,existing,signals,brief='',supplied=None,record_cooldown=True
         if ready and not stock_only:
             if strict and os.getenv('GITHUB_ACTIONS')=='true':
                 from evidence818 import claim
+                decision(q,"writing_entry",verified=len(evidence))
                 claim(q)
             if item.get('candidates85'):
                 from photos import staged

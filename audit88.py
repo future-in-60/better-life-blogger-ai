@@ -136,5 +136,8 @@ if __name__=='__main__':
         note(json.loads(Path('exported/selection.json').read_text())['question'],'APPROVED')
         mark('APPROVE',digest=report['verified_digest'])
         mark('READY_FOR_REVIEW',digest=report['verified_digest'])
+    if phase in ('start','end'):
+        from lifecycle82412 import snapshot as inventory
+        inventory(phase)
     if phase!='end':
         print('::notice::'+json.dumps(report))

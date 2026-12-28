@@ -6,6 +6,7 @@ accepted at the writing boundary comes from the existing two-pass verifier.
 from collections import Counter, defaultdict
 import hashlib
 import json
+import os
 import re
 import time
 from pathlib import Path
@@ -221,6 +222,15 @@ def digest(payload):
     return hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest()
 
 
+class ResearchMiss(dict):
+    """Internal marker. External history records cannot opt out of deduplication."""
+
+
+def ready_prior(q, prior):
+    return [row for row in prior if not (isinstance(row,ResearchMiss)
+                                         and row.get('question') == q)]
+
+
 def enqueue(item,rows,prior,*,persist=True):
     """Queue only registry-backed evidence and real photo file preflight.
     Image suitability still requires ready815.reserve and final visual review.
@@ -232,20 +242,32 @@ def enqueue(item,rows,prior,*,persist=True):
     import queue87
     q=item['question']
     import budget82
+    from lifecycle82412 import decision
+    def reject(reason):
+        decision(q,reason,verified=len(rows))
+        return False
     if budget82.stock_slots(budget82.read(),q)<0:
         from continuity821 import decide
         decide(q,'WAIT_BUDGET',stage='stock')
-        return False
-    if item['category'] not in queue87.CATEGORIES or related(q,prior+[dict(question=x) for x in PRIOR+excluded()]):
-        return False
+        return reject('writing_budget')
+    if item['category'] not in queue87.CATEGORIES:
+        return reject('invalid_category')
+    if related(q,prior+[dict(question=x) for x in PRIOR+excluded()]):
+        return reject('prior_intent')
     pages=item['live85']
     _,keys,_,verified,_,_,_,_=restore(q,pages)
     known={(r['url'],r['excerpt']) for r in verified}
     rows=trusted(rows,pages)
     counts=Counter(institution(r['url']) for r in rows)
-    if (len(counts)<3 or not research.sufficient(rows) or
-            any((r['url'],r['excerpt']) not in known for r in rows)):
-        return False
+    if len(counts)<3:
+        return reject('institution_gap')
+    if not research.sufficient(rows):
+        unique=research.dedupe(rows)
+        if len(unique)<15:
+            return reject('evidence_count')
+        return reject('evidence_words' if sum(len(r['excerpt'].split()) for r in unique)<180 else 'source_domains')
+    if any((r['url'],r['excerpt']) not in known for r in rows):
+        return reject('registry_mismatch')
     from feasibility85 import usable
     images={}
     for query,page in item.get('candidates85',[]):
@@ -256,7 +278,7 @@ def enqueue(item,rows,prior,*,persist=True):
         if data and m['source'] not in images.values() and m.get('license') and usable([(query,page)]):
             images[hashlib.sha256(data).hexdigest()]=m['source']
     if len(images)<3 or item.get('usable',0)<3 or len(item['candidates85'])<6:
-        return False
+        return reject('photo_files_or_metadata' if len(images)<3 else 'photo_preflight')
     task={k:item[k] for k in ('guide','category','question','terms85','photos85','intent') if k in item}
     task['urls']=list(pages)
     task['photo_sources']=[m['source'] for _,p in item['candidates85']
@@ -266,11 +288,15 @@ def enqueue(item,rows,prior,*,persist=True):
     path=ROOT/'ready'/(identity(q)+'.json')
     from continuity821 import photo_gap
     if photo_gap(q) and not item.get('_refill821'):
-        return False
+        return reject('photo_hold')
     if (ROOT/'claimed'/path.name).exists():
-        return False
+        return reject('claimed')
     if persist:
         atomic(path,dict(payload=payload,sha256=digest(payload)))
+        if os.getenv('RESEARCH_STOCK')=='true':
+            from lifecycle82412 import notice
+            notice('enqueue',key=path.stem,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                   count=len(rows),status='stored')
     return True
 
 
@@ -284,24 +310,50 @@ def queue(categories,prior,*,refills=False):
     """Queue entries are scheduling hints until refetched and verified."""
     from topic814 import related
     import budget82
+    from lifecycle82412 import decision, notice
     state=budget82.read()
-    for path in sorted((ROOT/'ready').glob('*.json')):
+    paths=sorted((ROOT/'ready').glob('*.json'))
+    if not paths and os.getenv('READY_ONLY')=='true':
+        notice('empty_directory')
+    for path in paths:
         try:
             saved=json.loads(path.read_text())
             payload=saved['payload']
             task=payload['task']
-            if budget82.stock_slots(state,task['question'])<0:
-                continue
+            q=task['question']
             hold=ROOT/'hold'/path.name
             from continuity821 import photo_retry
-            if hold.exists()!=refills or (refills and not photo_retry(task)):
+            if digest(payload)!=saved['sha256']:
+                reason='digest_mismatch'
+            elif identity(q)!=path.stem:
+                reason='identity_mismatch'
+            elif budget82.stock_slots(state,q)<0:
+                reason='writing_budget'
+            elif hold.exists()!=refills:
+                reason='photo_hold' if not refills else 'not_refill'
+            elif refills and not photo_retry(task):
+                reason='photo_retry_blocked'
+            elif not 0<=time.time()-payload['created']<7*86400:
+                reason='expired_or_future'
+            elif task['category'] not in categories:
+                reason='category'
+            elif (ROOT/'claimed'/path.name).exists():
+                reason='claimed'
+            elif related(q,ready_prior(q,prior)):
+                if any(r.get('question')==q for r in ready_prior(q,prior)):
+                    import queue87
+                    reason='approved_question' if any(r['question']==q for r in queue87.approvals()) else 'blocked_question'
+                else:
+                    reason='related_intent'
+            else:
+                item=dict(task,_refill821=refills,photo_sources=task.get('photo_sources') or list(payload['files'].values()))
+                decision(q,'queued',self_history=len(prior)!=len(ready_prior(q,prior)))
+                yield item
                 continue
-            if (digest(payload)==saved['sha256'] and identity(task['question'])==path.stem
-                    and 0<=time.time()-payload['created']<7*86400
-                    and task['category'] in categories and not related(task['question'],prior)
-                    and not (ROOT/'claimed'/path.name).exists()):
-                yield dict(task,_refill821=refills,photo_sources=task.get('photo_sources') or list(payload['files'].values()))
-        except (ValueError,KeyError,TypeError):
+            decision(q,reason)
+        except (ValueError,KeyError,TypeError,AttributeError,OSError):
+            if os.getenv('READY_ONLY')=='true':
+                notice('invalid_record',key=path.stem if re.fullmatch('[a-f0-9]{64}',path.stem) else None)
             continue
 
 

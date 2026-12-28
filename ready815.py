@@ -382,6 +382,8 @@ def reserve(item,evidence,generate=None):
                       remaining_candidates=len(batch),protected=floor,failure=failure,
                       next_stage='photo_supply' if failure else 'writing')
     if short or budget_short:
+        from lifecycle82412 import decision
+        decision(q,'visual_budget' if budget_short else 'visual_supply',passed=len(RESERVED),short=bool(short))
         decide(q,'WAIT_BUDGET' if budget_short else 'REFILL_PHOTOS',passed=len(RESERVED),reasons=dict(Counter(reasons.values())))
         note(q,'HOLD',reason='writing reserve' if budget_short else 'photo supply')
         RESERVED.clear()

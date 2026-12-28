@@ -212,12 +212,14 @@ def bridge(item,pages,memo,log):
 def shortlist(items,memo,category):
     reports=[] if not Path("output/preflight.json").exists() else json.loads(Path("output/preflight.json").read_text())
     qualified=[]
+    from lifecycle82412 import decision
     for item in items:
         if category and item.get('category')!=category:
             continue
         import integrity8243 as audit
         audit.discover(item)
         if not item.get('photos85'):
+            decision(item['question'],'no_photo_queries')
             audit.preflight(item,{},'no_photo_queries')
             continue
         log=[]
@@ -262,6 +264,7 @@ def shortlist(items,memo,category):
         event(dict(guide=item['guide'],pages=counts,screened=len(pages),potential=report['potential']))
         if report.get('blocked'):
             audit.preflight(item,report,report['blocked'])
+            decision(item['question'],report['blocked'])
             report['screen_reason']=report['blocked']
             atomic(Path('output/preflight.json'),reports)
             continue
@@ -282,6 +285,7 @@ def shortlist(items,memo,category):
                     photo_receipt(item,checked)
                 report['usable']=len(checked)
                 if len(checked)<3:
+                    decision(item['question'],'photo_files',usable=len(checked))
                     audit.preflight(item,report,'photo_files')
                     report['screen_reason']='photo_files'
                     event(dict(guide=item['guide'],stage='photo_preflight',reason='insufficient_files',usable=len(checked)))
@@ -296,6 +300,7 @@ def shortlist(items,memo,category):
         reason=('no_access' if not counts.get('extracted') and not pages else 'body_or_relevance' if not pages else 'institution_gap' if report['hosts']<3 else
                 'passage_gap' if max(report['potential'],report.get('restored',0))<15 else 'photo_candidates' if report['pictures']<6
                 else 'photo_diversity' if report['candidate_queries']<2 else 'eligible')
+        decision(item['question'],reason,hosts=report['hosts'],potential=report['potential'],pictures=report['pictures'])
         audit.preflight(item,report,reason)
         report['screen_reason']=reason
         event(dict(guide=item['guide'],stage='preflight',reason=reason,hosts=report['hosts'],
