@@ -77,6 +77,82 @@ def evidence(payload, registry, now):
     return rows, research.dedupe(valid)
 
 
+# Queue writers may persist arbitrary failure messages. Only expose fixed policy
+# vocabulary; unknown values can be correlated by a short digest, never echoed.
+REASONS = ('insufficient evidence', 'in progress', 'archived', 'overlap',
+           'prewriting photo or budget HOLD', 'HOLD')
+STAGES = ('research', 'writing', 'review', 'photos', 'overlap', 'selection',
+          'editing', 'approval', 'metadata', 'outline', 'visual', 'prose89')
+STATES = ('HOLD', 'APPROVED', 'RESEARCHING', 'RESEARCH_READY', 'EXHAUSTED')
+
+
+def label(value, allowed):
+    if value is None:
+        return None
+    return value if value in allowed else 'other_'+sha(str(value).encode())[:12]
+
+
+def source_record(q, path, offset, data, verdict):
+    """One actual queue87 decision. File names are pseudonymized unless canonical."""
+    key = budget82.identity(q)
+    parts = path.parts
+    source = {'approved87.json':'approval', 'tasks82.json':'legacy',
+              'topics.json':'topics', 'pending-auto.json':'pending'}.get(
+                  path.name if len(parts)<=2 else '', parts[1] if len(parts)>1 else 'legacy')
+    locator = str(path)
+    if len(parts)>2:
+        slot = parts[2] if source!='queue87' else path.stem
+        if not re.fullmatch(r'[0-9]{1,20}(-[0-9]{1,5})?',slot):
+            slot = 'ref_'+sha(slot.encode())[:12]
+        if source=='queue87':
+            folder = parts[2] if HASH.fullmatch(parts[2]) else 'invalid'
+            locator = f'checkpoint/queue87/{folder}/{slot}.json'
+        else:
+            locator = f'checkpoint/{source}/{slot}/{path.name}'
+    stage, reason = data.get('stage'), data.get('reason')
+    condition = verdict
+    if verdict=='protected':
+        if source!='queue87':
+            condition=source+'_protection'
+        elif stage!='research':
+            condition='not_research'
+        elif data.get('draft'):
+            condition='draft_present'
+        elif reason!='insufficient evidence':
+            condition='reason_not_exempt'
+        else:
+            condition='path_mismatch'
+    created = data.get('created',data.get('created_at'))
+    run = str(data.get('run',''))
+    event = ('pre_draft_miss' if verdict=='research_miss' else
+             'retained_research' if stage=='research' else verdict)
+    # queue87.enqueue does not persist draft presence or creation time.
+    return dict(source=source, file=locator, offset=offset, event=event,
+                run=run if re.fullmatch(r'[0-9]{1,20}(-[0-9]{1,5})?',run) else None,
+                ref=sha(f'{path}#{offset}'.encode())[:16], question_hash=key,
+                stage=label(stage,STAGES), status=label(data.get('status',data.get('state')),STATES),
+                reason=label(reason,REASONS), created=created if type(created) in (int,float) else None,
+                draft=bool(data['draft']) if 'draft' in data else None,
+                nested_question=not bool(data.get('question')),
+                condition=condition, contributes=verdict not in ('research_miss','topic'),
+                legacy_exact=verdict!='topic')
+
+
+def attach_history(row, records):
+    contributors=sum(r['contributes'] for r in records)
+    if bool(contributors)!=row['protected'] or any(r['legacy_exact'] for r in records)!=row['legacy_exact']:
+        raise ValueError('inconsistent protection trace')
+    result=('other_protection' if contributors else
+            'exact_miss_removed' if row['self_history_removed'] else 'no_matching_miss')
+    for record in records:
+        record['target_guide'] = row['guide']
+        # topics.json enters prior independently of the protected set.
+        record['blocks_exact'] = record['contributes'] or record['condition']=='topic'
+    if any(r['blocks_exact'] for r in records) != row['history_block']:
+        raise ValueError('inconsistent exact history trace')
+    row.update(contributors=contributors, records=records, exception_result=result)
+
+
 def inspect_file(path, index, state, registry, now, history):
     key = path.stem
     raw = path.read_bytes()
@@ -101,21 +177,24 @@ def inspect_file(path, index, state, registry, now, history):
                    question_hash=qid, identity_valid=qid == key, payload_sha256=digest,
                    digest_valid=digest == saved['sha256'], created=created, expires=created+TTL,
                    saved_evidence=len(data['verified']))
-        blocked, misses, approved, prior = history
+        blocked, misses, approved, prior, sources = history
+        records = sources.get(q, [])
         filtered = leases.ready_prior(q, prior)
         exact = any(r.get('question') == q for r in filtered)
         related = topic814.related(q, [r for r in filtered if r.get('question') != q])
         budget = None if state is None else state.get('manuscripts',{}).get(qid,{}).get('total',0)
-        events = [load(p) for p in (Path('checkpoint/queue87')/qid).glob('*.json')]
-        hold = row['photo_hold'] or any(e.get('stage') != 'research' for e in events) or any(
-            (Path('checkpoint')/d/qid/f).exists() for d,f in (
-                ('held','pending-auto.json'),('recovery86','progress.json')))
+        events = [r for r in records if r['source']=='queue87']
+        hold = row['photo_hold'] or any(
+            r['status']=='HOLD' or r['source'] in ('held','recovery86') or
+            (r['source'] in ('queue87','pending') and
+             (r['stage']!='research' or r['draft'] or r['reason'] in ('HOLD','prewriting photo or budget HOLD')))
+            for r in records)
         checks, valid = evidence(data, registry, now)
         orgs = len({leases.institution(x['url']) for x in valid})
         files = len(set(data['files'].values()))
         matches = [r for r in filtered if r.get('question') != q and topic814.related(q,[r])]
         row.update(related_hashes=[budget82.identity(r.get('question') or r.get('title')) for r in matches[:3]],
-                   exact_topic=any(r.get('question')==q for r in quality.history()),
+                   exact_topic=any(r['condition']=='topic' for r in records),
                    protected=q in blocked, legacy_exact=q in blocked or q in misses,
                    approved=q in approved, hold=hold, research_events=sum(e.get('stage')=='research' for e in events),
                    research_miss=q in misses, self_history_removed=len(filtered)<len(prior),
@@ -125,6 +204,7 @@ def inspect_file(path, index, state, registry, now, history):
                    expired_evidence=sum(c['status']=='expired' for c in checks),
                    institutions=orgs, words=sum(len(x['excerpt'].split()) for x in valid),
                    saved_photo_sources=files, ready_time_valid=0<=now-created<TTL)
+        attach_history(row, records)
         # Mirror evidence818.queue ordering. Later checks describe stored material only.
         failures = [reason for reason, failed in (
             ('digest_mismatch',not row['digest_valid']), ('identity_mismatch',key!=qid),
@@ -163,13 +243,22 @@ def scan(now):
             state = None
     registry = load(sources81.REGISTRY,{})
     misses = set()
-    blocked = queue87.blocked(research_history=misses)
+    sources = {}
+
+    def trace(q, path, offset, data, verdict):
+        sources.setdefault(q, []).append(source_record(q, path, offset, data, verdict))
+
+    blocked = queue87.blocked(research_history=misses, trace=trace)
+    topics = quality.history()
+    for i, row in enumerate(topics):
+        if row.get('question'):
+            trace(row['question'], Path('checkpoint/topics.json'), i, row, 'topic')
     approved = {r['question'] for r in queue87.approvals()}
-    prior = quality.history()+[dict(question=q) for q in blocked]
+    prior = topics+[dict(question=q) for q in blocked]
     prior.extend(leases.ResearchMiss(question=q) for q in misses-blocked)
     folder = ROOT/'ready'
     paths = sorted(folder.glob('*.json'))
-    rows = [inspect_file(p,index,state,registry,now,(blocked,misses,approved,prior)) for p in paths]
+    rows = [inspect_file(p,index,state,registry,now,(blocked,misses,approved,prior,sources)) for p in paths]
     missing = []
     for k in sorted(index.keys()-{p.stem for p in paths}):
         missing.append(dict(key=k,index_guide=index[k].get('guide'),exists=False,index_check='missing_file'))
@@ -232,6 +321,9 @@ def examine(directory, requested, actual, hit, target, now=None):
                  'claimed','hold','remaining_budget','first_rejection','self_history_removed','index_check'):
         report[name]=row.get(name)
     report['target_sha256']=row['sha256']
+    report['records']=sorted(row.get('records',[]),key=lambda r:(not r['contributes'],not r['blocks_exact'],r['ref']))
+    report['contributors']=row.get('contributors')
+    report['exception_result']=row.get('exception_result')
     for name in ('guide','question_hash','size','payload_sha256','created','expires','used',
                  'research_events','research_miss','approved','related_intent','related_hashes',
                  'exact_topic','protected','legacy_exact','additional','institutions','words',
@@ -319,7 +411,14 @@ def summary(report):
              'target_sha256 size payload_sha256 created expires used research_events research_miss '
              'approved related_intent related_hashes exact_topic protected legacy_exact additional '
              'institutions words saved_institutions saved_photo_sources photo_hold registry checked_at').split()
-    return 'READY_FORENSICS '+json.dumps({k:report.get(k) for k in names},separators=(',',':'))
+    records = report.get('records', [])
+    fields = ('ref','source','run','stage','reason','status','draft','created','condition','contributes','blocks_exact','legacy_exact')
+    compact = [{k:r[k] for k in fields} for r in records[:6]]
+    info = dict(target=report['target'], contributors=report.get('contributors'),
+                exception_result=report.get('exception_result'), sources=compact,
+                omitted_records=len(records)-len(compact))
+    info.update({k:report.get(k) for k in names})
+    return 'READY_FORENSICS '+json.dumps(info,separators=(',',':'))
 
 
 def main():

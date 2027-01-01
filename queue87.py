@@ -34,8 +34,12 @@ def enqueue(state, run, reason):
            dict(question=state['question'], run=run, stage=state['stage'], reason=reason))
 
 
-def blocked(research=(), *, research_history=None):
-    items = {r['question'] for r in approvals()}
+def blocked(research=(), *, research_history=None, trace=None):
+    rows = approvals()
+    items = {r['question'] for r in rows}
+    if trace is not None:
+        for i, row in enumerate(rows):
+            trace(row['question'], APPROVALS, i, row, 'approved')
     for pattern in ('queue87/*/*.json','held/*/pending-auto.json','pending-auto.json',
                     'recovery86/*/progress.json'):
         for path in ROOT.glob(pattern):
@@ -46,15 +50,23 @@ def blocked(research=(), *, research_history=None):
             if (research_history is not None and pattern.startswith('queue87/')
                     and question and row.get('stage')=='research' and not row.get('draft')
                     and row.get('reason')=='insufficient evidence' and path.parent.name==identity(question)):
+                if trace is not None:
+                    trace(question, path, None, row, 'research_miss')
                 research_history.add(question)
                 continue
             if (question in research and row.get("stage")=="research" and not row.get("draft")
                     and not pattern.startswith("recovery")):
                 continue
             if question:
+                if trace is not None:
+                    trace(question, path, None, row, 'protected')
                 items.add(question)
     tasks=json.loads(Path(__file__).with_name('tasks82.json').read_text())
     items.update(t['question'] for t in tasks if t['guide'] in LEGACY.values())
+    if trace is not None:
+        for i, row in enumerate(tasks):
+            if row['guide'] in LEGACY.values():
+                trace(row['question'], Path('tasks82.json'), i, row, 'legacy_guide')
     return items
 
 
